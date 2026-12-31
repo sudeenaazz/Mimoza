@@ -282,60 +282,50 @@ public class MainActivity extends Activity implements SensorEventListener {
         check.setTextColor(DARK);
         check.setTextSize(15);
         check.setButtonTintList(android.content.res.ColorStateList.valueOf(PINK));
-        TextView countView = label("0 / 3");
+        TextView countView = label("0 kez");
         countView.setGravity(Gravity.CENTER);
         Button minus = button("−");
         Button plus = button("+");
-        LinearLayout.LayoutParams control = new LinearLayout.LayoutParams(dp(48), dp(42));
-        control.leftMargin = dp(4);
-        LinearLayout.LayoutParams countParams = new LinearLayout.LayoutParams(dp(54), -2);
-        countParams.leftMargin = dp(5);
+        Button twice = button("2x");
+        Button thrice = button("3x");
+        LinearLayout.LayoutParams control = new LinearLayout.LayoutParams(dp(42), dp(42));
+        control.leftMargin = dp(3);
+        LinearLayout.LayoutParams countParams = new LinearLayout.LayoutParams(dp(52), -2);
+        countParams.leftMargin = dp(3);
         row.addView(check, new LinearLayout.LayoutParams(0, -2, 1));
         row.addView(minus, control);
         row.addView(countView, countParams);
         row.addView(plus, control);
+        row.addView(twice, control);
+        row.addView(thrice, control);
         addCard(row);
         String countKey = day + "_water_count_" + ml;
-        final int[] count = {Math.max(0, Math.min(3, prefs.getInt(countKey, 0)))};
+        final int[] count = {Math.max(0, prefs.getInt(countKey, 0))};
         final boolean[] updating = {false};
         Runnable refresh = () -> {
-            countView.setText(count[0] + " / 3");
+            countView.setText(count[0] + " kez");
             updating[0] = true;
             check.setChecked(count[0] > 0);
             updating[0] = false;
             totalView.setText("Bugün kaydedilen: " + prefs.getInt(day + "_water", 0) + " ml");
         };
         refresh.run();
-        check.setOnCheckedChangeListener((button, checked) -> {
-            if (updating[0]) return;
-            int difference = checked ? 1 - count[0] : -count[0];
-            if (checked && count[0] == 3) {
-                Toast.makeText(this, "Bu miktarı en fazla 3 kez seçebilirsin.", Toast.LENGTH_SHORT).show();
-                refresh.run();
-                return;
-            }
-            count[0] = checked ? 1 : 0;
+        java.util.function.IntConsumer changeCount = amount -> {
+            int next = Math.max(0, count[0] + amount);
+            int difference = next - count[0];
+            count[0] = next;
             prefs.edit().putInt(countKey, count[0])
                     .putInt(day + "_water", Math.max(0, prefs.getInt(day + "_water", 0) + difference * ml)).apply();
             refresh.run();
+        };
+        check.setOnCheckedChangeListener((button, checked) -> {
+            if (updating[0]) return;
+            changeCount.accept(checked ? (count[0] == 0 ? 1 : 0) : -count[0]);
         });
-        plus.setOnClickListener(v -> {
-            if (count[0] >= 3) {
-                Toast.makeText(this, "Bu miktarı en fazla 3 kez seçebilirsin.", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            count[0]++;
-            prefs.edit().putInt(countKey, count[0])
-                    .putInt(day + "_water", prefs.getInt(day + "_water", 0) + ml).apply();
-            refresh.run();
-        });
-        minus.setOnClickListener(v -> {
-            if (count[0] <= 0) return;
-            count[0]--;
-            prefs.edit().putInt(countKey, count[0])
-                    .putInt(day + "_water", Math.max(0, prefs.getInt(day + "_water", 0) - ml)).apply();
-            refresh.run();
-        });
+        plus.setOnClickListener(v -> changeCount.accept(1));
+        minus.setOnClickListener(v -> changeCount.accept(-1));
+        twice.setOnClickListener(v -> changeCount.accept(2));
+        thrice.setOnClickListener(v -> changeCount.accept(3));
     }
 
     private void addSection(String text) {
