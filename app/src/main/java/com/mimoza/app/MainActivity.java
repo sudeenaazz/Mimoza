@@ -322,7 +322,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         LinearLayout timesBox = new LinearLayout(this);
         timesBox.setOrientation(LinearLayout.VERTICAL);
         holder.addView(timesBox);
-        Runnable refresh = () -> {
+        final Runnable[] refresh = new Runnable[1];
+        refresh[0] = () -> {
             timesBox.removeAllViews();
             String saved = prefs.getString(key + "_times", "");
             if (saved.isEmpty()) {
@@ -348,7 +349,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                         list.remove(time);
                         String updated = android.text.TextUtils.join(",", list);
                         prefs.edit().putString(key + "_times", updated).apply();
-                        refresh.run();
+                        refresh[0].run();
                     });
                     line.addView(remove);
                     timesBox.addView(line);
@@ -372,12 +373,12 @@ public class MainActivity extends Activity implements SensorEventListener {
                 prefs.edit().putString(key + "_times", android.text.TextUtils.join(",", list)).apply();
                 String alarmKey = key + "_" + time.replace(":", "");
                 scheduleDailyReminder(alarmKey, hour, minute, message);
-                refresh.run();
+                refresh[0].run();
                 Toast.makeText(this, time + " eklendi 🌸", Toast.LENGTH_SHORT).show();
             }, now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE), true).show();
         });
         holder.addView(add);
-        refresh.run();
+        refresh[0].run();
         addCard(holder);
     }
 
