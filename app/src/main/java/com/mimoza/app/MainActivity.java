@@ -70,12 +70,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         title.setTypeface(null, Typeface.BOLD);
         title.setTextColor(PINK);
         root.addView(title);
+        animatePop(title, 0);
 
         TextView subtitle = new TextView(this);
         subtitle.setText("Kendine nazik davran. Küçük adımlar da değerlidir.");
         subtitle.setTextColor(DARK);
         subtitle.setTextSize(14);
         root.addView(subtitle);
+        animatePop(subtitle, 140);
 
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this);
@@ -889,6 +891,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         result.setTextSize(17);
         result.setTypeface(null, Typeface.BOLD);
         results.addView(result);
+        animatePop(result, 0);
         TextView note = label("Tarif ve standart porsiyon üzerinden tahmindir; malzeme ve porsiyon büyüklüğüne göre değişebilir.");
         note.setTextSize(13);
         results.addView(note);
@@ -947,10 +950,10 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (updating[0]) return;
             changeCount.accept(checked ? (count[0] == 0 ? 1 : 0) : -count[0]);
         });
-        plus.setOnClickListener(v -> changeCount.accept(1));
+        plus.setOnClickListener(v -> { animatePop(countView, 0); changeCount.accept(1); });
         minus.setOnClickListener(v -> changeCount.accept(-1));
-        twice.setOnClickListener(v -> changeCount.accept(2));
-        thrice.setOnClickListener(v -> changeCount.accept(3));
+        twice.setOnClickListener(v -> { animatePop(countView, 0); changeCount.accept(2); });
+        thrice.setOnClickListener(v -> { animatePop(countView, 0); changeCount.accept(3); });
     }
 
     private void addSection(String text) {
@@ -1038,6 +1041,26 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+
+    private void animatePop(View view, long delay) {
+        if (view == null) return;
+        view.setAlpha(0f);
+        view.setScaleX(0.88f);
+        view.setScaleY(0.88f);
+        view.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                .setStartDelay(delay).setDuration(320)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.2f))
+                .start();
+    }
+
+    private void animateTap(View view) {
+        if (view == null) return;
+        view.animate().cancel();
+        view.setScaleX(0.94f);
+        view.setScaleY(0.94f);
+        view.animate().scaleX(1f).scaleY(1f).setDuration(160)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start();
+    }
 
     private int dp(int n) { return (int)(n * getResources().getDisplayMetrics().density + 0.5f); }
 
