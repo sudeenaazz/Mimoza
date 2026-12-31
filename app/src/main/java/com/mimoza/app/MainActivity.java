@@ -87,64 +87,65 @@ public class MainActivity extends Activity implements SensorEventListener {
         box.addView(tagline);
         splash.setContentView(box);
         splash.show();
+        addSplashSparkles(box);
         if (splash.getWindow() != null) { splash.getWindow().setBackgroundDrawableResource(android.R.color.transparent); splash.getWindow().setLayout(-1, -2); }
         flower.setScaleX(.2f); flower.setScaleY(.2f); flower.setAlpha(0f);
-        flower.animate().scaleX(1f).scaleY(1f).alpha(1f).rotation(360f).setDuration(650).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        flower.animate().scaleX(1f).scaleY(1f).alpha(1f).rotation(360f).setDuration(5000).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();
         flower.animate().scaleX(1.08f).scaleY(1.08f).setStartDelay(950).setDuration(550).withEndAction(() ->
                 flower.animate().scaleX(1f).scaleY(1f).setDuration(550).start()).start();
         name.setAlpha(0f); name.setTranslationY(dp(18));
-        name.animate().alpha(1f).translationY(0).setStartDelay(220).setDuration(500).start();
-        tagline.setAlpha(0f); tagline.animate().alpha(1f).setStartDelay(480).setDuration(500).start();
-        box.postDelayed(() -> { if (!isFinishing() && splash.isShowing()) splash.dismiss(); }, 1450);
+        name.animate().alpha(1f).translationY(0).setStartDelay(350).setDuration(900).start();
+        tagline.setAlpha(0f); tagline.animate().alpha(1f).setStartDelay(850).setDuration(900).start();
+        box.postDelayed(() -> { if (!isFinishing() && splash.isShowing()) splash.dismiss(); }, 5000);
     }
 
 
     private void showActionAnimation(String emoji, String message) {
-        if (root == null || isFinishing()) return;
-        final TextView spark = new TextView(this);
-        spark.setText(emoji);
-        spark.setTextSize(25);
-        spark.setGravity(Gravity.CENTER);
-        spark.setAlpha(0f);
+        if (root == null || isFinishing() || root.getWidth() == 0 || root.getHeight() == 0) return;
         final android.view.ViewGroupOverlay overlay = root.getOverlay();
-        overlay.add(spark);
-        int size = dp(44);
-        spark.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
-        spark.layout(0, 0, size, size);
-        spark.setX(root.getWidth() * .5f - size / 2f);
-        spark.setY(root.getHeight() * .62f - size / 2f);
-        spark.setScaleX(.72f); spark.setScaleY(.72f);
-        spark.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(-dp(34))
-                .setDuration(260).setInterpolator(new android.view.animation.DecelerateInterpolator())
-                .withEndAction(() -> spark.animate().alpha(0f).translationY(-dp(62))
-                        .setStartDelay(120).setDuration(300)
-                        .withEndAction(() -> overlay.remove(spark)).start()).start();
+        final String[] symbols = {emoji, "♡", "✦", "✧", "✨", "♥", "⋆", "❀", "✿", "♡", "✦", "✧"};
+        final int[] colors = {0xFFE58BAE, 0xFFBE698F, 0xFFF2B7CF, 0xFFD9A1C0, 0xFFFFC9DC, 0xFFCB82A5};
+        final int cx = root.getWidth() / 2, cy = (int)(root.getHeight() * .57f);
+        for (int i = 0; i < symbols.length; i++) {
+            final TextView particle = new TextView(this);
+            particle.setText(symbols[i]); particle.setTextColor(colors[i % colors.length]);
+            particle.setTextSize(i == 0 ? 36 : 22 + (i % 4) * 5); particle.setGravity(Gravity.CENTER);
+            particle.setShadowLayer(dp(5), 0, dp(2), 0x66D77FA5); particle.setAlpha(0f); overlay.add(particle);
+            int size = dp(i == 0 ? 64 : 46);
+            particle.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
+            particle.layout(0, 0, size, size);
+            double angle = (Math.PI * 2 * i / (double)(symbols.length - 1)) - Math.PI / 2;
+            float radius = dp(38 + (i % 3) * 25);
+            particle.setX(cx - size / 2f); particle.setY(cy - size / 2f); particle.setScaleX(.2f); particle.setScaleY(.2f);
+            particle.animate().alpha(1f).scaleX(i == 0 ? 1.18f : 1f).scaleY(i == 0 ? 1.18f : 1f)
+                    .rotation((i % 2 == 0 ? 1 : -1) * (35 + i * 9))
+                    .translationX((float)Math.cos(angle) * radius).translationY((float)Math.sin(angle) * radius - dp(35))
+                    .setStartDelay(i * 45L).setDuration(850)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.25f))
+                    .withEndAction(() -> particle.animate().alpha(.92f).scaleX(1.08f).scaleY(1.08f)
+                            .setDuration(700).withEndAction(() -> particle.animate().alpha(0f).scaleX(.65f).scaleY(.65f)
+                                    .translationY(particle.getTranslationY() - dp(35)).setStartDelay(2700).setDuration(650)
+                                    .withEndAction(() -> overlay.remove(particle)).start()).start()).start();
+        }
     }
 
     private void addSplashSparkles(LinearLayout box) {
-        final String[] symbols = {"♡", "✦", "✧", "♥", "✨"};
+        final String[] symbols = {"♡", "✦", "✧", "♥", "✨", "❀", "✿", "⋆", "♡", "✦"};
         final int[] colors = {0xFFE99AB9, 0xFFCB79A0, 0xFFF0B8CF, 0xFFE7A2BD, 0xFFBE698F};
         for (int i = 0; i < symbols.length; i++) {
-            final TextView star = new TextView(this);
-            star.setText(symbols[i]);
-            star.setTextColor(colors[i]);
-            star.setTextSize(i == 4 ? 25 : 28);
-            star.setAlpha(.15f);
-            box.getOverlay().add(star);
+            final TextView star = new TextView(this); star.setText(symbols[i]); star.setTextColor(colors[i % colors.length]);
+            star.setTextSize(i % 3 == 0 ? 30 : 24); star.setAlpha(0f); box.getOverlay().add(star);
             final int index = i;
             star.post(() -> {
-                star.measure(View.MeasureSpec.makeMeasureSpec(dp(42), View.MeasureSpec.AT_MOST),
-                        View.MeasureSpec.makeMeasureSpec(dp(42), View.MeasureSpec.AT_MOST));
-                star.layout(0, 0, star.getMeasuredWidth(), star.getMeasuredHeight());
-                star.setX(dp(8 + index * 54));
-                star.setY(dp(20 + (index % 2) * 38));
-                android.animation.ObjectAnimator rise = android.animation.ObjectAnimator.ofFloat(star, "translationY", 0f, -dp(22));
-                rise.setDuration(850 + index * 130L);
-                rise.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-                rise.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-                rise.start();
-                star.animate().alpha(.9f).setDuration(450 + index * 80L).start();
+                int size = dp(42);
+                star.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
+                star.layout(0, 0, size, size);
+                int screenDp = (int)(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
+                star.setX(dp(4 + (index * 37) % Math.max(1, screenDp - 48))); star.setY(dp(8 + (index * 53) % 210));
+                android.animation.ObjectAnimator rise = android.animation.ObjectAnimator.ofFloat(star, "translationY", 0f, -dp(35));
+                rise.setDuration(1100 + index * 70L); rise.setRepeatCount(3); rise.setRepeatMode(android.animation.ValueAnimator.REVERSE); rise.start();
+                star.animate().alpha(.95f).rotation((index % 2 == 0 ? 1 : -1) * 22f).setDuration(650).start();
+                star.postDelayed(() -> star.animate().alpha(0f).setDuration(350).withEndAction(() -> box.getOverlay().remove(star)).start(), 4450);
             });
         }
     }
