@@ -6,6 +6,12 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.view.Gravity;
@@ -16,18 +22,27 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements SensorEventListener {
     private static final int PINK = Color.rgb(190, 105, 143);
     private static final int DARK = Color.rgb(82, 54, 69);
     private static final int PALE = Color.rgb(255, 244, 248);
     private SharedPreferences prefs;
     private LinearLayout root, content;
+    private TextView stepsValue;
+    private SensorManager sensorManager;
+    private Sensor stepSensor;
+    private String activeDay;
     private final String[] meals = {"Kahvaltı", "Ara öğün 1", "Öğle yemeği", "Ara öğün 2", "Akşam yemeği"};
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences("mimoza", MODE_PRIVATE);
+        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
         buildScreen();
+        if (android.os.Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION}, 41);
+        }
     }
 
     private void buildScreen() {
@@ -58,6 +73,7 @@ public class MainActivity extends Activity {
 
         addSection("Bugünkü öğünlerim");
         String today = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
+        activeDay = today;
         for (int i = 0; i < meals.length; i++) {
             final String key = today + "_meal_" + i;
             CheckBox cb = new CheckBox(this);
@@ -69,6 +85,41 @@ public class MainActivity extends Activity {
             cb.setOnCheckedChangeListener((button, checked) -> prefs.edit().putBoolean(key, checked).apply());
             addCard(cb);
         }
+
+        addSection("Su takibim 💧");
+        TextView waterTotal = label("Bugün kaydedilen: " + prefs.getInt(today + "_water", 0) + " ml");
+        waterTotal.setTextSize(17);
+        addCard(waterTotal);
+        EditText waterInput = new EditText(this);
+        waterInput.setHint("İçtiğin miktar (ml)");
+        waterInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        addCard(waterInput);
+        Button addWater = button("Su miktarını ekle");
+        addWater.setOnClickListener(v -> {
+            String value = waterInput.getText().toString().trim();
+            if (value.isEmpty()) return;
+            try {
+                int ml = Integer.parseInt(value);
+                if (ml <= 0 || ml > 5000) {
+                    Toast.makeText(this, "Lütfen geçerli bir miktar gir.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                int total = prefs.getInt(today + "_water", 0) + ml;
+                prefs.edit().putInt(today + "_water", total).apply();
+                waterTotal.setText("Bugün kaydedilen: " + total + " ml");
+                waterInput.setText("");
+            } catch (NumberFormatException e) {
+                Toast.makeText(this, "Miktarı sayı olarak gir.", Toast.LENGTH_SHORT).show();
+            }
+        });
+        addCard(addWater);
+        addTextCard("Su miktarını kendi içtiğin ölçüye göre kaydet. Uygulama sabit bir su hedefi dayatmaz.");
+
+        addSection("Adım sayacım 👟");
+        stepsValue = label(stepSensor == null ? "Bu cihazda adım sensörü bulunamadı." : "Bugünkü adım: " + prefs.getInt(today + "_steps", 0));
+        stepsValue.setTextSize(18);
+        addCard(stepsValue);
+        addTextCard("Adım sayısı telefonun sensörüne bağlıdır. Telefon yanında değilse tüm adımlar sayılmayabilir.");
 
         addSection("Bugün nasılım?");
         TextView appetiteLabel = label("İştahım");
@@ -175,6 +226,31 @@ public class MainActivity extends Activity {
         spinner.setBackground(spinnerBg);
         spinner.setPadding(dp(10), dp(6), dp(10), dp(6));
     }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (stepSensor != null && (android.os.Build.VERSION.SDK_INT < 29 || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED)) {
+            sensorManager.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_NORMAL);
+        }
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        if (sensorManager != null) sensorManager.unregisterListener(this);
+    }
+
+    @Override public void onSensorChanged(SensorEvent event) {
+        if (event.sensor.getType() != Sensor.TYPE_STEP_COUNTER || event.values.length == 0) return;
+        String day = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
+        float totalSinceBoot = event.values[0];
+        String baselineKey = day + "_step_baseline";
+        if (!prefs.contains(baselineKey)) prefs.edit().putFloat(baselineKey, totalSinceBoot).apply();
+        int steps = Math.max(0, (int)(totalSinceBoot - prefs.getFloat(baselineKey, totalSinceBoot)));
+        prefs.edit().putInt(day + "_steps", steps).apply();
+        if (stepsValue != null && day.equals(activeDay)) stepsValue.setText("Bugünkü adım: " + steps);
+    }
+
+    @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
 
     private int dp(int n) { return (int)(n * getResources().getDisplayMetrics().density + 0.5f); }
 
