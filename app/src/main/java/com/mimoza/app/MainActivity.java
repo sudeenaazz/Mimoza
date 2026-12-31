@@ -24,6 +24,7 @@ import android.net.Uri;
 import android.webkit.WebView;
 import android.webkit.WebSettings;
 import android.webkit.WebViewClient;
+import androidx.webkit.WebViewAssetLoader;
 import android.webkit.WebResourceRequest;
 import android.view.Gravity;
 import android.view.View;
@@ -1263,14 +1264,22 @@ public class MainActivity extends Activity implements SensorEventListener {
         WebSettings settings = petView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(true);
-        settings.setAllowFileAccessFromFileURLs(true);
-        settings.setAllowUniversalAccessFromFileURLs(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setLoadsImagesAutomatically(true);
         settings.setSupportZoom(false);
-        petView.setWebViewClient(new WebViewClient());
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(true);
+        WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+        petView.setWebViewClient(new WebViewClient() {
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return assetLoader.shouldInterceptRequest(request.getUrl());
+            }
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+                return assetLoader.shouldInterceptRequest(android.net.Uri.parse(url));
+            }
+        });
         petView.setWebChromeClient(new android.webkit.WebChromeClient() {
             @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage message) {
                 android.util.Log.e("MimozaDuman", message.message() + " (" + message.lineNumber() + ")");
@@ -1284,7 +1293,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFFFFF1F6));
             dialog.getWindow().setLayout(-1, -1);
         }
-        petView.loadUrl("file:///android_asset/duman/index.html");
+        petView.loadUrl("https://appassets.androidplatform.net/assets/duman/index.html");
         petView.onResume();
         dialog.setOnDismissListener(d -> {
             petView.onPause();
