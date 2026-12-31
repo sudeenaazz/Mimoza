@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#fff1f6">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Arial,sans-serif;background:#fff1f6;color:#68475a}
+#scene{position:absolute;inset:0 0 185px 0;background:radial-gradient(ellipse at 50% 35%,#fff 0%,#ffe8f0 55%,#f8d9e5 100%);touch-action:pan-y}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#top{position:absolute;top:13px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.pill{background:#ffffffd9;border:1px solid #f3d4e0;border-radius:22px;padding:9px 13px;box-shadow:0 5px 18px #b66b8620;font-size:12px}
+#name{font-weight:800;font-size:21px;color:#bd668d;letter-spacing:.2px}
+#hint{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#a77b90;font-size:11px;pointer-events:none}
+#panel{position:absolute;left:0;right:0;bottom:0;height:185px;background:linear-gradient(180deg,#fff8fb,#fff);border-radius:25px 25px 0 0;padding:13px 14px 12px;box-shadow:0 -8px 30px #b86c871c}
+#status{font-size:13px;font-weight:700;text-align:center;color:#93637a;height:19px;margin-bottom:7px}
+.bars{display:flex;gap:8px;margin-bottom:11px}.stat{flex:1;background:#faeaf0;border-radius:14px;padding:7px 9px}.statline{display:flex;justify-content:space-between;font-size:10px;color:#956d80;margin-bottom:5px}.track{height:5px;background:#f0d7e1;border-radius:5px;overflow:hidden}.fill{height:100%;width:70%;background:linear-gradient(90deg,#e99db9,#c86f97);border-radius:5px}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.action{border:0;border-radius:16px;background:#fce8f0;color:#a8547c;font-weight:700;font-size:12px;padding:11px 3px;box-shadow:0 3px 0 #f0d0de}.action:active{transform:translateY(2px);box-shadow:none}.emoji{display:block;font-size:20px;margin-bottom:4px}
+#heart{position:absolute;font-size:24px;pointer-events:none;opacity:0;animation:heart 1.2s ease-out forwards}@keyframes heart{0%{opacity:0;transform:translateY(8px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-75px) scale(1.25)}}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+</head>
+<body>
+<div id="scene"><div id="top"><div class="pill" id="name">Duman 🐈</div><div class="pill">British Shorthair · ♡</div></div><div id="hint">Duman'ı sevmek için üzerine dokun · Döndürmek için sürükle</div></div>
+<div id="panel"><div id="status">Duman seni merakla izliyor 🐾</div>
+<div class="bars">
+<div class="stat"><div class="statline"><span>🍓 Tokluk</span><b id="hungerN">72%</b></div><div class="track"><div class="fill" id="hunger" style="width:72%"></div></div></div>
+<div class="stat"><div class="statline"><span>💗 Mutluluk</span><b id="happyN">85%</b></div><div class="track"><div class="fill" id="happy" style="width:85%"></div></div></div>
+<div class="stat"><div class="statline"><span>⚡ Enerji</span><b id="energyN">90%</b></div><div class="track"><div class="fill" id="energy" style="width:90%"></div></div></div>
+</div>
+<div class="actions">
+<button class="action" onclick="care('pet')"><span class="emoji">🩷</span>Sev</button>
+<button class="action" onclick="care('eat')"><span class="emoji">🥣</span>Mama</button>
+<button class="action" onclick="care('drink')"><span class="emoji">💧</span>Su</button>
+<button class="action" onclick="care('play')"><span class="emoji">🧶</span>Oyna</button>
+</div></div>
+<script type="module">
+import * as THREE from './three.module.js';
+import {GLTFLoader} from './GLTFLoader.js';
+import {OrbitControls} from './OrbitControls.js';
+const sceneEl=document.getElementById('scene');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xffedf3);
+const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(2.8,1.75,3.8);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+sceneEl.appendChild(renderer.domElement);
+const hemi=new THREE.HemisphereLight(0xffffff,0xc3a0b1,2.0);scene.add(hemi);
+const key=new THREE.DirectionalLight(0xffffff,2.3);key.position.set(3,5,4);scene.add(key);
+const fill=new THREE.DirectionalLight(0xffc7dd,1.2);fill.position.set(-4,2,-2);scene.add(fill);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(2.3,64),new THREE.MeshStandardMaterial({color:0xffdce8,roughness:.95}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-.03;scene.add(floor);
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(.75,48),new THREE.MeshBasicMaterial({color:0xb97c95,transparent:true,opacity:.12}));
+shadow.rotation.x=-Math.PI/2;shadow.position.y=-.018;scene.add(shadow);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=false;controls.minDistance=2.6;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.49;controls.target.set(0,.55,0);
+let model=null,mixer=null,actions={},current=null,defaultAction=null,ready=false;
+const clock=new THREE.Clock();
+function setStatus(s){document.getElementById('status').textContent=s}
+function play(name,once=false){
+ if(!actions[name]) return;
+ if(current===actions[name]&&!once)return;
+ if(current)current.fadeOut(.18);
+ current=actions[name];current.reset();current.enabled=true;current.setEffectiveTimeScale(1);
+ current.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);current.clampWhenFinished=once;
+ current.fadeIn(.2).play();
+ if(once&&mixer) mixer.addEventListener('finished',function back(e){if(e.action===current){mixer.removeEventListener('finished',back);play('idle');}});
+}
+new GLTFLoader().load('./animal_cat.glb',g=>{
+ model=g.scene;
+ const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+ model.position.sub(center);model.position.y+=size.y*.5;
+ model.scale.setScalar(1.45/Math.max(size.x,size.y,size.z));
+ // Soft cool-grey British Blue coat. Keep the source textures and PBR detail.
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();if(o.material.color)o.material.color.multiply(new THREE.Color(0xb5bac4));o.material.roughness=Math.max(.68,o.material.roughness||.7);}}});
+ scene.add(model);mixer=new THREE.AnimationMixer(model);
+ g.animations.forEach(c=>{actions[c.name.toLowerCase()]=mixer.clipAction(c)});
+ const names=Object.keys(actions);const idle=names.find(n=>n.includes('idle'))||names[0];play(idle);
+ defaultAction=idle;ready=true;setStatus('Duman seni görünce kulaklarını dikti 🐾');
+},undefined,e=>{console.error(e);setStatus('Duman yüklenemedi. İnternet bağlantını kontrol et.');});
+function heart(){const h=document.createElement('div');h.id='heart';h.textContent=['♡','💗','✨','🐾'][Math.floor(Math.random()*4)];h.style.left=(35+Math.random()*30)+'%';h.style.top=(35+Math.random()*20)+'%';sceneEl.appendChild(h);setTimeout(()=>h.remove(),1300)}
+let stats={hunger:72,happy:85,energy:90};
+function update(){for(const k of Object.keys(stats)){document.getElementById(k).style.width=stats[k]+'%';document.getElementById(k+'N').textContent=stats[k]+'%';}}
+function care(type){
+ if(type==='pet'){play('idle_alt',true);stats.happy=Math.min(100,stats.happy+7);setStatus('Mır mır… Duman başını eline sürtüyor!');window.DumanBridge?.onPet?.();heart();purr();}
+ if(type==='eat'){play('eat',true);stats.hunger=100;stats.happy=Math.min(100,stats.happy+3);setStatus('Duman mamasını çıtır çıtır yiyor 🥣');window.DumanBridge?.onCare?.('eat');}
+ if(type==='drink'){play('eat',true);stats.hunger=Math.min(100,stats.hunger+1);setStatus('Duman şapır şupur suyunu içiyor 💧');window.DumanBridge?.onCare?.('drink');}
+ if(type==='play'){play('attack',true);stats.energy=Math.max(15,stats.energy-10);stats.happy=Math.min(100,stats.happy+12);setStatus('Duman yumakla heyecanla oynuyor!');window.DumanBridge?.onCare?.('play');heart();}
+ update();
+}
+function purr(){
+ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C();const osc=c.createOscillator(),gain=c.createGain(),lfo=c.createOscillator(),mod=c.createGain();osc.type='sawtooth';osc.frequency.value=32;gain.gain.value=.018;lfo.frequency.value=7;mod.gain.value=.009;lfo.connect(mod);mod.connect(gain.gain);osc.connect(gain);gain.connect(c.destination);osc.start();lfo.start();gain.gain.setTargetAtTime(.0001,c.currentTime+1.8,.25);osc.stop(c.currentTime+2.8);lfo.stop(c.currentTime+2.8);setTimeout(()=>c.close(),3200);}catch(e){}
+}
+window.care=care;
+const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
+renderer.domElement.addEventListener('pointerup',e=>{if(!ready||Math.abs(e.clientX-(renderer.domElement._sx||e.clientX))>10)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);if(ray.intersectObject(model,true).length){care('pet');}});
+renderer.domElement.addEventListener('pointerdown',e=>renderer.domElement._sx=e.clientX);
+function resize(){const w=sceneEl.clientWidth,h=sceneEl.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+new ResizeObserver(resize).observe(sceneEl);resize();
+function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera)}tick();
+setInterval(()=>{if(ready&&current===actions[defaultAction]&&Math.random()<.18){setStatus('Duman gözlerini yavaşça kırpıştırıyor 😽');}},12000);
+</script></body></html>
