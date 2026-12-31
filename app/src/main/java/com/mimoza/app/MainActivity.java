@@ -105,7 +105,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         ImageButton settingsIcon = new ImageButton(this);
         settingsIcon.setImageResource(android.R.drawable.ic_menu_preferences);
         settingsIcon.setContentDescription("Ayarlar");
-        settingsIcon.setBackground(makeRounded(PALE, 0, 0));
+        settingsIcon.setBackground(roundedBackground(PALE, 14, 0));
         settingsIcon.setColorFilter(PINK);
         settingsIcon.setPadding(dp(10), dp(10), dp(10), dp(10));
         settingsIcon.setOnClickListener(v -> openSettings());
@@ -131,7 +131,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         bottomNav.setGravity(Gravity.CENTER);
         bottomNav.setOrientation(LinearLayout.HORIZONTAL);
         bottomNav.setPadding(dp(4), dp(7), dp(4), dp(4));
-        bottomNav.setBackground(makeRounded(Color.WHITE, dp(22), dp(1)));
+        bottomNav.setBackground(roundedBackground(Color.WHITE, 22, 0xFFF8DCE7));
         Button homeTab = button("⌂\\nAna Menü");
         Button avatarTab = button("♡\\nAvatarım");
         homeTab.setOnClickListener(v -> scroll.smoothScrollTo(0, 0));
@@ -1049,6 +1049,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         minus.setOnClickListener(v -> changeCount.accept(-1));
         twice.setOnClickListener(v -> { animatePop(countView, 0); changeCount.accept(2); });
         thrice.setOnClickListener(v -> { animatePop(countView, 0); changeCount.accept(3); });
+    }
+
+    private GradientDrawable roundedBackground(int color, int radiusDp, int strokeColor) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(dp(radiusDp));
+        if (strokeColor != 0) shape.setStroke(dp(1), strokeColor);
+        return shape;
     }
 
     private void addSection(String text) {
