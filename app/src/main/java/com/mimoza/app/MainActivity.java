@@ -198,7 +198,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (ml <= 0) return;
         pendingWaterAnimationMl += ml;
         waterAnimationHandler.removeCallbacks(waterAnimationTask);
-        waterAnimationHandler.postDelayed(waterAnimationTask, 2000);
+        waterAnimationHandler.postDelayed(waterAnimationTask, 1000);
     }
 
     private void showWaterPourAnimation(int ml) {
@@ -284,6 +284,20 @@ public class MainActivity extends Activity implements SensorEventListener {
             p.setStyle(android.graphics.Paint.Style.FILL);p.setTextAlign(android.graphics.Paint.Align.LEFT);p.setTextSize(dp(10));p.setColor(0xFF648DA1);
             c.drawText("500 ml",gx+gw+dp(5),gy+dp(5),p);
             c.drawText(amount+" ml",gx+gw+dp(5),Math.max(gy+dp(22),gb-inner-(gh-dp(18))*fraction-dp(4)),p);
+            // Tiny floating bubbles and pink hearts make the water moment feel playful.
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            for(int b=0;b<7;b++){
+                float phase=(progress*2.4f+b*.17f)%1f;
+                float bx=gx+gw*(.18f+((b*37)%65)/100f);
+                float by=gb-dp(12)-phase*gh*.82f;
+                p.setColor(0x887ACBEA);c.drawCircle(bx,by,dp(2+(b%3)),p);
+            }
+            p.setTypeface(android.graphics.Typeface.create("sans-serif-rounded",android.graphics.Typeface.BOLD));
+            p.setTextSize(dp(17));p.setColor(0xFFE99AB9);
+            c.drawText("♡",w*.80f,dp(88)+(float)Math.sin(progress*6)*dp(5),p);
+            p.setTextSize(dp(13));p.setColor(0xFFF0A8C5);
+            c.drawText("✦",w*.54f,dp(150)+(float)Math.cos(progress*7)*dp(4),p);
+            c.drawText("♡",w*.91f,dp(190)+(float)Math.sin(progress*5+1)*dp(5),p);
             // Water stream travels from the jug spout to the glass only while pouring.
             if(progress>.12f&&progress<.88f){
                 float sx=w*.45f,ex=gx+gw*.50f,sy=dp(94),ey=waterY;
