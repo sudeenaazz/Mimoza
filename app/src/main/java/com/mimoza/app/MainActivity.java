@@ -1335,7 +1335,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             GLES20.glUseProgram(program);GLES20.glEnableVertexAttribArray(posHandle);GLES20.glEnableVertexAttribArray(normalHandle);
             sphere.vertices.position(0);GLES20.glVertexAttribPointer(posHandle,3,GLES20.GL_FLOAT,false,24,sphere.vertices);
             sphere.vertices.position(3);GLES20.glVertexAttribPointer(normalHandle,3,GLES20.GL_FLOAT,false,24,sphere.vertices);
-            int sk=skins[Math.max(0,Math.min(3,skin))],hc=hairs[Math.max(0,Math.min(4,hair))],cl=clothes[Math.max(0,Math.min(4,outfit))];
+            int sk=skins[0],hc=hairs[0],cl=0xFFFDFBFC;
             int skinShadow=shadeColor(sk,.82f),hairLight=shadeColor(hc,1.16f),clothShadow=shadeColor(cl,.72f);
 
             // White crop top and loose baggy trousers.
