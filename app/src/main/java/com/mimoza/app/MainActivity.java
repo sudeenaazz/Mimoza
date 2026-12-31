@@ -102,37 +102,88 @@ public class MainActivity extends Activity implements SensorEventListener {
 
 
     private void showActionAnimation(String emoji, String message) {
-        if (root == null || isFinishing() || root.getWidth() == 0 || root.getHeight() == 0) return;
-        final android.view.ViewGroupOverlay overlay = root.getOverlay();
-        final String[] symbols = {emoji, "♡", "✦", "✧", "✨", "♥", "⋆", "❀", "✿", "♡", "✦", "✧", "🌸", "💗", "⭐", "💕", "✧", "❀"};
-        final int[] colors = {0xFFE58BAE, 0xFFBE698F, 0xFFF2B7CF, 0xFFD9A1C0, 0xFFFFC9DC, 0xFFCB82A5};
-        final int width = root.getWidth(), height = root.getHeight();
-        for (int i = 0; i < symbols.length; i++) {
-            final TextView particle = new TextView(this);
-            particle.setText(symbols[i]); particle.setTextColor(colors[i % colors.length]);
-            particle.setTextSize(i == 0 ? 37 : 21 + (i % 4) * 5); particle.setGravity(Gravity.CENTER);
-            particle.setShadowLayer(dp(5), 0, dp(2), 0x66D77FA5); particle.setAlpha(0f);
-            int size = dp(i == 0 ? 62 : 46);
-            particle.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
-            particle.layout(0, 0, size, size);
-            int x = dp(8) + (int)((i * 83L + (i % 3) * 41L) % Math.max(1, width - size - dp(16)));
-            int y = dp(18) + (int)((i * 137L + (i % 4) * 29L) % Math.max(1, height - size - dp(36)));
-            particle.offsetLeftAndRight(x); particle.offsetTopAndBottom(y);
-            particle.setTranslationX(0f); particle.setTranslationY(0f); particle.setScaleX(.15f); particle.setScaleY(.15f);
-            overlay.add(particle);
-            float dx = dp(((i % 5) - 2) * 24);
-            float dy = dp(-35 - (i % 4) * 24);
-            particle.animate().alpha(1f).scaleX(i == 0 ? 1.2f : 1f).scaleY(i == 0 ? 1.2f : 1f)
-                    .rotation((i % 2 == 0 ? 1 : -1) * (80 + i * 13))
-                    .translationX(dx).translationY(dy)
-                    .setStartDelay(i * 28L).setDuration(1050)
-                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.1f))
-                    .withEndAction(() -> particle.animate().alpha(.9f).rotationBy(35f)
-                            .setDuration(650).withEndAction(() -> particle.animate().alpha(0f)
-                                    .scaleX(.55f).scaleY(.55f).translationYBy(-dp(35))
-                                    .setStartDelay(2450).setDuration(650)
-                                    .withEndAction(() -> overlay.remove(particle)).start()).start()).start();
+        if(root==null||isFinishing()||root.getWidth()==0||root.getHeight()==0)return;
+        final android.view.ViewGroupOverlay overlay=root.getOverlay();
+        final String[] symbols={"🍓","🍒","🍑","🧁","🍰","♡","✦","✨","🌸","💗","🍓","🍒","❀","💕","⭐","🍇","🫐","✧","💖","🍬"};
+        final int[] colors={0xFFE58BAE,0xFFBE698F,0xFFF2B7CF,0xFFD9A1C0,0xFFFFC9DC,0xFFCB82A5};
+        int width=root.getWidth(),height=root.getHeight();
+        float cx=width/2f,cy=height/2f;
+        for(int i=0;i<symbols.length;i++){
+            final TextView particle=new TextView(this);
+            particle.setText(symbols[i]);particle.setTextColor(colors[i%colors.length]);
+            particle.setTextSize(i<6?30:22+i%4*4);particle.setGravity(Gravity.CENTER);
+            particle.setShadowLayer(dp(5),0,dp(2),0x66D77FA5);particle.setAlpha(0f);
+            int size=dp(i<6?54:44);
+            particle.measure(View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY));
+            particle.layout(0,0,size,size);
+            particle.offsetLeftAndRight((int)(cx-size/2));particle.offsetTopAndBottom((int)(cy-size/2));
+            particle.setScaleX(.15f);particle.setScaleY(.15f);overlay.add(particle);
+            double angle=Math.PI*2*i/symbols.length;
+            float radius=Math.max(dp(70+(i%4)*25),Math.min(width,height)*.34f);
+            float dx=(float)Math.cos(angle)*radius,dy=(float)Math.sin(angle)*radius;
+            particle.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(dx).translationY(dy)
+                .rotation((i%2==0?1:-1)*(95+i*9)).setStartDelay(i*20L).setDuration(850)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.15f))
+                .withEndAction(()->particle.animate().alpha(0f).scaleX(.5f).scaleY(.5f)
+                    .translationYBy(-dp(25)).setStartDelay(1850).setDuration(650)
+                    .withEndAction(()->overlay.remove(particle)).start()).start();
         }
+    }
+
+    private void showWaterPourAnimation(int ml) {
+        if(root==null||isFinishing()||root.getWidth()==0||root.getHeight()==0)return;
+        final WaterPourView water=new WaterPourView(this,ml);
+        water.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(),View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(root.getHeight(),View.MeasureSpec.EXACTLY));
+        water.layout(0,0,root.getWidth(),root.getHeight());
+        root.getOverlay().add(water);
+        water.start(()->root.getOverlay().remove(water));
+    }
+
+    private class WaterPourView extends View {
+        private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int amount;
+        private float fill=0f;
+        private android.animation.ValueAnimator animator;
+        WaterPourView(Context c,int ml){super(c);amount=ml;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+        void start(Runnable done){
+            animator=android.animation.ValueAnimator.ofFloat(0f,1f);
+            animator.setDuration(2350);animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
+            animator.addUpdateListener(v->{fill=(float)v.getAnimatedValue();invalidate();});
+            animator.addListener(new android.animation.AnimatorListenerAdapter(){
+                @Override public void onAnimationEnd(android.animation.Animator a){postDelayed(done,450);}
+            });
+            animator.start();
+        }
+        @Override protected void onDraw(android.graphics.Canvas c){
+            super.onDraw(c);
+            float w=getWidth(),h=getHeight(),cx=w/2f,cy=h/2f;
+            paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0x20FFFFFF);c.drawRect(0,0,w,h,paint);
+            float gw=dp(112),gh=dp(176),left=cx-gw/2f,top=cy-gh/2f;
+            paint.setColor(0x66FFFFFF);c.drawRoundRect(left,top,left+gw,top+gh,dp(19),dp(19),paint);
+            float inset=dp(8),bottom=top+gh-inset;
+            float waterTop=bottom-(gh-dp(18))*fill;
+            paint.setShader(new android.graphics.LinearGradient(left,waterTop,left+gw,bottom,0xFFB8E9F7,0xFF65B9E5,android.graphics.Shader.TileMode.CLAMP));
+            c.drawRoundRect(left+inset,waterTop,left+gw-inset,bottom,dp(13),dp(13),paint);paint.setShader(null);
+            paint.setColor(0xDDFFFFFF);paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(4));
+            c.drawRoundRect(left,top,left+gw,top+gh,dp(19),dp(19),paint);
+            paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0xAAFFFFFF);
+            c.drawCircle(left+dp(20),top+dp(25),dp(5),paint);c.drawCircle(left+gw-dp(20),top+dp(48),dp(3),paint);
+            if(fill<.98f){
+                paint.setColor(0xFF79C9ED);
+                float streamX=cx+gw*.22f,streamY=top-dp(34)+fill*gh*.72f;
+                c.drawRoundRect(streamX-dp(3),streamY,streamX+dp(3),streamY+dp(36),dp(4),dp(4),paint);
+                c.drawCircle(streamX,streamY+dp(39),dp(5),paint);
+            }
+            paint.setColor(0xCCFFFFFF);paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(2));
+            c.drawArc(left+inset+dp(3),waterTop-dp(4),left+gw-inset-dp(3),waterTop+dp(5),0,180,false,paint);
+            paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0xFFBE698F);
+            paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setTextSize(dp(17));
+            c.drawText("+"+amount+" ml",cx,top+gh+dp(35),paint);
+            paint.setTextSize(dp(13));paint.setColor(0xFF81556B);
+            c.drawText("Bardağın doluyor 💧",cx,top+gh+dp(58),paint);
+        }
+        @Override protected void onDetachedFromWindow(){if(animator!=null)animator.cancel();super.onDetachedFromWindow();}
     }
 
     private void addSplashSparkles(LinearLayout box) {
@@ -1413,7 +1464,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             prefs.edit().putInt(countKey, count[0])
                     .putInt(day + "_water", Math.max(0, prefs.getInt(day + "_water", 0) + difference * ml)).apply();
             refresh.run();
-            if (difference > 0) showActionAnimation("💧", "Harika! " + (difference * ml) + " ml su içtin!");
+            if (difference > 0) showWaterPourAnimation(difference * ml);
             else if (difference < 0) showActionAnimation("↩️", "Su kaydı güncellendi");
         };
         check.setOnCheckedChangeListener((button, checked) -> {
