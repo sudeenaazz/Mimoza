@@ -86,6 +86,79 @@ public class MainActivity extends Activity implements SensorEventListener {
             addCard(cb);
         }
 
+        addSection("Kalori sayacım 🍓");
+        TextView calorieTotal = label("Bugün aldığın: " + prefs.getInt(today + "_calorie_total", 0) + " kcal");
+        calorieTotal.setTextSize(20);
+        calorieTotal.setTypeface(null, Typeface.BOLD);
+        addCard(calorieTotal);
+        TextView calorieReference = label("Genel yetişkin referansı: 2000 kcal/gün. Bu kişisel hedef değildir; ihtiyaç yaşa, vücut özelliklerine ve hareketliliğe göre değişir.");
+        calorieReference.setTextSize(13);
+        addCard(calorieReference);
+        ProgressBar calorieProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        calorieProgress.setMax(2000);
+        calorieProgress.setProgress(Math.min(2000, prefs.getInt(today + "_calorie_total", 0)));
+        addCard(calorieProgress);
+        String[] foodNames = {"Yumurta", "Beyaz peynir", "Kaşar peyniri", "Ekmek", "Pirinç pilavı", "Makarna", "Tavuk", "Yoğurt", "Muz", "Elma", "Patates", "Zeytinyağı", "Ceviz", "Badem", "Mercimek çorbası"};
+        int[] foodKcalPer100g = {155, 260, 350, 265, 130, 158, 165, 60, 89, 52, 87, 884, 654, 579, 60};
+        Spinner foodSpinner = new Spinner(this);
+        setSpinner(foodSpinner, foodNames);
+        addCard(foodSpinner);
+        EditText gramInput = new EditText(this);
+        gramInput.setHint("Miktar (gram)");
+        gramInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        addCard(gramInput);
+        TextView foodPreview = label("Seçilen yiyeceğin kalorisi burada görünecek.");
+        addCard(foodPreview);
+        foodSpinner.setOnItemSelectedListener(new SimpleItemListener(pos -> {
+            String grams = gramInput.getText().toString().trim();
+            int amount = grams.isEmpty() ? 100 : Math.max(1, Integer.parseInt(grams));
+            foodPreview.setText(foodNames[pos] + " (" + amount + " g): yaklaşık " + Math.round(foodKcalPer100g[pos] * amount / 100f) + " kcal");
+        }));
+        gramInput.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int st, int count, int after) {}
+            public void onTextChanged(CharSequence s, int st, int before, int count) {
+                try {
+                    int pos = foodSpinner.getSelectedItemPosition();
+                    int amount = s.length() == 0 ? 100 : Math.max(1, Integer.parseInt(s.toString()));
+                    foodPreview.setText(foodNames[pos] + " (" + amount + " g): yaklaşık " + Math.round(foodKcalPer100g[pos] * amount / 100f) + " kcal");
+                } catch (Exception ignored) {}
+            }
+            public void afterTextChanged(android.text.Editable e) {}
+        });
+        Button addFood = button("Yediğim yiyeceği ekle");
+        addFood.setOnClickListener(v -> {
+            String grams = gramInput.getText().toString().trim();
+            if (grams.isEmpty()) {
+                Toast.makeText(this, "Gram miktarını gir.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try {
+                int amount = Integer.parseInt(grams);
+                if (amount <= 0 || amount > 3000) {
+                    Toast.makeText(this, "1–3000 gram arasında bir miktar gir.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                int pos = foodSpinner.getSelectedItemPosition();
+                int kcal = Math.round(foodKcalPer100g[pos] * amount / 100f);
+                int total = prefs.getInt(today + "_calorie_total", 0) + kcal;
+                String oldEntries = prefs.getString(today + "_calorie_entries", "");
+                String entry = foodNames[pos] + " - " + amount + " g - " + kcal + " kcal";
+                String updatedEntries = oldEntries.isEmpty() ? entry : oldEntries + "\\n" + entry;
+                prefs.edit().putInt(today + "_calorie_total", total).putString(today + "_calorie_entries", updatedEntries).apply();
+                calorieTotal.setText("Bugün aldığın: " + total + " kcal");
+                calorieProgress.setProgress(Math.min(2000, total));
+                calorieReference.setText("Genel yetişkin referansı: 2000 kcal/gün. Bu kişisel hedef değildir; ihtiyaç yaşa, vücut özelliklerine ve hareketliliğe göre değişir. Referansa kalan: " + Math.max(0, 2000 - total) + " kcal");
+                entriesView.setText(updatedEntries);
+                gramInput.setText("");
+            } catch (NumberFormatException e) {
+                Toast.makeText(this, "Geçerli bir gram miktarı gir.", Toast.LENGTH_SHORT).show();
+            }
+        });
+        addCard(addFood);
+        TextView entriesView = label(prefs.getString(today + "_calorie_entries", "Henüz yiyecek eklemedin."));
+        entriesView.setTextSize(14);
+        addCard(entriesView);
+
         addSection("Su takibim 💧");
         TextView waterTotal = label("Bugün kaydedilen: " + prefs.getInt(today + "_water", 0) + " ml");
         waterTotal.setTextSize(17);
