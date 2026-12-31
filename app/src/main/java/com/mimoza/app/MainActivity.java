@@ -910,10 +910,6 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private String mimozaAraStudioScript() {
-        return "";
-    }
-
-    private String mimozaAraStudioScript() {
         double height=170.0, weight=63.0;
         try { height=Double.parseDouble(prefs.getString("profile_height","170")); } catch(Exception ignored) {}
         try { weight=Double.parseDouble(prefs.getString("profile_weight","63").replace(',','.')); } catch(Exception ignored) {}
