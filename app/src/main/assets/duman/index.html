@@ -238,7 +238,7 @@ function blink(){
   blinkTargets.forEach(x=>{if(x.mesh.morphTargetInfluences)x.mesh.morphTargetInfluences[x.index]=v;});
   // Modelde gerçek göz kapağı morph hedefi yoksa göz küresini küçültme; sahte göz kırpma yapma.
   if(p<1)requestAnimationFrame(frame);
-  else{blinkTargets.forEach((x,i)=>{if(x.mesh.morphTargetInfluences)x.mesh.morphTargetInfluences[x.index]=old[i];});// Göz meshlerinin ölçeği değiştirilmedi.}
+  else{blinkTargets.forEach((x,i)=>{if(x.mesh.morphTargetInfluences)x.mesh.morphTargetInfluences[x.index]=old[i];}); /* Göz meshlerinin ölçeği değiştirilmedi. */}
  }
  requestAnimationFrame(frame);
 }
