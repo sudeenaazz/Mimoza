@@ -71,6 +71,61 @@ public class MainActivity extends Activity implements SensorEventListener {
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
+        addSection("Kişisel profilim 🌷");
+        EditText ageInput = new EditText(this);
+        ageInput.setHint("Yaşın");
+        ageInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        ageInput.setText(prefs.getString("profile_age", ""));
+        addCard(ageInput);
+        EditText heightInput = new EditText(this);
+        heightInput.setHint("Boyun (cm) — örn. 170");
+        heightInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        heightInput.setText(prefs.getString("profile_height", ""));
+        addCard(heightInput);
+        EditText weightInput = new EditText(this);
+        weightInput.setHint("Kilon (kg) — örn. 55 veya 55,5");
+        weightInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        weightInput.setText(prefs.getString("profile_weight", ""));
+        addCard(weightInput);
+        TextView profileStatus = label("Boy, kilo ve yaş bilgilerini girip kaydet. İstediğinde güncelleyebilirsin.");
+        addCard(profileStatus);
+        Button saveProfile = button("Bilgilerimi kaydet");
+        saveProfile.setOnClickListener(v -> {
+            String age = ageInput.getText().toString().trim();
+            String height = heightInput.getText().toString().trim();
+            String weight = weightInput.getText().toString().trim().replace(',', '.');
+            if (age.isEmpty() || height.isEmpty() || weight.isEmpty()) {
+                profileStatus.setText("Lütfen yaş, boy ve kilo alanlarının üçünü de doldur.");
+                return;
+            }
+            try {
+                int ageValue = Integer.parseInt(age);
+                int heightValue = Integer.parseInt(height);
+                double weightValue = Double.parseDouble(weight);
+                if (ageValue < 13 || ageValue > 100 || heightValue < 100 || heightValue > 230 || weightValue < 25 || weightValue > 300) {
+                    profileStatus.setText("Bilgileri kontrol et. Yaş, boy veya kilo aralık dışında görünüyor.");
+                    return;
+                }
+                prefs.edit().putString("profile_age", age)
+                        .putString("profile_height", height)
+                        .putString("profile_weight", weight).apply();
+                profileStatus.setText("Kaydedildi 🌸 Yaş: " + age + ", boy: " + height + " cm, kilo: " + weight + " kg");
+                Toast.makeText(this, "Profilin kaydedildi.", Toast.LENGTH_SHORT).show();
+            } catch (NumberFormatException ex) {
+                profileStatus.setText("Lütfen sayısal ve geçerli değerler gir.");
+            }
+        });
+        addCard(saveProfile);
+        addTextCard("Bilgilerin yalnızca uygulamadaki önerileri düzenlemek için kullanılır. Kilo alma planı sağlık durumuna ve kişisel ihtiyaçlara göre değişebileceğinden Mimoza'nın menüsü genel öneridir; kesin diyet reçetesi değildir.");
+
+        addSection("Sana uygun örnek günlük menü 🍓");
+        addTextCard("Kahvaltı: Yumurta, peynir, zeytin, ekmek ve yanında süt veya yoğurt.");
+        addTextCard("Ara öğün: Muzlu süt veya yoğurt, yanında ceviz ya da fındık.");
+        addTextCard("Öğle: Ev yemeği (kurubaklagil, tavuk veya et), pilav/bulgur ve cacık.");
+        addTextCard("Ara öğün: Peynirli tost veya meyveyle birlikte yoğurt.");
+        addTextCard("Akşam: Sebze yemeği veya protein kaynağı, yanında makarna/pilav ve yoğurt.");
+        addTextCard("Gece acıkırsan: Süt, kefir veya küçük bir sandviç. Porsiyonları iştahına göre ayarla; sevmediğin yiyecekleri başka seçeneklerle değiştirebilirsin.");
+
         addSection("Bugünkü öğünlerim");
         String today = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
         activeDay = today;
