@@ -935,108 +935,151 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private class AvatarRenderer implements GLSurfaceView.Renderer {
-        private final float[] projection = new float[16], view = new float[16], vp = new float[16], model = new float[16], mvp = new float[16];
+        private final float[] projection=new float[16], view=new float[16], vp=new float[16], model=new float[16], mvp=new float[16];
         private Sphere sphere;
-        private int program, posHandle, normalHandle, mvpHandle, modelHandle, colorHandle;
-        private volatile float angleY = -12f, angleX = 3f, bodyWidth = 1f;
-        private volatile int skin = prefs.getInt("avatar_skin", 0), hair = prefs.getInt("avatar_hair", 0),
-                outfit = prefs.getInt("avatar_outfit", 0), style = prefs.getInt("avatar_style", 0);
-        private final int[] skins = {0xFFFFDCCB,0xFFE8B58F,0xFFB97850,0xFF75452F};
-        private final int[] hairs = {0xFF684331,0xFF292126,0xFFE7BD55,0xFFB94F37,0xFFD77DA6};
-        private final int[] clothes = {0xFFC66C94,0xFF9A83C7,0xFF76A9D2,0xFF78A98A,0xFF514653};
-        AvatarRenderer(double bmi) { setBmi(bmi); }
-        void rotate(float x, float y) { angleY += x; angleX = Math.max(-22, Math.min(22, angleX + y)); }
-        void setBmi(double bmi) {
-            bodyWidth = bmi < 0 ? 1f : (bmi < 18.5 ? .88f : (bmi < 25 ? 1f : (bmi < 30 ? 1.10f : 1.18f)));
-        }
-        void setLook(int which, int value) {
-            if (which == 0) skin = value; else if (which == 1) hair = value;
-            else if (which == 2) style = value; else outfit = value;
-        }
-        @Override public void onSurfaceCreated(GL10 gl, EGLConfig config) {
-            GLES20.glClearColor(1f, .965f, .98f, 1f);
+        private int program,posHandle,normalHandle,mvpHandle,modelHandle,colorHandle;
+        private volatile float angleY=-12f,angleX=3f,bodyWidth=1f;
+        private volatile int skin=prefs.getInt("avatar_skin",0),hair=prefs.getInt("avatar_hair",0),
+                outfit=prefs.getInt("avatar_outfit",0),style=prefs.getInt("avatar_style",0);
+        private final int[] skins={0xFFFFDCCB,0xFFE8B58F,0xFFB97850,0xFF75452F};
+        private final int[] hairs={0xFF684331,0xFF292126,0xFFE7BD55,0xFFB94F37,0xFFD77DA6};
+        private final int[] clothes={0xFFC66C94,0xFF9A83C7,0xFF76A9D2,0xFF78A98A,0xFF514653};
+        AvatarRenderer(double bmi){setBmi(bmi);}
+        void rotate(float x,float y){angleY+=x;angleX=Math.max(-18,Math.min(18,angleX+y));}
+        void setBmi(double bmi){bodyWidth=bmi<0?1f:(bmi<18.5?.94f:(bmi<25?1f:(bmi<30?1.07f:1.13f)));}
+        void setLook(int which,int value){if(which==0)skin=value;else if(which==1)hair=value;else if(which==2)style=value;else outfit=value;}
+        @Override public void onSurfaceCreated(GL10 gl,EGLConfig config){
+            GLES20.glClearColor(1f,.965f,.98f,1f);
             GLES20.glEnable(GLES20.GL_DEPTH_TEST);
             GLES20.glEnable(GLES20.GL_BLEND);
-            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
-            String vertex =
-                "uniform mat4 uMVP; uniform mat4 uModel; attribute vec3 aPosition; attribute vec3 aNormal; varying vec3 vNormal; varying vec3 vPos;" +
-                "void main(){ vec4 world=uModel*vec4(aPosition,1.0); vPos=world.xyz; vNormal=mat3(uModel)*aNormal; gl_Position=uMVP*vec4(aPosition,1.0); }";
-            String fragment =
-                "precision mediump float; uniform vec4 uColor; varying vec3 vNormal; varying vec3 vPos;" +
-                "void main(){ vec3 n=normalize(vNormal); vec3 l=normalize(vec3(-0.45,0.8,1.0)); float d=max(dot(n,l),0.0); float rim=pow(1.0-max(dot(n,normalize(vec3(0.0,0.0,1.0))),0.0),2.0)*0.12; float light=0.52+0.42*d+rim; gl_FragColor=vec4(uColor.rgb*light,uColor.a); }";
-            program = createProgram(vertex, fragment);
-            posHandle = GLES20.glGetAttribLocation(program, "aPosition");
-            normalHandle = GLES20.glGetAttribLocation(program, "aNormal");
-            mvpHandle = GLES20.glGetUniformLocation(program, "uMVP");
-            modelHandle = GLES20.glGetUniformLocation(program, "uModel");
-            colorHandle = GLES20.glGetUniformLocation(program, "uColor");
-            sphere = new Sphere(24, 18);
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA,GLES20.GL_ONE_MINUS_SRC_ALPHA);
+            String vertex="uniform mat4 uMVP; uniform mat4 uModel; attribute vec3 aPosition; attribute vec3 aNormal; varying vec3 vNormal; varying vec3 vPos;"+
+                "void main(){vec4 world=uModel*vec4(aPosition,1.0);vPos=world.xyz;vNormal=normalize(mat3(uModel)*aNormal);gl_Position=uMVP*vec4(aPosition,1.0);}";
+            String fragment="precision mediump float;uniform vec4 uColor;varying vec3 vNormal;varying vec3 vPos;"+
+                "void main(){vec3 n=normalize(vNormal);vec3 l=normalize(vec3(-.45,.82,1.0));float d=max(dot(n,l),0.0);"+
+                "float fill=max(dot(n,normalize(vec3(.7,.15,.6))),0.0)*.16;float rim=pow(1.0-max(dot(n,vec3(0.0,0.0,1.0)),0.0),2.0)*.10;"+
+                "float light=.48+.43*d+fill+rim;gl_FragColor=vec4(uColor.rgb*light,uColor.a);}";
+            program=createProgram(vertex,fragment);
+            posHandle=GLES20.glGetAttribLocation(program,"aPosition");normalHandle=GLES20.glGetAttribLocation(program,"aNormal");
+            mvpHandle=GLES20.glGetUniformLocation(program,"uMVP");modelHandle=GLES20.glGetUniformLocation(program,"uModel");
+            colorHandle=GLES20.glGetUniformLocation(program,"uColor");
+            sphere=new Sphere(32,24);
         }
-        @Override public void onSurfaceChanged(GL10 gl, int width, int height) {
-            GLES20.glViewport(0, 0, width, height);
-            float ratio = (float) width / Math.max(1, height);
-            Matrix.frustumM(projection, 0, -ratio, ratio, -1, 1, 2.5f, 20f);
+        @Override public void onSurfaceChanged(GL10 gl,int width,int height){
+            GLES20.glViewport(0,0,width,height);float ratio=(float)width/Math.max(1,height);
+            Matrix.frustumM(projection,0,-ratio,ratio,-1,1,2.5f,24f);
         }
-        @Override public void onDrawFrame(GL10 gl) {
-            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
-            Matrix.setLookAtM(view,0,0f,0f,7.2f,0f,0f,0f,0f,1f,0f);
-            Matrix.multiplyMM(vp,0,projection,0,view,0);
-            GLES20.glUseProgram(program);
-            GLES20.glEnableVertexAttribArray(posHandle); GLES20.glEnableVertexAttribArray(normalHandle);
-            sphere.vertices.position(0);
-            GLES20.glVertexAttribPointer(posHandle,3,GLES20.GL_FLOAT,false,24,sphere.vertices);
-            sphere.vertices.position(3);
-            GLES20.glVertexAttribPointer(normalHandle,3,GLES20.GL_FLOAT,false,24,sphere.vertices);
-            int sk=skins[Math.max(0,Math.min(3,skin))], hc=hairs[Math.max(0,Math.min(4,hair))], cl=clothes[Math.max(0,Math.min(4,outfit))];
-            drawPart(-0.58f,-1.02f,0f,.22f,.68f,.23f,sk);
-            drawPart(.58f,-1.02f,0f,.22f,.68f,.23f,sk);
-            drawPart(-.58f,-1.62f,.10f,.25f,.17f,.36f,0xFF8A6576);
-            drawPart(.58f,-1.62f,.10f,.25f,.17f,.36f,0xFF8A6576);
-            drawPart(-.88f,.15f,0f,.19f,.67f,.20f,sk);
-            drawPart(.88f,.15f,0f,.19f,.67f,.20f,sk);
-            drawPart(0f,.92f,0f,.20f,.35f,.20f,sk);
-            drawPart(0f,.02f,0f,.66f,.82f*bodyWidth,.34f,cl);
-            drawPart(0f,.48f,.01f,.68f,.20f,.35f,cl);
-            drawPart(0f,1.22f,0f,.53f,.61f,.48f,sk);
-            drawPart(0f,1.55f,-.01f,.56f,.28f,.49f,hc);
-            if (style == 0) {
-                drawPart(-.48f,.82f,-.02f,.16f,.88f,.20f,hc);
-                drawPart(.48f,.82f,-.02f,.16f,.88f,.20f,hc);
-            } else if (style == 1) {
-                drawPart(0f,1.66f,-.02f,.55f,.17f,.48f,hc);
-            } else if (style == 2) {
-                drawPart(.55f,1.38f,-.03f,.20f,.23f,.21f,hc);
-                drawPart(.48f,1.05f,-.02f,.11f,.45f,.13f,hc);
-            } else {
-                drawPart(-.42f,1.53f,-.03f,.20f,.24f,.20f,hc);
-                drawPart(.42f,1.53f,-.03f,.20f,.24f,.20f,hc);
-                drawPart(-.25f,1.78f,-.02f,.20f,.20f,.20f,hc);
-                drawPart(.25f,1.78f,-.02f,.20f,.20f,.20f,hc);
+        @Override public void onDrawFrame(GL10 gl){
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
+            Matrix.setLookAtM(view,0,0f,0f,8.6f,0f,0f,0f,0f,1f,0f);Matrix.multiplyMM(vp,0,projection,0,view,0);
+            GLES20.glUseProgram(program);GLES20.glEnableVertexAttribArray(posHandle);GLES20.glEnableVertexAttribArray(normalHandle);
+            sphere.vertices.position(0);GLES20.glVertexAttribPointer(posHandle,3,GLES20.GL_FLOAT,false,24,sphere.vertices);
+            sphere.vertices.position(3);GLES20.glVertexAttribPointer(normalHandle,3,GLES20.GL_FLOAT,false,24,sphere.vertices);
+            int sk=skins[Math.max(0,Math.min(3,skin))],hc=hairs[Math.max(0,Math.min(4,hair))],cl=clothes[Math.max(0,Math.min(4,outfit))];
+            int skinShadow=shadeColor(sk,.82f),hairLight=shadeColor(hc,1.16f),clothShadow=shadeColor(cl,.72f);
+
+            // Legs, shoes and natural waist-to-hip silhouette
+            drawPart(-.29f,-1.00f,0f,.205f,.73f,.205f,sk);
+            drawPart(.29f,-1.00f,0f,.205f,.73f,.205f,sk);
+            drawPart(-.30f,-1.68f,.10f,.245f,.17f,.36f,0xFF554452);
+            drawPart(.30f,-1.68f,.10f,.245f,.17f,.36f,0xFF554452);
+            drawPart(-.30f,-1.64f,.31f,.15f,.035f,.025f,0xFFFFD9E5);
+            drawPart(.30f,-1.64f,.31f,.15f,.035f,.025f,0xFFFFD9E5);
+
+            // Neck, shoulders, torso and fitted outfit
+            drawPart(0f,.79f,0f,.19f,.35f,.19f,sk);
+            drawPart(0f,.10f,0f,.53f,.78f*bodyWidth,.30f,cl);
+            drawPart(0f,-.38f,.015f,.58f,.31f*bodyWidth,.32f,cl);
+            drawPart(-.43f,.48f,0f,.27f,.28f,.30f,cl);
+            drawPart(.43f,.48f,0f,.27f,.28f,.30f,cl);
+            drawPart(0f,.59f,.275f,.25f,.10f,.035f,0xFFFFEAF2);
+            drawPart(0f,.06f,.307f,.018f,.38f,.012f,clothShadow);
+            drawPart(0f,-.28f,.32f,.40f,.018f,.012f,clothShadow);
+
+            // Arms with shoulders, forearms and hands
+            drawRotatedPart(-.72f,.30f,0f,.17f,.43f,.18f,sk,-17f);
+            drawRotatedPart(.72f,.30f,0f,.17f,.43f,.18f,sk,17f);
+            drawRotatedPart(-.84f,-.22f,.035f,.145f,.37f,.15f,sk,-8f);
+            drawRotatedPart(.84f,-.22f,.035f,.145f,.37f,.15f,sk,8f);
+            drawPart(-.88f,-.56f,.08f,.14f,.17f,.13f,sk);
+            drawPart(.88f,-.56f,.08f,.14f,.17f,.13f,sk);
+
+            // Head, ears and layered hair silhouette
+            drawPart(0f,1.22f,0f,.51f,.62f,.44f,sk);
+            drawPart(-.51f,1.20f,.015f,.085f,.14f,.10f,sk);
+            drawPart(.51f,1.20f,.015f,.085f,.14f,.10f,sk);
+            drawPart(0f,1.60f,-.045f,.55f,.31f,.47f,hc);
+            if(style==0){
+                drawPart(-.49f,.94f,-.02f,.145f,.72f,.22f,hc);
+                drawPart(.49f,.94f,-.02f,.145f,.72f,.22f,hc);
+                drawPart(-.38f,.54f,-.015f,.12f,.36f,.18f,hc);
+                drawPart(.38f,.54f,-.015f,.12f,.36f,.18f,hc);
+            }else if(style==1){
+                drawPart(0f,1.72f,-.02f,.52f,.18f,.43f,hc);
+                drawPart(-.43f,1.43f,-.02f,.12f,.34f,.18f,hc);
+                drawPart(.43f,1.43f,-.02f,.12f,.34f,.18f,hc);
+            }else if(style==2){
+                drawPart(.54f,1.48f,-.03f,.20f,.22f,.19f,hc);
+                drawPart(.49f,1.05f,-.02f,.10f,.48f,.13f,hc);
+                drawPart(.57f,1.65f,-.02f,.16f,.12f,.16f,hairLight);
+            }else{
+                drawPart(-.43f,1.55f,-.02f,.21f,.23f,.20f,hc);
+                drawPart(.43f,1.55f,-.02f,.21f,.23f,.20f,hc);
+                drawPart(-.23f,1.77f,-.02f,.20f,.18f,.19f,hc);
+                drawPart(.23f,1.77f,-.02f,.20f,.18f,.19f,hc);
+                drawPart(-.52f,1.20f,-.01f,.12f,.35f,.14f,hc);
+                drawPart(.52f,1.20f,-.01f,.12f,.35f,.14f,hc);
             }
-            drawPart(-.20f,1.25f,.425f,.045f,.065f,.025f,0xFF49343A);
-            drawPart(.20f,1.25f,.425f,.045f,.065f,.025f,0xFF49343A);
-            drawPart(-.31f,1.10f,.40f,.10f,.055f,.025f,0x55EF8FAE);
-            drawPart(.31f,1.10f,.40f,.10f,.055f,.025f,0x55EF8FAE);
-            drawPart(0f,1.02f,.44f,.10f,.025f,.025f,0xFFB66B78);
-            GLES20.glDisableVertexAttribArray(posHandle); GLES20.glDisableVertexAttribArray(normalHandle);
+            // Fringe and hairline
+            drawPart(-.22f,1.63f,.355f,.25f,.16f,.10f,hc);
+            drawPart(.18f,1.65f,.35f,.25f,.14f,.10f,hc);
+            drawPart(0f,1.48f,.405f,.12f,.13f,.055f,hairLight);
+
+            // Facial structure: eye whites, irises, pupils, eyelids, brows, nose and lips
+            drawPart(-.205f,1.25f,.414f,.105f,.075f,.045f,0xFFFFF8F4);
+            drawPart(.205f,1.25f,.414f,.105f,.075f,.045f,0xFFFFF8F4);
+            drawPart(-.205f,1.25f,.455f,.043f,.052f,.022f,0xFF75516A);
+            drawPart(.205f,1.25f,.455f,.043f,.052f,.022f,0xFF75516A);
+            drawPart(-.205f,1.25f,.475f,.022f,.038f,.012f,0xFF30252D);
+            drawPart(.205f,1.25f,.475f,.022f,.038f,.012f,0xFF30252D);
+            drawPart(-.22f,1.275f,.489f,.012f,.014f,.008f,Color.WHITE);
+            drawPart(.19f,1.275f,.489f,.012f,.014f,.008f,Color.WHITE);
+            drawRotatedPart(-.205f,1.37f,.43f,.12f,.025f,.035f,hc,-7f);
+            drawRotatedPart(.205f,1.37f,.43f,.12f,.025f,.035f,hc,7f);
+            drawPart(0f,1.15f,.455f,.045f,.12f,.045f,sk);
+            drawPart(0f,1.095f,.49f,.075f,.045f,.045f,shadeColor(sk,.88f));
+            drawPart(-.035f,1.075f,.51f,.018f,.012f,.012f,skinShadow);
+            drawPart(.035f,1.075f,.51f,.018f,.012f,.012f,skinShadow);
+            drawPart(0f,.985f,.462f,.105f,.025f,.025f,0xFF9E5368);
+            drawPart(0f,.955f,.46f,.075f,.018f,.022f,0xFFB96D7D);
+            drawPart(-.32f,1.10f,.365f,.10f,.055f,.018f,0x35EF8FAE);
+            drawPart(.32f,1.10f,.365f,.10f,.055f,.018f,0x35EF8FAE);
+            drawPart(0f,.84f,.30f,.11f,.025f,.018f,0xFFFFD56F);
+
+            GLES20.glDisableVertexAttribArray(posHandle);GLES20.glDisableVertexAttribArray(normalHandle);
         }
-        private void drawPart(float x,float y,float z,float sx,float sy,float sz,int color) {
-            Matrix.setIdentityM(model,0);
-            Matrix.rotateM(model,0,angleX,1,0,0);
-            Matrix.rotateM(model,0,angleY,0,1,0);
-            Matrix.translateM(model,0,x,y,z);
-            Matrix.scaleM(model,0,sx,sy,sz);
+        private int shadeColor(int color,float factor){
+            return Color.rgb(Math.min(255,(int)(Color.red(color)*factor)),Math.min(255,(int)(Color.green(color)*factor)),Math.min(255,(int)(Color.blue(color)*factor)));
+        }
+        private void drawRotatedPart(float x,float y,float z,float sx,float sy,float sz,int color,float rotation){
+            Matrix.setIdentityM(model,0);Matrix.rotateM(model,0,angleX,1,0,0);Matrix.rotateM(model,0,angleY,0,1,0);
+            Matrix.translateM(model,0,x,y,z);Matrix.rotateM(model,0,rotation,0,0,1);Matrix.scaleM(model,0,sx,sy,sz);
+            drawModel(color);
+        }
+        private void drawPart(float x,float y,float z,float sx,float sy,float sz,int color){
+            Matrix.setIdentityM(model,0);Matrix.rotateM(model,0,angleX,1,0,0);Matrix.rotateM(model,0,angleY,0,1,0);
+            Matrix.translateM(model,0,x,y,z);Matrix.scaleM(model,0,sx,sy,sz);drawModel(color);
+        }
+        private void drawModel(int color){
             Matrix.multiplyMM(mvp,0,vp,0,model,0);
-            GLES20.glUniformMatrix4fv(mvpHandle,1,false,mvp,0);
-            GLES20.glUniformMatrix4fv(modelHandle,1,false,model,0);
+            GLES20.glUniformMatrix4fv(mvpHandle,1,false,mvp,0);GLES20.glUniformMatrix4fv(modelHandle,1,false,model,0);
             GLES20.glUniform4f(colorHandle,Color.red(color)/255f,Color.green(color)/255f,Color.blue(color)/255f,Color.alpha(color)/255f);
             GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,sphere.count);
         }
-        private int createProgram(String vs,String fs) {
-            int v=GLES20.glCreateShader(GLES20.GL_VERTEX_SHADER); GLES20.glShaderSource(v,vs); GLES20.glCompileShader(v);
-            int f=GLES20.glCreateShader(GLES20.GL_FRAGMENT_SHADER); GLES20.glShaderSource(f,fs); GLES20.glCompileShader(f);
-            int p=GLES20.glCreateProgram(); GLES20.glAttachShader(p,v); GLES20.glAttachShader(p,f); GLES20.glLinkProgram(p);
-            return p;
+        private int createProgram(String vs,String fs){
+            int v=GLES20.glCreateShader(GLES20.GL_VERTEX_SHADER);GLES20.glShaderSource(v,vs);GLES20.glCompileShader(v);
+            int f=GLES20.glCreateShader(GLES20.GL_FRAGMENT_SHADER);GLES20.glShaderSource(f,fs);GLES20.glCompileShader(f);
+            int p=GLES20.glCreateProgram();GLES20.glAttachShader(p,v);GLES20.glAttachShader(p,f);GLES20.glLinkProgram(p);return p;
         }
     }
 
