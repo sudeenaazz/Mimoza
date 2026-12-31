@@ -1251,6 +1251,52 @@ public class MainActivity extends Activity implements SensorEventListener {
         scroller.addView(body);
         page.addView(scroller, new LinearLayout.LayoutParams(-1, 0, 1));
 
+        addProgressCard(body, "Yeni kilomu kaydet ♡");
+        TextView weightHint = label("Kilo aldığında ya da ölçüm yaptığında buraya yeni kilonu yazabilirsin. Kayıtların grafiğine eklenecek.");
+        weightHint.setTextSize(13);
+        addProgressCard(body, weightHint);
+        EditText newWeight = new EditText(this);
+        newWeight.setSingleLine(true);
+        newWeight.setTextSize(17);
+        newWeight.setHint("Örn. 46,5 kg");
+        newWeight.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        newWeight.setTextColor(DARK);
+        newWeight.setPadding(dp(14), dp(10), dp(14), dp(10));
+        newWeight.setBackground(roundedBackground(Color.WHITE, 16, 0xFFEBC5D6));
+        String currentWeight = prefs.getString("profile_weight", "");
+        if (!currentWeight.isEmpty()) newWeight.setText(currentWeight);
+        addProgressCard(body, newWeight);
+        Button saveWeight = button("Kilomu kaydet ✨");
+        addProgressCard(body, saveWeight);
+        saveWeight.setOnClickListener(v -> {
+            String value = newWeight.getText().toString().trim().replace(',', '.');
+            try {
+                double kg = Double.parseDouble(value);
+                if (kg < 25 || kg > 300) throw new NumberFormatException();
+                String date = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+                String oldHistory = prefs.getString("weight_history", "");
+                StringBuilder updated = new StringBuilder();
+                if (!oldHistory.trim().isEmpty()) {
+                    String[] oldRecords = oldHistory.split("\\n");
+                    for (String record : oldRecords) {
+                        if (!record.trim().isEmpty() && !record.startsWith(date + "|")) {
+                            if (updated.length() > 0) updated.append("\\n");
+                            updated.append(record);
+                        }
+                    }
+                }
+                if (updated.length() > 0) updated.append("\\n");
+                updated.append(date).append("|").append(String.format(Locale.US, "%.1f", kg));
+                prefs.edit().putString("weight_history", updated.toString())
+                        .putString("profile_weight", String.format(Locale.US, "%.1f", kg)).apply();
+                Toast.makeText(this, "Yeni kilon grafiğine eklendi ♡", Toast.LENGTH_SHORT).show();
+                dialog.dismiss();
+                openProgress();
+            } catch (Exception ex) {
+                Toast.makeText(this, "Lütfen 25–300 kg arasında geçerli bir kilo gir.", Toast.LENGTH_SHORT).show();
+            }
+        });
+
         addProgressCard(body, "Kilo değişim grafiğim");
         if (weights.size() >= 1) {
             WeightChartView chart = new WeightChartView(this, weights, dates);
