@@ -21,9 +21,13 @@ public class ReminderReceiver extends BroadcastReceiver {
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(context, "mimoza_reminders")
                 : new Notification.Builder(context);
-        builder.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("Mimoza 🌸")
-                .setContentText(message).setAutoCancel(true).setPriority(Notification.PRIORITY_DEFAULT);
         String key = intent.getStringExtra("key");
+        String title = "Minik dostun 🐰";
+        if (key != null && key.contains("meal")) message = "Acıktım! Seninle yemek molası verelim mi? 🍓";
+        else if (key != null && key.contains("water")) message = "Birlikte biraz su içelim mi? Benim de su molam geldi. 💧";
+        else if (key != null && key.contains("medicine")) message = "Kendine iyi bakmayı unutma; minik dostun seni bekliyor. 💗";
+        builder.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title)
+                .setContentText(message).setAutoCancel(true).setPriority(Notification.PRIORITY_DEFAULT);
         manager.notify(key == null ? 1 : key.hashCode(), builder.build());
     }
 }
