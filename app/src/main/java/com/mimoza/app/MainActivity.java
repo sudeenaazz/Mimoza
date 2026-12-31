@@ -1256,6 +1256,22 @@ public class MainActivity extends Activity implements SensorEventListener {
         } catch (Exception ignored) {}
     }
 
+    private android.webkit.WebResourceResponse dumanJavaScriptResponse(android.net.Uri uri) {
+        try {
+            String path = uri.getPath();
+            if (path == null || !path.startsWith("/assets/duman/") || !path.endsWith(".js")) return null;
+            String assetPath = path.substring("/assets/".length());
+            java.io.InputStream stream = getAssets().open(assetPath);
+            java.util.HashMap<String, String> headers = new java.util.HashMap<>();
+            headers.put("Access-Control-Allow-Origin", "*");
+            headers.put("Cache-Control", "no-cache");
+            return new android.webkit.WebResourceResponse("text/javascript", "UTF-8", 200, "OK", headers, stream);
+        } catch (Exception e) {
+            android.util.Log.e("MimozaDuman", "JavaScript asset missing: " + uri, e);
+            return null;
+        }
+    }
+
     private void openPet() {
         final android.app.Dialog dialog = new android.app.Dialog(this);
         WebView petView = new WebView(this);
@@ -1274,10 +1290,14 @@ public class MainActivity extends Activity implements SensorEventListener {
                 .build();
         petView.setWebViewClient(new WebViewClient() {
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return assetLoader.shouldInterceptRequest(request.getUrl());
+                android.net.Uri uri = request.getUrl();
+                android.webkit.WebResourceResponse js = dumanJavaScriptResponse(uri);
+                return js != null ? js : assetLoader.shouldInterceptRequest(uri);
             }
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, String url) {
-                return assetLoader.shouldInterceptRequest(android.net.Uri.parse(url));
+                android.net.Uri uri = android.net.Uri.parse(url);
+                android.webkit.WebResourceResponse js = dumanJavaScriptResponse(uri);
+                return js != null ? js : assetLoader.shouldInterceptRequest(uri);
             }
         });
         petView.setWebChromeClient(new android.webkit.WebChromeClient() {
