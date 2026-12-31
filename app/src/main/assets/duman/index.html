@@ -22,7 +22,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </head>
 <body>
 <div id="scene"><div id="loading3d">Duman 3D olarak hazırlanıyor… 🐾</div>
-<div id="top"><div class="pill" id="name">Duman 🐈</div><div class="pill">British Shorthair · ♡</div></div><div id="hint">Duman'ı sevmek için üzerine dokun · Döndürmek için sürükle</div></div>
+<div id="top"><div class="pill" id="name">Duman 🐈</div><div class="pill">British Shorthair · ♡</div></div><div id="hint">Elini Duman'ın üzerinde gezdirerek sev 🩷 · Döndürmek için sürükle</div></div>
 <div id="panel"><div id="status">Duman seni bekliyor 🐾</div><div class="bars">
 <div class="stat"><div class="statline"><span>🍓 Açlık</span><b id="hungerN">20%</b></div><div class="track"><div class="fill" id="hunger" style="width:20%"></div></div></div>
 <div class="stat"><div class="statline"><span>💧 Susuzluk</span><b id="thirstN">20%</b></div><div class="track"><div class="fill" id="thirst" style="width:20%"></div></div></div>
@@ -82,8 +82,8 @@ let stats={hunger:20,thirst:20},seenMeal=0,seenWater=0;
 function syncFromMimoza(){
  try{if(window.DumanBridge?.getUserState){
   userState={...userState,...JSON.parse(window.DumanBridge.getUserState()||'{}')};
-  if(userState.lastMeal>seenMeal&&seenMeal>0){setStatus('Sen yemek yedin, Duman da seninle yedi 🍓');heart();}
-  if(userState.lastWater>seenWater&&seenWater>0){setStatus('Sen su içtin, Duman da su içti 💧');}
+  if(userState.lastMeal>seenMeal&&seenMeal>0){setStatus('Sen yemek yedin, Duman da seninle yedi 🍓');mealReaction();heart();}
+  if(userState.lastWater>seenWater&&seenWater>0){setStatus('Sen su içtin, Duman da su içti 💧');drinkReaction();}
   seenMeal=userState.lastMeal||seenMeal;seenWater=userState.lastWater||seenWater;
   const now=Date.now(),dayStart=new Date();dayStart.setHours(0,0,0,0);
   const mealBase=userState.lastMeal>0?userState.lastMeal:dayStart.getTime();
@@ -101,6 +101,18 @@ function petReaction(){
   headBone.rotation.x=sx-.20*wave;headBone.rotation.z=sz+.10*wave;
   tailBones.forEach((b,i)=>b.rotation.y=base[i]+Math.sin(p*Math.PI*3)*.28*wave);
   if(p<1)requestAnimationFrame(frame);else{headBone.rotation.x=sx;headBone.rotation.z=sz;tailBones.forEach((b,i)=>b.rotation.y=base[i]);}}
+ requestAnimationFrame(frame);
+}
+function mealReaction(){
+ if(!model)return;
+ const sx=model.rotation.x,sz=model.rotation.z,t0=performance.now();
+ function frame(now){const p=Math.min(1,(now-t0)/1050),w=Math.sin(p*Math.PI*5)*(1-p);model.rotation.x=sx+.16*w;model.rotation.z=sz+.07*Math.sin(p*Math.PI*2)*(1-p);if(p<1)requestAnimationFrame(frame);else{model.rotation.x=sx;model.rotation.z=sz;}}
+ requestAnimationFrame(frame);
+}
+function drinkReaction(){
+ if(!model)return;
+ const sx=model.rotation.x,t0=performance.now();
+ function frame(now){const p=Math.min(1,(now-t0)/1250);model.rotation.x=sx+.12*Math.sin(p*Math.PI*4)*(1-p);if(p<1)requestAnimationFrame(frame);else model.rotation.x=sx;}
  requestAnimationFrame(frame);
 }
 function care(type){
