@@ -973,13 +973,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         final android.app.Dialog dialog = new android.app.Dialog(this);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(14), dp(12), dp(14), dp(12));
+        page.setPadding(dp(12), dp(10), dp(12), dp(10));
         page.setBackgroundColor(0xFFFFF6FA);
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = label("Avatarım ♡");
-        title.setTextSize(22); title.setTypeface(null, Typeface.BOLD); title.setTextColor(PINK);
+        TextView title = label("Mimoza · Avatarım ♡");
+        title.setTextSize(21); title.setTypeface(null, Typeface.BOLD); title.setTextColor(PINK);
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         TextView close = label("✕");
         close.setTextSize(21); close.setTextColor(PINK); close.setGravity(Gravity.CENTER);
@@ -990,17 +990,23 @@ public class MainActivity extends Activity implements SensorEventListener {
         String weight = prefs.getString("profile_weight", "");
         String height = prefs.getString("profile_height", "");
         double bmi = bmiFor(weight, height);
-        TextView caption = label("Boyuna ve kilona göre görünümün otomatik güncellenir.");
+        TextView caption = label("Gerçekçi 3D karakter · Boy ve kilo bilgine göre otomatik görünüm");
         caption.setTextSize(12); caption.setTextColor(0xFF987487);
         page.addView(caption);
 
-        GLAvatarView avatar = new GLAvatarView(this, bmi);
+        android.webkit.WebView avatar = new android.webkit.WebView(this);
+        avatar.setBackgroundColor(0xFFFFEAF2);
+        avatar.getSettings().setJavaScriptEnabled(true);
+        avatar.getSettings().setDomStorageEnabled(true);
+        avatar.getSettings().setLoadsImagesAutomatically(true);
+        avatar.setWebChromeClient(new android.webkit.WebChromeClient());
+        avatar.setWebViewClient(new android.webkit.WebViewClient());
         LinearLayout.LayoutParams stage = new LinearLayout.LayoutParams(-1, 0, 1);
         stage.topMargin = dp(8); stage.bottomMargin = dp(8);
         page.addView(avatar, stage);
 
         TextView info = label((weight.isEmpty() || height.isEmpty())
-                ? "Görünümün için Ayarlar bölümüne boyunu ve kilonu gir."
+                ? "Boyunu ve kilonu Ayarlar bölümünden kaydet."
                 : String.format(Locale.getDefault(), "Boy: %s cm  ·  Kilo: %s kg", height, weight));
         info.setGravity(Gravity.CENTER); info.setTextSize(13); info.setTextColor(DARK);
         page.addView(info);
@@ -1010,6 +1016,32 @@ public class MainActivity extends Activity implements SensorEventListener {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFFFFF6FA));
             dialog.getWindow().setLayout(-1, -1);
         }
+
+        double heightCm = 168.0, weightKg = 60.0;
+        try { heightCm = Double.parseDouble(height.replace(',', '.')); } catch (Exception ignored) {}
+        try { weightKg = Double.parseDouble(weight.replace(',', '.')); } catch (Exception ignored) {}
+        final double bmiValue = weightKg / Math.pow(Math.max(1.0, heightCm) / 100.0, 2.0);
+        final double widthFactor = Math.max(0.88, Math.min(1.18, Math.sqrt(bmiValue / 21.75)));
+        final double heightFactor = Math.max(0.88, Math.min(1.12, heightCm / 168.0));
+        String html = "<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no'><style>"
+                + "html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#fffafd,#f6dce8);font-family:sans-serif}"
+                + "#v{width:100%;height:100%;display:block}#msg{position:absolute;left:12px;right:12px;bottom:12px;text-align:center;color:#8d6077;font-size:12px;background:#ffffffc9;padding:9px;border-radius:14px}"
+                + "</style><script type='importmap'>{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body>"
+                + "<canvas id='v'></canvas><div id='msg'>3D karakter yükleniyor…</div><script type='module'>"
+                + "import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';"
+                + "const canvas=document.getElementById('v'),msg=document.getElementById('msg');"
+                + "const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;"
+                + "const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,1.45,4.4);"
+                + "scene.add(new THREE.HemisphereLight(0xffffff,0xc99aaf,2));const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(2,4,3);scene.add(key);const fill=new THREE.DirectionalLight(0xffd8e8,1.3);fill.position.set(-3,2,-2);scene.add(fill);"
+                + "const root=new THREE.Group();scene.add(root);let model=null,mixer=null;let down=false,px=0,rot=0;"
+                + "canvas.addEventListener('pointerdown',e=>{down=true;px=e.clientX;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(down){rot+=(e.clientX-px)*.009;px=e.clientX;root.rotation.y=rot}});canvas.addEventListener('pointerup',()=>down=false);"
+                + "function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();"
+                + "new GLTFLoader().load('https://grab3d.com/dl/woman-base-character-rigged/woman-base-character-rigged.glb',g=>{model=g.scene;model.scale.setScalar("+heightFactor.toFixed(4)+");model.position.y=-.03;root.add(model);"
+                + "model.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton){o.skeleton.bones.forEach(b=>{const n=b.name.toLowerCase();if(/hips|pelvis|spine|chest|thigh|upperleg|lowerleg|arm/.test(n)){b.scale.x*= "+widthFactor.toFixed(4)+";b.scale.z*= "+widthFactor.toFixed(4)+";}});}});"
+                + "if(g.animations&&g.animations.length){mixer=new THREE.AnimationMixer(model);mixer.clipAction(g.animations[0]).play()}msg.textContent='Karakteri döndürmek için parmağınla sürükle';},undefined,e=>{msg.textContent='3D model yüklenemedi. İnternet bağlantını kontrol edip tekrar aç.';});"
+                + "const clock=new THREE.Clock();function frame(){requestAnimationFrame(frame);if(mixer)mixer.update(clock.getDelta());renderer.render(scene,camera)}frame();"
+                + "</script></body></html>";
+        avatar.loadDataWithBaseURL("https://grab3d.com/", html, "text/html", "UTF-8", null);
     }
 
     private void openProgress() {
