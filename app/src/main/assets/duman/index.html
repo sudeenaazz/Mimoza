@@ -124,7 +124,8 @@ function showBritishCat(){
  cat.add(new THREE.Mesh(new THREE.TubeGeometry(curve,24,.105,12,false),grey));
  cat.position.y=-.02;return cat;
 }
-function showProceduralCat(){model=showBritishCat();scene.add(model);ready=true;headBone=model;tailBones=[];baseModelScale=1;document.getElementById('fallbackCat').style.display='none';setStatus('Duman burada! Tombik yanaklarına dokun 🐾');}
+function showProceduralCat(){model=showBritishCat();scene.add(model);ready=true;headBone=model;tailBones=[];baseModelScale=1;document.getElementById('loading3d')?.remove();setStatus('Duman burada! Tombik yanaklarına dokun 🐾');}
+showProceduralCat();
 new GLTFLoader().load('./animal_cat.glb',g=>{
  model=g.scene;
  const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
@@ -132,25 +133,25 @@ new GLTFLoader().load('./animal_cat.glb',g=>{
  baseModelScale=1.45/Math.max(size.x,size.y,size.z);model.scale.setScalar(baseModelScale);
  // Soft cool-grey British Blue coat. Keep the source textures and PBR detail.
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();if(o.material.color)o.material.color.multiply(new THREE.Color(0xb5bac4));o.material.roughness=Math.max(.68,o.material.roughness||.7);}}});
- scene.add(model);document.getElementById("fallbackCat").style.display="none";headBone=model.getObjectByName('Head');tailBones=['Tail_1','Tail_2'].map(n=>model.getObjectByName(n)).filter(Boolean);mixer=new THREE.AnimationMixer(model);
+ scene.add(model);document.getElementById("loading3d")?.remove();headBone=model.getObjectByName('Head');tailBones=['Tail_1','Tail_2'].map(n=>model.getObjectByName(n)).filter(Boolean);mixer=new THREE.AnimationMixer(model);
  g.animations.forEach(c=>{actions[c.name.toLowerCase()]=mixer.clipAction(c)});
  const names=Object.keys(actions);const idle=names.find(n=>n.includes('idle'))||names[0];play(idle);
  defaultAction=idle;ready=true;setStatus('Duman seni görünce kulaklarını dikti 🐾');
 },undefined,e=>{console.error('GLB load failed',e);showProceduralCat();});
 function heart(){const h=document.createElement('div');h.id='heart';h.textContent=['♡','💗','✨','🐾'][Math.floor(Math.random()*4)];h.style.left=(35+Math.random()*30)+'%';h.style.top=(35+Math.random()*20)+'%';sceneEl.appendChild(h);setTimeout(()=>h.remove(),1300)}
-let stats={hunger:72,happy:85,thirst:100,energy:90};try{stats={...stats,...JSON.parse(localStorage.getItem('dumanStats')||'{}')}}catch(e){}
+let stats={hunger:20,thirst:20};
 function syncFromMimoza(){
  try{if(window.DumanBridge?.getUserState){
   userState={...userState,...JSON.parse(window.DumanBridge.getUserState()||'{}')};
   const now=Date.now(),dayStart=new Date();dayStart.setHours(0,0,0,0);
   const mealBase=userState.lastMeal>0?userState.lastMeal:dayStart.getTime();
   const waterBase=userState.lastWater>0?userState.lastWater:dayStart.getTime();
-  stats.hunger=Math.max(0,Math.min(100,100-Math.max(0,now-mealBase)/3600000*13));
-  stats.thirst=Math.max(0,Math.min(100,100-Math.max(0,now-waterBase)/3600000*15));
+  stats.hunger=Math.max(0,Math.min(100,Math.max(0,now-mealBase)/3600000*14));
+  stats.thirst=Math.max(0,Math.min(100,Math.max(0,now-waterBase)/3600000*22));
   if(userState.weight>0&&model){const ratio=Math.sqrt(userState.weight/Math.max(1,userState.baseWeight||userState.weight));const factor=Math.max(.86,Math.min(1.18,ratio));model.scale.setScalar(baseModelScale*factor);}
  }}catch(e){console.warn('Mimoza sync',e)}
 }
-function update(){for(const k of Object.keys(stats)){const el=document.getElementById(k),n=document.getElementById(k+'N');if(el)el.style.width=stats[k]+'%';if(n)n.textContent=Math.round(stats[k])+'%';}try{localStorage.setItem('dumanStats',JSON.stringify(stats))}catch(e){}}
+function update(){for(const k of ['hunger','thirst']){const el=document.getElementById(k),n=document.getElementById(k+'N');if(el)el.style.width=stats[k]+'%';if(n)n.textContent=Math.round(stats[k])+'%';}}
 function petReaction(){
  if(!headBone)return;
  const sx=headBone.rotation.x,sz=headBone.rotation.z,base=tailBones.map(b=>b.rotation.y),t0=performance.now();
@@ -167,19 +168,16 @@ function drinkReaction(){
  requestAnimationFrame(frame);
 }
 function care(type){
- if(type==='pet'){play('idle_alt',true);petReaction();stats.happy=Math.min(100,stats.happy+7);setStatus('Mır mır… Duman başını eline sürtüyor!');window.DumanBridge?.onPet?.();heart();purr();}
- if(type==='eat'){play('eat',true);stats.hunger=100;stats.happy=Math.min(100,stats.happy+3);setStatus('Duman mamasını çıtır çıtır yiyor 🥣');window.DumanBridge?.onCare?.('eat');}
- if(type==='drink'){play('sit',true);drinkReaction();stats.thirst=100;setStatus('Duman şapır şupur suyunu içiyor 💧');window.DumanBridge?.onCare?.('drink');}
- if(type==='play'){play('jump',true);stats.energy=Math.max(15,stats.energy-10);stats.happy=Math.min(100,stats.happy+12);setStatus('Duman yumakla heyecanla oynuyor!');window.DumanBridge?.onCare?.('play');heart();}
- update();
+ if(type!=='pet')return;
+ play('idle_alt',true);petReaction();setStatus('Mır mır… Duman eline yanağını sürtüyor 🩷');window.DumanBridge?.onPet?.();heart();purr();
 }
 function purr(){
  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C();const osc=c.createOscillator(),gain=c.createGain(),lfo=c.createOscillator(),mod=c.createGain();osc.type='sawtooth';osc.frequency.value=32;gain.gain.value=.018;lfo.frequency.value=7;mod.gain.value=.009;lfo.connect(mod);mod.connect(gain.gain);osc.connect(gain);gain.connect(c.destination);osc.start();lfo.start();gain.gain.setTargetAtTime(.0001,c.currentTime+1.8,.25);osc.stop(c.currentTime+2.8);lfo.stop(c.currentTime+2.8);setTimeout(()=>c.close(),3200);}catch(e){}
 }
 window.care=care;
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
-renderer.domElement.addEventListener('pointerup',e=>{if(!ready||Math.abs(e.clientX-(renderer.domElement._sx||e.clientX))>10)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);if(ray.intersectObject(model,true).length){care('pet');}});
-renderer.domElement.addEventListener('pointerdown',e=>renderer.domElement._sx=e.clientX);
+renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement._sx=e.clientX;renderer.domElement._sy=e.clientY;});
+renderer.domElement.addEventListener('pointerup',e=>{if(!ready)return;const dx=e.clientX-(renderer.domElement._sx??e.clientX),dy=e.clientY-(renderer.domElement._sy??e.clientY);if(Math.hypot(dx,dy)>24){care('pet');return;}const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);if(ray.intersectObject(model,true).length)care('pet');});
 function resize(){const w=sceneEl.clientWidth,h=sceneEl.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 new ResizeObserver(resize).observe(sceneEl);resize();
 function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera)}tick();
