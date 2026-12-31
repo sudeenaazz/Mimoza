@@ -52,7 +52,7 @@ floor.rotation.x=-Math.PI/2;floor.position.y=-.03;scene.add(floor);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.75,48),new THREE.MeshBasicMaterial({color:0xb97c95,transparent:true,opacity:.12}));
 shadow.rotation.x=-Math.PI/2;shadow.position.y=-.018;scene.add(shadow);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=false;controls.minDistance=2.6;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.49;controls.target.set(0,.55,0);
-let model=null,mixer=null,actions={},current=null,defaultAction=null,ready=false;
+let model=null,mixer=null,actions={},current=null,defaultAction=null,ready=false,headBone=null,tailBones=[];
 const clock=new THREE.Clock();
 function setStatus(s){document.getElementById('status').textContent=s}
 function play(name,once=false){
@@ -71,19 +71,34 @@ new GLTFLoader().load('./animal_cat.glb',g=>{
  model.scale.setScalar(1.45/Math.max(size.x,size.y,size.z));
  // Soft cool-grey British Blue coat. Keep the source textures and PBR detail.
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();if(o.material.color)o.material.color.multiply(new THREE.Color(0xb5bac4));o.material.roughness=Math.max(.68,o.material.roughness||.7);}}});
- scene.add(model);mixer=new THREE.AnimationMixer(model);
+ scene.add(model);headBone=model.getObjectByName('Head');tailBones=['Tail_1','Tail_2'].map(n=>model.getObjectByName(n)).filter(Boolean);mixer=new THREE.AnimationMixer(model);
  g.animations.forEach(c=>{actions[c.name.toLowerCase()]=mixer.clipAction(c)});
  const names=Object.keys(actions);const idle=names.find(n=>n.includes('idle'))||names[0];play(idle);
  defaultAction=idle;ready=true;setStatus('Duman seni görünce kulaklarını dikti 🐾');
 },undefined,e=>{console.error(e);setStatus('Duman yüklenemedi. İnternet bağlantını kontrol et.');});
 function heart(){const h=document.createElement('div');h.id='heart';h.textContent=['♡','💗','✨','🐾'][Math.floor(Math.random()*4)];h.style.left=(35+Math.random()*30)+'%';h.style.top=(35+Math.random()*20)+'%';sceneEl.appendChild(h);setTimeout(()=>h.remove(),1300)}
-let stats={hunger:72,happy:85,energy:90};
-function update(){for(const k of Object.keys(stats)){document.getElementById(k).style.width=stats[k]+'%';document.getElementById(k+'N').textContent=stats[k]+'%';}}
+let stats={hunger:72,happy:85,energy:90};try{stats={...stats,...JSON.parse(localStorage.getItem('dumanStats')||'{}')}}catch(e){}
+function update(){for(const k of Object.keys(stats)){document.getElementById(k).style.width=stats[k]+'%';document.getElementById(k+'N').textContent=stats[k]+'%';}try{localStorage.setItem('dumanStats',JSON.stringify(stats))}catch(e){}}
+function petReaction(){
+ if(!headBone)return;
+ const sx=headBone.rotation.x,sz=headBone.rotation.z,base=tailBones.map(b=>b.rotation.y),t0=performance.now();
+ function frame(now){const p=Math.min(1,(now-t0)/1250),wave=Math.sin(p*Math.PI);
+  headBone.rotation.x=sx-.20*wave;headBone.rotation.z=sz+.10*wave;
+  tailBones.forEach((b,i)=>b.rotation.y=base[i]+Math.sin(p*Math.PI*3)*.28*wave);
+  if(p<1)requestAnimationFrame(frame);else{headBone.rotation.x=sx;headBone.rotation.z=sz;tailBones.forEach((b,i)=>b.rotation.y=base[i]);}}
+ requestAnimationFrame(frame);
+}
+function drinkReaction(){
+ if(!headBone)return;
+ const sx=headBone.rotation.x,t0=performance.now();
+ function frame(now){const p=Math.min(1,(now-t0)/1700);headBone.rotation.x=sx+.18*Math.sin(p*Math.PI*4)*(1-p);if(p<1)requestAnimationFrame(frame);else headBone.rotation.x=sx;}
+ requestAnimationFrame(frame);
+}
 function care(type){
- if(type==='pet'){play('idle_alt',true);stats.happy=Math.min(100,stats.happy+7);setStatus('Mır mır… Duman başını eline sürtüyor!');window.DumanBridge?.onPet?.();heart();purr();}
+ if(type==='pet'){play('idle_alt',true);petReaction();stats.happy=Math.min(100,stats.happy+7);setStatus('Mır mır… Duman başını eline sürtüyor!');window.DumanBridge?.onPet?.();heart();purr();}
  if(type==='eat'){play('eat',true);stats.hunger=100;stats.happy=Math.min(100,stats.happy+3);setStatus('Duman mamasını çıtır çıtır yiyor 🥣');window.DumanBridge?.onCare?.('eat');}
- if(type==='drink'){play('eat',true);stats.hunger=Math.min(100,stats.hunger+1);setStatus('Duman şapır şupur suyunu içiyor 💧');window.DumanBridge?.onCare?.('drink');}
- if(type==='play'){play('attack',true);stats.energy=Math.max(15,stats.energy-10);stats.happy=Math.min(100,stats.happy+12);setStatus('Duman yumakla heyecanla oynuyor!');window.DumanBridge?.onCare?.('play');heart();}
+ if(type==='drink'){play('sit',true);drinkReaction();stats.hunger=Math.min(100,stats.hunger+1);setStatus('Duman şapır şupur suyunu içiyor 💧');window.DumanBridge?.onCare?.('drink');}
+ if(type==='play'){play('jump',true);stats.energy=Math.max(15,stats.energy-10);stats.happy=Math.min(100,stats.happy+12);setStatus('Duman yumakla heyecanla oynuyor!');window.DumanBridge?.onCare?.('play');heart();}
  update();
 }
 function purr(){
@@ -96,5 +111,5 @@ renderer.domElement.addEventListener('pointerdown',e=>renderer.domElement._sx=e.
 function resize(){const w=sceneEl.clientWidth,h=sceneEl.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 new ResizeObserver(resize).observe(sceneEl);resize();
 function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera)}tick();
-setInterval(()=>{if(ready&&current===actions[defaultAction]&&Math.random()<.18){setStatus('Duman gözlerini yavaşça kırpıştırıyor 😽');}},12000);
+update();setInterval(()=>{if(ready&&current===actions[defaultAction]&&Math.random()<.35){play('idle_alt',true);setStatus('Duman kendi kendine etrafı keşfediyor 😽');}},16000);
 </script></body></html>
