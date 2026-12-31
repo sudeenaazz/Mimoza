@@ -1,0 +1,9 @@
+<resources>
+    <style name="MimozaTimePicker" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#BE698F</item>
+        <item name="android:colorControlActivated">#BE698F</item>
+        <item name="android:colorControlHighlight">#F8DCE7</item>
+        <item name="android:windowBackground">#FFF7FA</item>
+        <item name="android:textColorPrimary">#523645</item>
+    </style>
+</resources>
