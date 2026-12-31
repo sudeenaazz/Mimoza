@@ -135,7 +135,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         Button homeTab = button("⌂\\nAna Menü");
         Button avatarTab = button("♡\\nAvatarım");
         homeTab.setOnClickListener(v -> scroll.smoothScrollTo(0, 0));
-        avatarTab.setOnClickListener(v -> openSettings());
+        avatarTab.setOnClickListener(v -> openAvatar());
         bottomNav.addView(homeTab, new LinearLayout.LayoutParams(0, dp(58), 1));
         bottomNav.addView(avatarTab, new LinearLayout.LayoutParams(0, dp(58), 1));
         root.addView(bottomNav, new LinearLayout.LayoutParams(-1, dp(66)));
@@ -524,40 +524,55 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void openSettings() {
         LinearLayout panel = new LinearLayout(this);
-        panel.setPadding(dp(12), dp(8), dp(12), dp(8));
+        panel.setPadding(dp(16), dp(12), dp(16), dp(12));
         panel.setOrientation(LinearLayout.VERTICAL);
-        ScrollView settingsScroll = new ScrollView(this);
-        settingsScroll.addView(panel);
-
         EditText age = new EditText(this);
         age.setHint("Yaş");
         age.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         age.setText(prefs.getString("profile_age", ""));
         panel.addView(age);
-
         EditText height = new EditText(this);
         height.setHint("Boy (cm)");
         height.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         height.setText(prefs.getString("profile_height", ""));
         panel.addView(height);
-
         EditText weight = new EditText(this);
         weight.setHint("Güncel kilo (kg)");
         weight.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         weight.setText(prefs.getString("profile_weight", ""));
         panel.addView(weight);
+        new android.app.AlertDialog.Builder(this).setTitle("Ayarlar ⚙️")
+                .setView(panel)
+                .setPositiveButton("Kaydet", (dialog, which) -> {
+                    String a = age.getText().toString().trim();
+                    String h = height.getText().toString().trim();
+                    String w = weight.getText().toString().trim().replace(',', '.');
+                    try {
+                        int av = Integer.parseInt(a), hv = Integer.parseInt(h);
+                        double wv = Double.parseDouble(w);
+                        if (av < 13 || av > 100 || hv < 100 || hv > 230 || wv < 25 || wv > 300) throw new NumberFormatException();
+                        prefs.edit().putString("profile_age", a).putString("profile_height", h).putString("profile_weight", w).apply();
+                        Toast.makeText(this, "Yaş, boy ve kilon kaydedildi 🌸", Toast.LENGTH_SHORT).show();
+                    } catch (Exception ex) {
+                        Toast.makeText(this, "Yaş, boy ve kilo bilgilerini kontrol et.", Toast.LENGTH_SHORT).show();
+                    }
+                }).setNegativeButton("Kapat", null).show();
+    }
 
-        EditText target = new EditText(this);
-        target.setHint("Kilo hedefim (kg) — isteğe bağlı");
-        target.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        target.setText(prefs.getString("profile_target_weight", ""));
-        panel.addView(target);
+    private void openAvatar() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setPadding(dp(14), dp(8), dp(14), dp(8));
+        panel.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroller = new ScrollView(this);
+        scroller.addView(panel);
 
-        TextView avatarTitle = label("Kendime benzeyen avatarım 🌷");
-        avatarTitle.setTypeface(null, Typeface.BOLD);
-        avatarTitle.setTextSize(17);
-        panel.addView(avatarTitle);
-        AvatarView avatar = new AvatarView(this, bmiFor(weight.getText().toString(), height.getText().toString()));
+        TextView title = label("Kendine benzeyen avatarını oluştur 💗");
+        title.setTypeface(null, Typeface.BOLD);
+        title.setTextSize(17);
+        panel.addView(title);
+        String currentWeight = prefs.getString("profile_weight", "");
+        String heightValue = prefs.getString("profile_height", "");
+        AvatarView avatar = new AvatarView(this, bmiFor(currentWeight, heightValue));
         LinearLayout avatarHolder = new LinearLayout(this);
         avatarHolder.setGravity(Gravity.CENTER);
         avatarHolder.addView(avatar, new LinearLayout.LayoutParams(dp(170), dp(220)));
@@ -567,99 +582,119 @@ public class MainActivity extends Activity implements SensorEventListener {
         addAvatarChoice(panel, "Saç modelim", new String[]{"Uzun saç", "Kısa saç", "At kuyruğu", "Kıvırcık"}, "avatar_style", avatar, 2);
         addAvatarChoice(panel, "Kıyafet rengim", new String[]{"Pembe", "Lila", "Mavi", "Yeşil", "Siyah"}, "avatar_outfit", avatar, 3);
 
-        TextView bmiInfo = label(bmiDescription(weight.getText().toString(), height.getText().toString()));
-        bmiInfo.setTextSize(13);
-        panel.addView(bmiInfo);
-
-        Runnable updateAvatar = () -> {
-            double bmi = bmiFor(weight.getText().toString(), height.getText().toString());
-            avatar.setBmi(bmi);
-            bmiInfo.setText(bmiDescription(weight.getText().toString(), height.getText().toString()));
-        };
-        android.text.TextWatcher avatarWatcher = new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
-            public void onTextChanged(CharSequence s, int st, int before, int count) { updateAvatar.run(); }
-            public void afterTextChanged(android.text.Editable e) {}
-        };
-        weight.addTextChangedListener(avatarWatcher);
-        height.addTextChangedListener(avatarWatcher);
-
-        TextView goalInfo = label(buildGoalText(weight.getText().toString(), target.getText().toString()));
-        goalInfo.setTextSize(14);
+        TextView goalTitle = label("Kilo hedefim 🎯");
+        goalTitle.setTypeface(null, Typeface.BOLD);
+        goalTitle.setTextSize(17);
+        panel.addView(goalTitle);
+        EditText target = new EditText(this);
+        target.setHint("Hedef kilom (kg)");
+        target.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        target.setText(prefs.getString("profile_target_weight", ""));
+        panel.addView(target);
+        TextView goalInfo = label(buildGoalText(currentWeight, target.getText().toString()));
         panel.addView(goalInfo);
         android.text.TextWatcher goalWatcher = new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
             public void onTextChanged(CharSequence s, int st, int before, int count) {
-                goalInfo.setText(buildGoalText(weight.getText().toString(), target.getText().toString()));
+                goalInfo.setText(buildGoalText(prefs.getString("profile_weight", ""), target.getText().toString()));
             }
             public void afterTextChanged(android.text.Editable e) {}
         };
-        weight.addTextChangedListener(goalWatcher);
         target.addTextChangedListener(goalWatcher);
 
-        LinearLayout historyView = new LinearLayout(this);
-        historyView.setOrientation(LinearLayout.VERTICAL);
-        populateWeightHistory(historyView, prefs.getString("weight_history", ""));
+        TextView historyTitle = label("Kilo geçmişim 📈");
+        historyTitle.setTypeface(null, Typeface.BOLD);
+        historyTitle.setTextSize(17);
+        panel.addView(historyTitle);
+        TextView explanation = label("Her ölçüm eklediğinde tarih ve kilon burada tabloya kaydedilir.");
+        explanation.setTextSize(12);
+        panel.addView(explanation);
+        LinearLayout table = new LinearLayout(this);
+        table.setOrientation(LinearLayout.VERTICAL);
+        panel.addView(table);
+        populateWeightTable(table, prefs.getString("weight_history", ""));
 
-        Button addWeight = button("Yeni kilo ölçümü ekle");
+        Button addWeight = button("Bugünkü kilomu kaydet");
         addWeight.setOnClickListener(v -> {
-            String value = weight.getText().toString().trim().replace(',', '.');
-            String hValue = height.getText().toString().trim();
+            String value = prefs.getString("profile_weight", "").trim().replace(',', '.');
+            String hValue = prefs.getString("profile_height", "").trim();
             try {
                 double kg = Double.parseDouble(value);
                 int cm = Integer.parseInt(hValue);
                 if (kg < 25 || kg > 300 || cm < 100 || cm > 230) throw new NumberFormatException();
                 String date = new SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(new Date());
                 double bmi = kg / Math.pow(cm / 100.0, 2);
-                String oldHistory = prefs.getString("weight_history", "");
+                String old = prefs.getString("weight_history", "");
                 String record = date + "|" + kg + "|" + cm + "|" + String.format(Locale.US, "%.1f", bmi);
-                String updated = oldHistory.isEmpty() ? record : record + "\n" + oldHistory;
-                prefs.edit().putString("profile_weight", String.valueOf(kg)).putString("weight_history", updated).apply();
-                populateWeightHistory(historyView, updated);
+                String updated = old.isEmpty() ? record : record + "\n" + old;
+                prefs.edit().putString("weight_history", updated).apply();
+                populateWeightTable(table, updated);
                 avatar.setBmi(bmi);
-                bmiInfo.setText(bmiDescription(value, hValue));
-                goalInfo.setText(buildGoalText(value, target.getText().toString()));
-                Toast.makeText(this, "Kilo ölçümün ve geçmişin kaydedildi 🌷", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Kilon geçmiş tablosuna eklendi 🌷", Toast.LENGTH_SHORT).show();
             } catch (Exception ex) {
-                Toast.makeText(this, "Kilo ve boy bilgilerini kontrol et.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Önce Ayarlar bölümünden boyunu ve güncel kilonu kaydet.", Toast.LENGTH_SHORT).show();
             }
         });
         panel.addView(addWeight);
 
-        TextView historyTitle = label("Geçmiş ölçümlerim 🌸");
-        historyTitle.setTypeface(null, Typeface.BOLD);
-        panel.addView(historyTitle);
-        panel.addView(historyView);
+        Button saveGoal = button("Hedefimi kaydet");
+        saveGoal.setOnClickListener(v -> {
+            String t = target.getText().toString().trim().replace(',', '.');
+            try {
+                if (!t.isEmpty()) {
+                    double val = Double.parseDouble(t);
+                    if (val < 25 || val > 300) throw new NumberFormatException();
+                    if (!prefs.contains("goal_start_weight")) prefs.edit().putString("goal_start_weight", prefs.getString("profile_weight", "")).apply();
+                } else prefs.edit().remove("goal_start_weight").apply();
+                prefs.edit().putString("profile_target_weight", t).apply();
+                goalInfo.setText(buildGoalText(prefs.getString("profile_weight", ""), t));
+                Toast.makeText(this, "Kilo hedefin kaydedildi 💗", Toast.LENGTH_SHORT).show();
+            } catch (Exception ex) {
+                Toast.makeText(this, "Hedef kilonu kontrol et.", Toast.LENGTH_SHORT).show();
+            }
+        });
+        panel.addView(saveGoal);
 
-        TextView note = label("Vücut çizimi yalnızca VKİ aralığına göre değişen temsili bir illüstrasyondur; gerçek vücut şeklini veya sağlığı göstermez. VKİ tek başına sağlık değerlendirmesi değildir. Geçmiş çizimler, ölçüm sırasında kaydedilen boy ve kiloya göre hesaplanır.");
+        TextView note = label("Avatar görünümü sembolik bir çizimdir; gerçek vücut şeklini veya sağlık durumunu ölçmez.");
         note.setTextSize(12);
         panel.addView(note);
+        new android.app.AlertDialog.Builder(this).setTitle("Avatarım 🌸")
+                .setView(scroller).setPositiveButton("Kapat", null).show();
+    }
 
-        new android.app.AlertDialog.Builder(this).setTitle("Ayarlarım ve kilo takibim ⚙️")
-                .setView(settingsScroll)
-                .setPositiveButton("Bilgileri kaydet", (dialog, which) -> {
-                    String a = age.getText().toString().trim();
-                    String h = height.getText().toString().trim();
-                    String w = weight.getText().toString().trim().replace(',', '.');
-                    String t = target.getText().toString().trim().replace(',', '.');
-                    try {
-                        int av = Integer.parseInt(a), hv = Integer.parseInt(h);
-                        double wv = Double.parseDouble(w);
-                        if (av < 13 || av > 100 || hv < 100 || hv > 230 || wv < 25 || wv > 300) throw new NumberFormatException();
-                        if (!t.isEmpty()) {
-                            double tv = Double.parseDouble(t);
-                            if (tv < 25 || tv > 300) throw new NumberFormatException();
-                            if (!prefs.contains("goal_start_weight")) prefs.edit().putString("goal_start_weight", w).apply();
-                        } else {
-                            prefs.edit().remove("goal_start_weight").apply();
-                        }
-                        prefs.edit().putString("profile_age", a).putString("profile_height", h)
-                                .putString("profile_weight", w).putString("profile_target_weight", t).apply();
-                        Toast.makeText(this, "Ayarların kaydedildi 🌸", Toast.LENGTH_SHORT).show();
-                    } catch (Exception ex) {
-                        Toast.makeText(this, "Yaş, boy, kilo ve hedef bilgilerini kontrol et.", Toast.LENGTH_SHORT).show();
-                    }
-                }).setNegativeButton("Kapat", null).show();
+    private void populateWeightTable(LinearLayout table, String history) {
+        table.removeAllViews();
+        LinearLayout header = new LinearLayout(this);
+        header.setPadding(dp(8), dp(8), dp(8), dp(8));
+        header.setBackgroundColor(0xFFFFE6EF);
+        String[] heads = {"Tarih", "Kilo", "VKİ"};
+        for (String h : heads) {
+            TextView cell = label(h);
+            cell.setTypeface(null, Typeface.BOLD);
+            header.addView(cell, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        table.addView(header);
+        if (history == null || history.trim().isEmpty()) {
+            TextView empty = label("Henüz kilo kaydı yok. İlk ölçümünü ekleyebilirsin.");
+            empty.setPadding(dp(8), dp(10), dp(8), dp(10));
+            table.addView(empty);
+            return;
+        }
+        for (String line : history.split("\\n")) {
+            String[] parts = line.split("\\|");
+            if (parts.length < 4) continue;
+            LinearLayout row = new LinearLayout(this);
+            row.setPadding(dp(8), dp(8), dp(8), dp(8));
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackgroundColor(Color.WHITE);
+            String[] values = {parts[0], parts[1] + " kg", parts[3]};
+            for (String value : values) {
+                TextView cell = label(value);
+                cell.setTextSize(12);
+                row.addView(cell, new LinearLayout.LayoutParams(0, -2, 1));
+            }
+            table.addView(row);
+        }
     }
 
     private double bmiFor(String weightText, String heightText) {
