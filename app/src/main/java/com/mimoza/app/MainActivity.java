@@ -1251,6 +1251,63 @@ public class MainActivity extends Activity implements SensorEventListener {
         scroller.addView(body);
         page.addView(scroller, new LinearLayout.LayoutParams(-1, 0, 1));
 
+        addProgressCard(body, "Kilo hedefim 🎯");
+        double currentForGoal = 0;
+        try { currentForGoal = Double.parseDouble(prefs.getString("profile_weight", "0").replace(',', '.')); } catch (Exception ignored) {}
+        if (currentForGoal <= 0 && !weights.isEmpty()) currentForGoal = weights.get(weights.size() - 1);
+        String savedGoal = prefs.getString("weight_goal", "");
+        EditText goalInput = new EditText(this);
+        goalInput.setSingleLine(true);
+        goalInput.setTextSize(17);
+        goalInput.setHint("Hedef kilon (kg) · Örn. 52");
+        goalInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        goalInput.setTextColor(DARK);
+        goalInput.setPadding(dp(14), dp(10), dp(14), dp(10));
+        goalInput.setBackground(roundedBackground(Color.WHITE, 16, 0xFFEBC5D6));
+        if (!savedGoal.isEmpty()) goalInput.setText(savedGoal);
+        addProgressCard(body, goalInput);
+        Button saveGoal = button("Hedefimi belirle ♡");
+        addProgressCard(body, saveGoal);
+        saveGoal.setOnClickListener(v -> {
+            try {
+                double target = Double.parseDouble(goalInput.getText().toString().trim().replace(',', '.'));
+                if (target < 25 || target > 300 || currentForGoal <= 0 || Math.abs(target-currentForGoal) < 0.05)
+                    throw new NumberFormatException();
+                prefs.edit().putString("weight_goal", String.format(Locale.US, "%.1f", target))
+                        .putString("weight_goal_start", String.format(Locale.US, "%.1f", currentForGoal)).apply();
+                Toast.makeText(this, "Kilo hedefin kaydedildi! ♡", Toast.LENGTH_SHORT).show();
+                dialog.dismiss();
+                openProgress();
+            } catch (Exception ex) {
+                Toast.makeText(this, "Önce güncel kilonu kaydet ve farklı, geçerli bir hedef gir.", Toast.LENGTH_SHORT).show();
+            }
+        });
+        if (!savedGoal.isEmpty() && currentForGoal > 0) {
+            try {
+                double target = Double.parseDouble(savedGoal.replace(',', '.'));
+                double start = Double.parseDouble(prefs.getString("weight_goal_start", String.valueOf(currentForGoal)).replace(',', '.'));
+                double span = target - start;
+                double progress = span == 0 ? 100 : ((currentForGoal - start) / span) * 100.0;
+                progress = Math.max(0, Math.min(100, progress));
+                double remaining = Math.abs(target - currentForGoal);
+                TextView goalStatus = label(Math.abs(target-currentForGoal) < 0.05
+                        ? String.format(Locale.getDefault(), "🎉 Hedefine ulaştın! %.1f kg", target)
+                        : String.format(Locale.getDefault(), "Şu an: %.1f kg  ·  Hedef: %.1f kg\\nHedefine %% %.0f yaklaştın!  ·  Kalan: %.1f kg", currentForGoal, target, progress, remaining));
+                goalStatus.setTextSize(15);
+                goalStatus.setTypeface(null, Typeface.BOLD);
+                addProgressCard(body, goalStatus);
+                ProgressBar goalProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+                goalProgress.setMax(100);
+                goalProgress.setProgress((int)Math.round(progress));
+                if (Build.VERSION.SDK_INT >= 21) goalProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(PINK));
+                addProgressCard(body, goalProgress);
+            } catch (Exception ignored) {}
+        } else {
+            TextView noGoal = label("Bir hedef kilo belirle; her yeni kilo kaydında hedefe ne kadar yaklaştığını burada görebilirsin. ♡");
+            noGoal.setTextSize(13);
+            addProgressCard(body, noGoal);
+        }
+
         addProgressCard(body, "Yeni kilomu kaydet ♡");
         TextView weightHint = label("Kilo aldığında ya da ölçüm yaptığında buraya yeni kilonu yazabilirsin. Kayıtların grafiğine eklenecek.");
         weightHint.setTextSize(13);
