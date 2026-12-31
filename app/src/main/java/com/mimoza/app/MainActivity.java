@@ -21,6 +21,10 @@ import android.content.Intent;
 import android.content.Context;
 import android.view.ContextThemeWrapper;
 import android.net.Uri;
+import android.webkit.WebView;
+import android.webkit.WebSettings;
+import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
@@ -748,7 +752,121 @@ public class MainActivity extends Activity implements SensorEventListener {
         return field;
     }
 
+
     private void openAvatar() {
+        final android.app.Dialog dialog = new android.app.Dialog(this);
+        LinearLayout shell = new LinearLayout(this);
+        shell.setOrientation(LinearLayout.VERTICAL);
+        shell.setBackgroundColor(0xFFFFF6FA);
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(16), dp(9), dp(12), dp(9));
+        bar.setBackgroundColor(0xFFFFEAF2);
+        LinearLayout titles = new LinearLayout(this);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        TextView title = label("Mimoza · Sim Atölyesi ✨");
+        title.setTextSize(18); title.setTypeface(null, Typeface.BOLD); title.setTextColor(PINK);
+        TextView subtitle = label("Gerçekçi 3D karakterini oluştur");
+        subtitle.setTextSize(11); subtitle.setTextColor(0xFF946C80);
+        titles.addView(title); titles.addView(subtitle);
+        bar.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView close = label("✕");
+        close.setTextSize(21); close.setTextColor(PINK); close.setGravity(Gravity.CENTER);
+        bar.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        shell.addView(bar);
+
+        final FrameLayout frame = new FrameLayout(this);
+        final WebView web = new WebView(this);
+        web.setBackgroundColor(0xFFFFF6FA);
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setUseWideViewPort(true);
+        settings.setAllowFileAccess(false);
+        settings.setMediaPlaybackRequiresUserGesture(true);
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        frame.addView(web, new FrameLayout.LayoutParams(-1, -1));
+
+        LinearLayout offline = new LinearLayout(this);
+        offline.setOrientation(LinearLayout.VERTICAL);
+        offline.setGravity(Gravity.CENTER);
+        offline.setPadding(dp(24), dp(24), dp(24), dp(24));
+        offline.setBackgroundColor(0xFFFFF6FA);
+        TextView offlineTitle = label("3D stüdyo için internet gerekiyor 🌸");
+        offlineTitle.setTextSize(19); offlineTitle.setTypeface(null, Typeface.BOLD);
+        offlineTitle.setGravity(Gravity.CENTER);
+        TextView offlineInfo = label("Bağlantı kurulamadı. İnternetini kontrol edip tekrar deneyebilir veya çevrimdışı avatarını açabilirsin.");
+        offlineInfo.setGravity(Gravity.CENTER); offlineInfo.setTextSize(13);
+        Button retry = button("Tekrar dene");
+        Button basic = button("Çevrimdışı avatarı aç");
+        offline.addView(offlineTitle); offline.addView(offlineInfo);
+        offline.addView(retry); offline.addView(basic);
+        offline.setVisibility(View.GONE);
+        frame.addView(offline, new FrameLayout.LayoutParams(-1, -1));
+        shell.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        close.setOnClickListener(v -> { web.onPause(); web.destroy(); dialog.dismiss(); });
+        retry.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl("https://memoriesrohit.github.io/avatar-studio/"); });
+        basic.setOnClickListener(v -> { web.onPause(); web.destroy(); dialog.dismiss(); openLegacyAvatar(); });
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                view.evaluateJavascript(avatarStudioEnhancementScript(), null);
+            }
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request != null && request.isForMainFrame()) {
+                    view.setVisibility(View.GONE);
+                    offline.setVisibility(View.VISIBLE);
+                }
+            }
+        });
+        dialog.setContentView(shell);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFFFFF6FA));
+            dialog.getWindow().setLayout(-1, -1);
+        }
+        web.loadUrl("https://memoriesrohit.github.io/avatar-studio/");
+        dialog.setOnDismissListener(d -> { web.onPause(); web.destroy(); });
+    }
+
+    private String avatarStudioEnhancementScript() {
+        return "(function(){"
+            + "if(window.__mimozaStudioInstalled)return;window.__mimozaStudioInstalled=true;"
+            + "document.documentElement.style.setProperty('--bg','#fff6fa');"
+            + "document.documentElement.style.setProperty('--stage-a','#ffe1ed');"
+            + "document.documentElement.style.setProperty('--stage-b','#f7d8e6');"
+            + "document.documentElement.style.setProperty('--panel','#fffafd');"
+            + "document.documentElement.style.setProperty('--text','#56394a');"
+            + "document.documentElement.style.setProperty('--muted','#9a7185');"
+            + "document.documentElement.style.setProperty('--line','#f1cddd');"
+            + "document.documentElement.style.setProperty('--chip','#ffedf4');"
+            + "document.documentElement.style.setProperty('--accent','#c76d95');"
+            + "document.documentElement.style.setProperty('--accent-text','#ffffff');"
+            + "document.documentElement.style.colorScheme='light';"
+            + "const style=document.createElement('style');style.textContent='body{height:100%;background:#fff6fa!important} .topbar,.panel{background:#fffafd!important} .layout{grid-template-columns:minmax(0,1fr) minmax(290px,360px)} .viewport{background:radial-gradient(circle at 50% 38%,#fff0f6,#f2d5e3)!important} .option{border-color:#f2d4e1!important} .preset{background:#fff0f6!important} button{border-radius:15px!important} .chip.active,button.primary{background:#c76d95!important;border-color:#c76d95!important} .mimoza-extra{padding:13px 0;border-top:1px solid #f1cddd} .mimoza-extra h3{color:#a65e80;font-size:14px;margin:0 0 12px} .mimoza-slider{display:block;margin:10px 0 14px;color:#65475a;font-size:13px} .mimoza-slider span{display:flex;justify-content:space-between;margin-bottom:5px} .mimoza-slider input{width:100%;accent-color:#c76d95} .mimoza-colors{display:flex;gap:9px;flex-wrap:wrap;margin:8px 0 14px} .mimoza-color{width:30px;height:30px;border-radius:50%;border:2px solid white;box-shadow:0 0 0 1px #e7bfd0;padding:0} .mimoza-color:active{transform:scale(.92)} @media(max-width:860px){body{height:100%!important}.layout{display:flex!important;flex-direction:column!important}.viewport{height:48vh!important;min-height:280px}.panel{flex:1;overflow-y:auto!important;padding-bottom:30px}.presets{grid-template-columns:repeat(4,minmax(0,1fr))}}';document.head.appendChild(style);"
+            + "document.title='Mimoza · 3D Karakter Atölyesi';"
+            + "const words={'Avatar Studio':'Mimoza 3D Atölye','Choose a person':'Karakterini seç','Customize':'Görünüşünü özelleştir','Outfit':'Kıyafet','Trousers':'Pantolon','Expression':'Mimik','Suit colour':'Kıyafet rengi','Original':'Orijinal','Office formal':'Ofis şıklığı','White shirt':'Beyaz gömlek','White T-shirt':'Beyaz tişört','Own outfit':'Kendi kıyafeti','Randomize':'Rastgele','Share':'Paylaş','Export':'Dışa aktar','Face close-up':'Yüz yakınlaştır','Full body view':'Tam görünüm','Drag to rotate · scroll to zoom':'Döndürmek için sürükle · yakınlaştırmak için kaydır','Idle':'Bekle','Walk':'Yürü','Wave':'El salla','Talk':'Konuş','Happy':'Mutlu','Laugh':'Gül','Drink':'Su iç','Clap':'Alkışla','Think':'Düşün','Phone':'Telefon'};"
+            + "function translate(){document.querySelectorAll('h1,h2,h3,button,.brand,.hint,.menu-note,.group-label').forEach(e=>{let t=(e.textContent||'').trim();if(words[t])e.textContent=words[t];});document.querySelectorAll('button').forEach(b=>{let t=b.textContent.trim();if(words[t])b.textContent=words[t];});}"
+            + "const custom=JSON.parse(localStorage.getItem('mimoza-face-shape')||'{}');"
+            + "const faceDefs=[['Çene çıkıklığı','jawForward'],['Yanak dolgunluğu','cheekPuff'],['Göz açıklığı','eyeWide'],['Göz kısma','eyeSquint'],['Kaş yüksekliği','browInnerUp'],['Kaş çatma','browDown'],['Burun kanadı','noseSneer'],['Dudak dolgunluğu','mouthPucker'],['Dudak gülümsemesi','mouthSmile'],['Ağız genişliği','mouthStretch'],['Çene açıklığı','jawOpen']];"
+            + "function applyFace(){const st=window.avatarStage;if(!st||!st.morphMeshes||!st.morphMeshes.length)return;st.morphMeshes.forEach(m=>{const d=m.morphTargetDictionary||{};const w=m.morphTargetInfluences||[];faceDefs.forEach(def=>{const v=Number(custom[def[1]]||0);let keys=[];if(def[1]==='eyeWide')keys=['eyeWideLeft','eyeWideRight'];else if(def[1]==='eyeSquint')keys=['eyeSquintLeft','eyeSquintRight'];else if(def[1]==='browDown')keys=['browDownLeft','browDownRight'];else if(def[1]==='noseSneer')keys=['noseSneerLeft','noseSneerRight'];else if(def[1]==='mouthSmile')keys=['mouthSmileLeft','mouthSmileRight'];else if(def[1]==='mouthStretch')keys=['mouthStretchLeft','mouthStretchRight'];else keys=[def[1]];keys.forEach(k=>{if(d[k]!==undefined)w[d[k]]=v;});});});}"
+            + "function patchStage(){const st=window.avatarStage;if(!st||!st.updateFace){setTimeout(patchStage,500);return;}if(!st.__mimozaPatched){const old=st.updateFace.bind(st);st.updateFace=function(t,dt){old(t,dt);applyFace();};st.__mimozaPatched=true;}applyFace();applyColors();}"
+            + "function applyColors(){const st=window.avatarStage;if(!st||!st.character)return;st.character.traverse(o=>{if(!o.isMesh||!o.material)return;const n=((o.name||'')+' '+(o.parent&&o.parent.name||''));if(/Hair/i.test(n)&&custom.hairColor){o.material.color.set(custom.hairColor);}if(/^(Body|Skin)/i.test(o.name||'')&&custom.skinColor){o.material.color.set(custom.skinColor);}});}"
+            + "function makeSlider(parent,label,key){const wrap=document.createElement('label');wrap.className='mimoza-slider';const top=document.createElement('span');const name=document.createElement('b');name.textContent=label;const val=document.createElement('small');val.textContent=Math.round((custom[key]||0)*100)+'%';top.append(name,val);const input=document.createElement('input');input.type='range';input.min='0';input.max='1';input.step='0.01';input.value=custom[key]||0;input.oninput=()=>{custom[key]=Number(input.value);val.textContent=Math.round(custom[key]*100)+'%';localStorage.setItem('mimoza-face-shape',JSON.stringify(custom));applyFace();};wrap.append(top,input);parent.append(wrap);}"
+            + "function makeColors(parent,title,key,colors){const h=document.createElement('h3');h.textContent=title;parent.append(h);const row=document.createElement('div');row.className='mimoza-colors';colors.forEach(c=>{const b=document.createElement('button');b.className='mimoza-color';b.style.background=c;b.title=c;b.onclick=()=>{custom[key]=c;localStorage.setItem('mimoza-face-shape',JSON.stringify(custom));applyColors();};row.append(b);});parent.append(row);}"
+            + "function ensurePanels(){translate();const options=document.querySelector('#options');if(!options||options.querySelector('.mimoza-extra'))return;const face=document.createElement('section');face.className='mimoza-extra';const h=document.createElement('h3');h.textContent='YÜZÜNÜ AYARLA';face.append(h);faceDefs.forEach(d=>makeSlider(face,d[0],d[1]));options.append(face);const colors=document.createElement('section');colors.className='mimoza-extra';makeColors(colors,'TEN RENGİ','skinColor',['#f6d8c8','#e9b995','#c98962','#8a553d','#603b31']);makeColors(colors,'SAÇ RENGİ','hairColor',['#211b1b','#513326','#9b603a','#d9b36a','#9b3e35','#d77ca6','#eee0d2']);options.append(colors);}"
+            + "const observer=new MutationObserver(()=>{ensurePanels();});observer.observe(document.body,{childList:true,subtree:true});ensurePanels();"
+            + "const poll=setInterval(()=>{patchStage();ensurePanels();if(window.avatarStage&&window.avatarStage.morphMeshes&&window.avatarStage.morphMeshes.length)clearInterval(poll);},800);"
+            + "})();";
+    }
+
+    private void openLegacyAvatar() {
         android.app.Dialog dialog = new android.app.Dialog(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
