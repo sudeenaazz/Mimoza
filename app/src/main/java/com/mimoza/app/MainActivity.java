@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.content.Intent;
 import android.net.Uri;
@@ -140,7 +141,11 @@ public class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(12), dp(10), dp(12), dp(10));
-        card.setBackgroundColor(Color.WHITE);
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(Color.WHITE);
+        cardBg.setCornerRadius(dp(22));
+        cardBg.setStroke(dp(1), Color.rgb(248, 220, 231));
+        card.setBackground(cardBg);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.bottomMargin = dp(8);
         content.addView(card, p);
@@ -151,7 +156,11 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setText(text);
         b.setTextColor(Color.WHITE);
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(PINK));
+        GradientDrawable buttonBg = new GradientDrawable();
+        buttonBg.setColor(PINK);
+        buttonBg.setCornerRadius(dp(20));
+        b.setBackground(buttonBg);
+        b.setAllCaps(false);
         return b;
     }
 
@@ -159,6 +168,12 @@ public class MainActivity extends Activity {
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, values);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinner.setAdapter(adapter);
+        GradientDrawable spinnerBg = new GradientDrawable();
+        spinnerBg.setColor(Color.WHITE);
+        spinnerBg.setCornerRadius(dp(18));
+        spinnerBg.setStroke(dp(1), Color.rgb(238, 204, 219));
+        spinner.setBackground(spinnerBg);
+        spinner.setPadding(dp(10), dp(6), dp(10), dp(6));
     }
 
     private int dp(int n) { return (int)(n * getResources().getDisplayMetrics().density + 0.5f); }
