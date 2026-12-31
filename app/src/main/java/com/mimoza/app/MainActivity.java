@@ -504,7 +504,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                             String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
                             String entry = time + " · " + foodName + " — " + portionLabels[selected] + ", yaklaşık " + kcal + " kcal";
                             appendTimeline(activeDay, time + " — " + foodName + " yedim");
-                            String updated = oldEntries.isEmpty() ? entry : oldEntries + "\\n" + entry;
+                            String updated = oldEntries.isEmpty() ? entry : oldEntries + "\n" + entry;
                             prefs.edit().putInt(activeDay + "_calorie_total", total)
                                     .putString(activeDay + "_calorie_entries", updated).apply();
                             totalView.setText("Bugün aldığın: " + total + " kcal");
@@ -540,7 +540,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         int butterKcal = (int)Math.round(717 * 10 / 100.0);
         int oneToastKcal = breadKcal + cheeseKcal + salamiKcal + butterKcal;
         java.util.regex.Matcher quantityMatcher = java.util.regex.Pattern
-                .compile("(?i)\\\\b(\\\\d+)\\\\s*(?:tane|adet|dilim)?").matcher(query.trim());
+                .compile("^(\\d+)").matcher(query.trim());
         int quantity = 1;
         if (quantityMatcher.find()) {
             try { quantity = Math.max(1, Math.min(5, Integer.parseInt(quantityMatcher.group(1)))); }
