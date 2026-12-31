@@ -1252,10 +1252,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         page.addView(scroller, new LinearLayout.LayoutParams(-1, 0, 1));
 
         addProgressCard(body, "Kilo hedefim 🎯");
-        double goalCurrentWeight = 0;
-        try { goalCurrentWeight = Double.parseDouble(prefs.getString("profile_weight", "0").replace(',', '.')); } catch (Exception ignored) {}
-        if (goalCurrentWeight <= 0 && !weights.isEmpty()) goalCurrentWeight = weights.get(weights.size() - 1);
-        final double goalCurrentWeight = goalCurrentWeight;
+        double currentWeightForGoal = 0;
+        try { currentWeightForGoal = Double.parseDouble(prefs.getString("profile_weight", "0").replace(',', '.')); } catch (Exception ignored) {}
+        if (currentWeightForGoal <= 0 && !weights.isEmpty()) currentWeightForGoal = weights.get(weights.size() - 1);
+        final double goalCurrentWeight = currentWeightForGoal;
         String savedGoal = prefs.getString("weight_goal", "");
         EditText goalInput = new EditText(this);
         goalInput.setSingleLine(true);
