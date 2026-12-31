@@ -135,13 +135,27 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void showWaterPourAnimation(int ml) {
-        if(root==null||isFinishing()||root.getWidth()==0||root.getHeight()==0)return;
-        final WaterPourView water=new WaterPourView(this,ml);
-        water.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(),View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(root.getHeight(),View.MeasureSpec.EXACTLY));
-        water.layout(0,0,root.getWidth(),root.getHeight());
-        root.getOverlay().add(water);
-        water.start(()->root.getOverlay().remove(water));
+        if(isFinishing()||getWindow()==null)return;
+        final View decor=getWindow().getDecorView();
+        final int oldUi=decor.getSystemUiVisibility();
+        final int immersive=View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                |View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                |View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
+        decor.setSystemUiVisibility(oldUi|immersive);
+        decor.post(()->{
+            if(isFinishing()||!(decor instanceof android.view.ViewGroup)) {
+                decor.setSystemUiVisibility(oldUi); return;
+            }
+            final WaterPourView water=new WaterPourView(this,ml);
+            android.view.ViewGroup host=(android.view.ViewGroup)decor;
+            host.addView(water,new android.view.ViewGroup.LayoutParams(-1,-1));
+            water.bringToFront();
+            water.start(()->{
+                if(water.getParent() instanceof android.view.ViewGroup)
+                    ((android.view.ViewGroup)water.getParent()).removeView(water);
+                decor.setSystemUiVisibility(oldUi);
+            });
+        });
     }
 
     private class WaterPourView extends View {
@@ -152,7 +166,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         WaterPourView(Context c,int ml){super(c);amount=ml;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
         void start(Runnable done){
             animator=android.animation.ValueAnimator.ofFloat(0f,1f);
-            animator.setDuration(2350);animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
+            animator.setDuration(5000);animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
             animator.addUpdateListener(v->{fill=(float)v.getAnimatedValue();invalidate();});
             animator.addListener(new android.animation.AnimatorListenerAdapter(){
                 @Override public void onAnimationEnd(android.animation.Animator a){postDelayed(done,450);}
@@ -162,30 +176,37 @@ public class MainActivity extends Activity implements SensorEventListener {
         @Override protected void onDraw(android.graphics.Canvas c){
             super.onDraw(c);
             float w=getWidth(),h=getHeight(),cx=w/2f,cy=h/2f;
-            paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0x20FFFFFF);c.drawRect(0,0,w,h,paint);
-            float gw=dp(112),gh=dp(176),left=cx-gw/2f,top=cy-gh/2f;
-            paint.setColor(0x66FFFFFF);c.drawRoundRect(left,top,left+gw,top+gh,dp(19),dp(19),paint);
-            float inset=dp(8),bottom=top+gh-inset;
-            float waterTop=bottom-(gh-dp(18))*fill;
-            paint.setShader(new android.graphics.LinearGradient(left,waterTop,left+gw,bottom,0xFFB8E9F7,0xFF65B9E5,android.graphics.Shader.TileMode.CLAMP));
-            c.drawRoundRect(left+inset,waterTop,left+gw-inset,bottom,dp(13),dp(13),paint);paint.setShader(null);
-            paint.setColor(0xDDFFFFFF);paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(4));
-            c.drawRoundRect(left,top,left+gw,top+gh,dp(19),dp(19),paint);
-            paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0xAAFFFFFF);
-            c.drawCircle(left+dp(20),top+dp(25),dp(5),paint);c.drawCircle(left+gw-dp(20),top+dp(48),dp(3),paint);
-            if(fill<.98f){
-                paint.setColor(0xFF79C9ED);
-                float streamX=cx+gw*.22f,streamY=top-dp(34)+fill*gh*.72f;
-                c.drawRoundRect(streamX-dp(3),streamY,streamX+dp(3),streamY+dp(36),dp(4),dp(4),paint);
-                c.drawCircle(streamX,streamY+dp(39),dp(5),paint);
-            }
-            paint.setColor(0xCCFFFFFF);paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(2));
-            c.drawArc(left+inset+dp(3),waterTop-dp(4),left+gw-inset-dp(3),waterTop+dp(5),0,180,false,paint);
-            paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0xFFBE698F);
-            paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setTextSize(dp(17));
-            c.drawText("+"+amount+" ml",cx,top+gh+dp(35),paint);
-            paint.setTextSize(dp(13));paint.setColor(0xFF81556B);
-            c.drawText("Bardağın doluyor 💧",cx,top+gh+dp(58),paint);
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            paint.setShader(new android.graphics.LinearGradient(0,0,w,h,0xFFFDEAF3,0xFFE5F6FF,android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(0,0,w,h,paint);paint.setShader(null);
+            paint.setColor(0x33FFFFFF);
+            for(int i=0;i<9;i++){float x=(i*137f+dp(22))%Math.max(1,w);float y=(i*211f+dp(35))%Math.max(1,h);c.drawCircle(x,y,dp(18+i%3*8),paint);}
+            paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setTypeface(android.graphics.Typeface.create("sans-serif-rounded",android.graphics.Typeface.BOLD));
+            paint.setColor(0xFFB65F89);paint.setTextSize(dp(25));c.drawText("SU EKLENDİ 💧",cx,h*.16f,paint);
+            paint.setTypeface(android.graphics.Typeface.DEFAULT);paint.setTextSize(dp(15));paint.setColor(0xFF91677D);
+            c.drawText("Harika, su hedefin için bir adım daha!",cx,h*.16f+dp(30),paint);
+            float gh=Math.min(dp(330),h*.39f),gw=Math.min(dp(205),w*.43f),left=cx-gw/2f,top=cy-gh/2f;
+            float inset=dp(12),bottom=top+gh-inset;
+            paint.setColor(0x77FFFFFF);c.drawRoundRect(left,top,left+gw,top+gh,dp(34),dp(34),paint);
+            float waterTop=bottom-(gh-dp(28))*fill;
+            paint.setShader(new android.graphics.LinearGradient(left,waterTop,left+gw,bottom,0xFFBCEEFF,0xFF56B6E8,android.graphics.Shader.TileMode.CLAMP));
+            c.drawRoundRect(left+inset,waterTop,left+gw-inset,bottom,dp(24),dp(24),paint);paint.setShader(null);
+            paint.setColor(0xEEFFFFFF);paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(6));
+            c.drawRoundRect(left,top,left+gw,top+gh,dp(34),dp(34),paint);
+            paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0xBBFFFFFF);
+            c.drawCircle(left+dp(34),top+dp(42),dp(8),paint);c.drawCircle(left+gw-dp(36),top+dp(76),dp(5),paint);
+            if(fill<.98f){paint.setColor(0xFF54B9EA);float streamX=cx+gw*.28f,streamY=top-dp(70)+fill*gh*.78f;
+                c.drawRoundRect(streamX-dp(5),streamY,streamX+dp(5),streamY+dp(72),dp(6),dp(6),paint);c.drawCircle(streamX,streamY+dp(78),dp(8),paint);}
+            paint.setColor(0xEEFFFFFF);paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(3));
+            c.drawArc(left+inset+dp(4),waterTop-dp(7),left+gw-inset-dp(4),waterTop+dp(8),0,180,false,paint);
+            paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0xFFB65F89);
+            paint.setTextSize(dp(30));paint.setTypeface(android.graphics.Typeface.create("sans-serif-rounded",android.graphics.Typeface.BOLD));
+            c.drawText("+"+amount+" ml",cx,top+gh+dp(58),paint);
+            paint.setTextSize(dp(16));paint.setTypeface(android.graphics.Typeface.DEFAULT);paint.setColor(0xFF81556B);
+            c.drawText("Bardağın doldu! ✨",cx,top+gh+dp(91),paint);
+            paint.setColor(0x99FFFFFF);
+            for(int i=0;i<18;i++){float angle=(float)(Math.PI*2*i/18);float radius=dp(145+(i%4)*28);
+                float px=cx+(float)Math.cos(angle)*radius,py=cy+(float)Math.sin(angle)*radius*.72f;c.drawCircle(px,py,dp(3+(i%3)*2),paint);}
         }
         @Override protected void onDetachedFromWindow(){if(animator!=null)animator.cancel();super.onDetachedFromWindow();}
     }
@@ -1607,7 +1628,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     .putInt(day + "_water", Math.max(0, prefs.getInt(day + "_water", 0) + difference * ml)).apply();
             refresh.run();
             if (difference > 0) showWaterPourAnimation(difference * ml);
-            else if (difference < 0) showActionAnimation("↩️", "Su kaydı güncellendi");
+            
         };
         check.setOnCheckedChangeListener((button, checked) -> {
             if (updating[0]) return;
