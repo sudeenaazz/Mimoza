@@ -136,28 +136,32 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void addSplashSparkles(LinearLayout box) {
-        final String[] symbols = {"♡", "✦", "✧", "♥", "✨", "❀", "✿", "⋆", "♡", "✦", "🌸", "💕", "⭐", "❀", "✧", "♥", "♡", "✿", "✨", "⋆"};
-        final int[] colors = {0xFFE99AB9, 0xFFCB79A0, 0xFFF0B8CF, 0xFFE7A2BD, 0xFFBE698F};
+        final String[] symbols = {"♡","✦","✧","♥","✨","❀","✿","⋆","🌸","💕","⭐","🦋","💗","🌷","✧","♥","♡","✿","✨","⋆","🩷","❁","💫","🌼","🫧","💖"};
+        final int[] colors = {0xFFE99AB9,0xFFCB79A0,0xFFF0B8CF,0xFFE7A2BD,0xFFBE698F};
         box.post(() -> {
-            int width = box.getWidth(), height = box.getHeight();
-            if (width <= 0 || height <= 0) return;
-            for (int i = 0; i < symbols.length; i++) {
-                final TextView star = new TextView(this);
-                star.setText(symbols[i]); star.setTextColor(colors[i % colors.length]);
-                star.setTextSize(i % 4 == 0 ? 30 : 23); star.setGravity(Gravity.CENTER);
-                star.setShadowLayer(dp(5), 0, dp(2), 0x55D77FA5); star.setAlpha(0f);
-                int size = dp(44);
-                star.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
-                star.layout(0, 0, size, size);
-                int x = (int)((i * 97L + 23) % Math.max(1, width - size));
-                int y = (int)((i * 151L + 37) % Math.max(1, height - size));
-                star.offsetLeftAndRight(x); star.offsetTopAndBottom(y);
-                star.setTranslationX(0f); star.setTranslationY(0f);
-                box.getOverlay().add(star);
-                android.animation.ObjectAnimator drift = android.animation.ObjectAnimator.ofFloat(star, "translationY", 0f, -dp(30 - (i % 3) * 5));
-                drift.setDuration(1050 + (i % 5) * 100L); drift.setRepeatCount(3); drift.setRepeatMode(android.animation.ValueAnimator.REVERSE); drift.start();
-                star.animate().alpha(.9f).rotation((i % 2 == 0 ? 1 : -1) * 35f).setDuration(850).start();
-                star.postDelayed(() -> star.animate().alpha(0f).setDuration(350).withEndAction(() -> box.getOverlay().remove(star)).start(), 4550);
+            int width=box.getWidth(),height=box.getHeight();
+            if(width<=0||height<=0)return;
+            float cx=width/2f,cy=height/2f;
+            for(int i=0;i<symbols.length;i++){
+                final TextView star=new TextView(this);
+                star.setText(symbols[i]);star.setTextColor(colors[i%colors.length]);
+                star.setTextSize(i%4==0?31:22+i%3*4);star.setGravity(Gravity.CENTER);
+                star.setShadowLayer(dp(6),0,dp(2),0x66D77FA5);star.setAlpha(0f);
+                int size=dp(46);
+                star.measure(View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY));
+                star.layout(0,0,size,size);
+                star.offsetLeftAndRight((int)(cx-size/2));star.offsetTopAndBottom((int)(cy-size/2));
+                star.setScaleX(.15f);star.setScaleY(.15f);box.getOverlay().add(star);
+                double angle=Math.PI*2*i/symbols.length;
+                float radius=Math.max(dp(65+(i%5)*23),Math.min(width,height)*.37f);
+                float tx=(float)Math.cos(angle)*radius,ty=(float)Math.sin(angle)*radius;
+                star.animate().alpha(1f).scaleX(1f+(i%3)*.12f).scaleY(1f+(i%3)*.12f)
+                    .translationX(tx).translationY(ty).rotation((i%2==0?1:-1)*(100+i*11))
+                    .setStartDelay(i*24L).setDuration(1050+(i%4)*130L)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.05f))
+                    .withEndAction(()->star.animate().translationYBy(dp(24)).alpha(0f)
+                        .setStartDelay(2300).setDuration(850)
+                        .withEndAction(()->box.getOverlay().remove(star)).start()).start();
             }
         });
     }
@@ -958,7 +962,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             String fragment="precision mediump float;uniform vec4 uColor;varying vec3 vNormal;varying vec3 vPos;"+
                 "void main(){vec3 n=normalize(vNormal);vec3 l=normalize(vec3(-.45,.82,1.0));float d=max(dot(n,l),0.0);"+
                 "float fill=max(dot(n,normalize(vec3(.7,.15,.6))),0.0)*.16;float rim=pow(1.0-max(dot(n,vec3(0.0,0.0,1.0)),0.0),2.0)*.10;"+
-                "float light=.48+.43*d+fill+rim;gl_FragColor=vec4(uColor.rgb*light,uColor.a);}";
+                "float spec=pow(max(dot(reflect(-l,n),normalize(vec3(0.0,0.0,1.0))),0.0),22.0)*.22;float light=.42+.48*d+fill+rim;vec3 base=uColor.rgb*light;gl_FragColor=vec4(base+vec3(spec),uColor.a);}";
             program=createProgram(vertex,fragment);
             posHandle=GLES20.glGetAttribLocation(program,"aPosition");normalHandle=GLES20.glGetAttribLocation(program,"aNormal");
             mvpHandle=GLES20.glGetUniformLocation(program,"uMVP");modelHandle=GLES20.glGetUniformLocation(program,"uModel");
@@ -1036,8 +1040,12 @@ public class MainActivity extends Activity implements SensorEventListener {
             drawPart(0f,1.48f,.405f,.12f,.13f,.055f,hairLight);
 
             // Facial structure: eye whites, irises, pupils, eyelids, brows, nose and lips
-            drawPart(-.205f,1.25f,.414f,.105f,.075f,.045f,0xFFFFF8F4);
-            drawPart(.205f,1.25f,.414f,.105f,.075f,.045f,0xFFFFF8F4);
+            drawPart(-.205f,1.25f,.414f,.105f,.073f,.045f,0xFFFFF8F4);
+            drawPart(.205f,1.25f,.414f,.105f,.073f,.045f,0xFFFFF8F4);
+            drawRotatedPart(-.205f,1.305f,.442f,.108f,.022f,.025f,skinShadow,-3f);
+            drawRotatedPart(.205f,1.305f,.442f,.108f,.022f,.025f,skinShadow,3f);
+            drawRotatedPart(-.205f,1.205f,.443f,.095f,.012f,.018f,0xFF76505B,2f);
+            drawRotatedPart(.205f,1.205f,.443f,.095f,.012f,.018f,0xFF76505B,-2f);
             drawPart(-.205f,1.25f,.455f,.043f,.052f,.022f,0xFF75516A);
             drawPart(.205f,1.25f,.455f,.043f,.052f,.022f,0xFF75516A);
             drawPart(-.205f,1.25f,.475f,.022f,.038f,.012f,0xFF30252D);
