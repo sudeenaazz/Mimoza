@@ -2383,7 +2383,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private static class CatRenderer implements GLSurfaceView.Renderer {
-        private final float[] projection=new float[16], view=new float[16], vp=new float[16], model=new float[16], temp=new float[16];
+        private final float[] projection=new float[16], view=new float[16], vp=new float[16], model=new float[16], temp=new float[16], rootMatrix=new float[16], localMatrix=new float[16];
         private int program, positionHandle, normalHandle, mvpHandle, modelHandle, colorHandle;
         private FloatBuffer vertices, normals;
         private int vertexCount;
@@ -2418,9 +2418,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             Matrix.multiplyMM(vp,0,projection,0,view,0);
             float t=(System.currentTimeMillis()-startTime)/1000f;
             float bob=(float)Math.sin(t*2.0)*.035f;
-            Matrix.setIdentityM(model,0);
-            Matrix.rotateM(model,0,tilt,1,0,0);
-            Matrix.rotateM(model,0,angle,0,1,0);
+            Matrix.setIdentityM(rootMatrix,0);
+            Matrix.rotateM(rootMatrix,0,tilt,1,0,0);
+            Matrix.rotateM(rootMatrix,0,angle,0,1,0);
             drawPart(0f,-.48f+bob,0f,1.08f*bodyScale,.74f*bodyScale,.57f,new float[]{.48f,.51f,.55f,1f});
             drawPart(0f,.32f+bob,0f,.69f,.67f,.63f,new float[]{.58f,.61f,.65f,1f});
             // Round ears with soft pink inner-ear insets.
@@ -2447,9 +2447,10 @@ public class MainActivity extends Activity implements SensorEventListener {
             if(mood==2){drawPart(0f,-.25f+bob,.59f,.13f,.16f,.10f,new float[]{.45f,.72f,.86f,1f});}
         }
         private void drawPart(float x,float y,float z,float sx,float sy,float sz,float[] color){
-            Matrix.setIdentityM(model,0);
-            Matrix.translateM(model,0,x,y,z);
-            Matrix.scaleM(model,0,sx,sy,sz);
+            Matrix.setIdentityM(localMatrix,0);
+            Matrix.translateM(localMatrix,0,x,y,z);
+            Matrix.scaleM(localMatrix,0,sx,sy,sz);
+            Matrix.multiplyMM(model,0,rootMatrix,0,localMatrix,0);
             Matrix.multiplyMM(temp,0,vp,0,model,0);
             GLES20.glUniformMatrix4fv(mvpHandle,1,false,temp,0);
             GLES20.glUniformMatrix4fv(modelHandle,1,false,model,0);
