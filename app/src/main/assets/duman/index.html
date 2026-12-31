@@ -149,7 +149,11 @@ async function showProfessionalCat(){
  asset.traverse(node=>{if(!node.isMesh)return;const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(material=>{if(material?.color){if(!/eye|iris|pupil|nose|mouth|tongue|tooth/i.test(material.name||'')){material.color.multiplyScalar(0.30);material.color.r*=0.88;material.color.g*=0.94;}}if(material){material.roughness=Math.max(material.roughness||0.7,0.78);material.needsUpdate=true;}});});
  const box=new THREE.Box3().setFromObject(asset),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
  const targetHeight=1.52,scale=targetHeight/Math.max(size.y,.001);asset.scale.setScalar(scale);
- asset.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);\n // Ölçekleme ve modelin kendi pivotundan sonra gerçek en alt noktayı yeniden ölç.\n const groundedBox=new THREE.Box3().setFromObject(asset);\n asset.position.y-=groundedBox.min.y;\n console.log('Duman grounded bounds minY:',new THREE.Box3().setFromObject(asset).min.y);
+ asset.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
+ // Ölçekleme ve modelin kendi pivotundan sonra gerçek en alt noktayı yeniden ölç.
+ const groundedBox=new THREE.Box3().setFromObject(asset);
+ asset.position.y-=groundedBox.min.y;
+ console.log('Duman grounded bounds minY:',new THREE.Box3().setFromObject(asset).min.y);
  // Front-facing presentation; keep the entire textured model intact.
  model.position.y=0;scene.add(model);baseModelScale=1;ready=true;
  mixer=new THREE.AnimationMixer(asset);actions={};
@@ -240,7 +244,8 @@ function petReaction(side=0){
  const nx=neckBone?.rotation.x||0,ny=neckBone?.rotation.y||0;
  const bx=bodyBone?.rotation.x||0;
  const tailStart=tailBones.map(b=>({b,x:b.rotation.x,y:b.rotation.y,z:b.rotation.z}));
- const mx=model.rotation.x,mz=model.rotation.z,dir=side<0?-1:1;\n const oldMixerTimeScale=mixer?.timeScale??1;if(mixer)mixer.timeScale=0;
+ const mx=model.rotation.x,mz=model.rotation.z,dir=side<0?-1:1;
+ const oldMixerTimeScale=mixer?.timeScale??1;if(mixer)mixer.timeScale=0;
  const duration=1250;
  function frame(now){
   const p=Math.min(1,(now-start)/duration),ease=p*p*(3-2*p);
