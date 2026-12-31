@@ -378,10 +378,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         bottomNav.setBackground(roundedBackground(Color.WHITE, 22, 0xFFF8DCE7));
         Button homeTab = button("⌂\\nAna Menü");
         Button avatarTab = button("♡\\nAvatarım");
+        Button progressTab = button("↗\\nİlerlemem");
+        homeTab.setTextSize(11); avatarTab.setTextSize(11); progressTab.setTextSize(11);
         homeTab.setOnClickListener(v -> scroll.smoothScrollTo(0, 0));
         avatarTab.setOnClickListener(v -> openAvatar());
+        progressTab.setOnClickListener(v -> openProgress());
         bottomNav.addView(homeTab, new LinearLayout.LayoutParams(0, dp(58), 1));
         bottomNav.addView(avatarTab, new LinearLayout.LayoutParams(0, dp(58), 1));
+        bottomNav.addView(progressTab, new LinearLayout.LayoutParams(0, dp(58), 1));
         root.addView(bottomNav, new LinearLayout.LayoutParams(-1, dp(66)));
 
         String today = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
@@ -1146,6 +1150,148 @@ public class MainActivity extends Activity implements SensorEventListener {
         if(dialog.getWindow()!=null){
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFFFFF7FA));
             dialog.getWindow().setLayout(-1,-1);
+        }
+    }
+
+    private void openProgress() {
+        String history = prefs.getString("weight_history", "");
+        java.util.ArrayList<Double> weights = new java.util.ArrayList<>();
+        java.util.ArrayList<String> dates = new java.util.ArrayList<>();
+        if (!history.trim().isEmpty()) {
+            String[] records = history.split("\\n");
+            for (int i = records.length - 1; i >= 0; i--) {
+                String[] parts = records[i].split("\\|");
+                if (parts.length < 2) continue;
+                try {
+                    double kg = Double.parseDouble(parts[1].replace(',', '.'));
+                    weights.add(kg);
+                    dates.add(parts[0].length() >= 10 ? parts[0].substring(0, 10) : parts[0]);
+                } catch (Exception ignored) {}
+            }
+        }
+
+        final android.app.Dialog dialog = new android.app.Dialog(this);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(18), dp(14), dp(18), dp(12));
+        page.setBackgroundColor(PALE);
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView heading = label("İlerlemem 📈");
+        heading.setTextSize(23); heading.setTypeface(null, Typeface.BOLD); heading.setTextColor(PINK);
+        top.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView close = label("✕"); close.setTextSize(22); close.setTextColor(PINK);
+        close.setGravity(Gravity.CENTER); close.setOnClickListener(v -> dialog.dismiss());
+        top.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        page.addView(top);
+
+        ScrollView scroller = new ScrollView(this);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(0, dp(12), 0, dp(18));
+        scroller.addView(body);
+        page.addView(scroller, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        addProgressCard(body, "Kilo değişim grafiğim");
+        if (weights.size() >= 1) {
+            WeightChartView chart = new WeightChartView(this, weights, dates);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, dp(250));
+            cp.topMargin = dp(8); cp.bottomMargin = dp(12);
+            body.addView(chart, cp);
+            double first = weights.get(0), latest = weights.get(weights.size()-1);
+            double change = latest - first;
+            TextView summary = label(String.format(Locale.getDefault(),
+                    "İlk kayıt: %.1f kg     Son kayıt: %.1f kg\\nToplam değişim: %+.1f kg", first, latest, change));
+            summary.setTextSize(15); summary.setTypeface(null, Typeface.BOLD);
+            addProgressCard(body, summary);
+            TextView count = label(weights.size() + " kilo kaydı grafiğe eklendi.");
+            count.setTextSize(12); addProgressCard(body, count);
+        } else {
+            TextView empty = label("Grafiğini oluşturmak için henüz kilo kaydın yok. Ayarlar > Avatarım bölümünden “Bugünkü kilomu kaydet” düğmesine dokunarak ilk ölçümünü ekleyebilirsin. Sonraki kayıtların burada çizgi grafiğinde görünecek. ♡");
+            empty.setTextSize(14); addProgressCard(body, empty);
+        }
+        TextView note = label("Grafik yalnızca kaydettiğin ölçümleri gösterir. Düzenli aralıklarla kayıt ekledikçe kilo alım veya verim daha net görünür.");
+        note.setTextSize(12); note.setTextColor(0xFF916F80); addProgressCard(body, note);
+        dialog.setContentView(page);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(PALE));
+            dialog.getWindow().setLayout(-1, -1);
+        }
+    }
+
+    private void addProgressCard(LinearLayout parent, View view) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        card.setBackground(roundedBackground(Color.WHITE, 20, 0xFFF3D6E2));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = dp(10);
+        parent.addView(card, lp);
+        card.addView(view);
+    }
+
+    private void addProgressCard(LinearLayout parent, String heading) {
+        TextView t = label(heading);
+        t.setTextSize(17); t.setTypeface(null, Typeface.BOLD); t.setTextColor(PINK);
+        addProgressCard(parent, t);
+    }
+
+    private class WeightChartView extends View {
+        private final java.util.ArrayList<Double> values;
+        private final java.util.ArrayList<String> labels;
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        WeightChartView(Context context, java.util.ArrayList<Double> v, java.util.ArrayList<String> d) {
+            super(context); values = v; labels = d;
+        }
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth(), h = getHeight(), padL = dp(42), padR = dp(14), padT = dp(24), padB = dp(38);
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            paint.setColor(Color.WHITE);
+            canvas.drawRoundRect(0, 0, w, h, dp(18), dp(18), paint);
+            if (values.isEmpty()) return;
+            double min = values.get(0), max = values.get(0);
+            for (double value : values) { min = Math.min(min, value); max = Math.max(max, value); }
+            double range = Math.max(2.0, max - min);
+            min -= range * .18; max += range * .18;
+            float graphH = h - padT - padB, graphW = w - padL - padR;
+            paint.setTextSize(dp(10)); paint.setColor(0xFF9B7889); paint.setStrokeWidth(dp(1));
+            for (int i=0;i<4;i++) {
+                float y = padT + graphH*i/3f;
+                canvas.drawLine(padL,y,w-padR,y,paint);
+                double val = max - (max-min)*i/3.0;
+                canvas.drawText(String.format(Locale.getDefault(),"%.1f",val),dp(5),y+dp(4),paint);
+            }
+            android.graphics.Path line = new android.graphics.Path();
+            for (int i=0;i<values.size();i++) {
+                float x = values.size()==1 ? padL+graphW/2 : padL+graphW*i/(values.size()-1f);
+                float y = padT+graphH-(float)((values.get(i)-min)/(max-min))*graphH;
+                if(i==0) line.moveTo(x,y); else line.lineTo(x,y);
+            }
+            paint.setStyle(android.graphics.Paint.Style.STROKE); paint.setStrokeWidth(dp(3));
+            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND); paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+            paint.setColor(PINK); canvas.drawPath(line,paint);
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            for(int i=0;i<values.size();i++) {
+                float x=values.size()==1?padL+graphW/2:padL+graphW*i/(values.size()-1f);
+                float y=padT+graphH-(float)((values.get(i)-min)/(max-min))*graphH;
+                paint.setColor(0xFFFFDCE9); canvas.drawCircle(x,y,dp(7),paint);
+                paint.setColor(PINK); canvas.drawCircle(x,y,dp(4),paint);
+                if(values.size()<=8 || i==0 || i==values.size()-1) {
+                    paint.setTextSize(dp(10)); paint.setColor(0xFF80596D);
+                    canvas.drawText(String.format(Locale.getDefault(),"%.1f",values.get(i)),x-dp(12),y-dp(11),paint);
+                }
+            }
+            paint.setColor(0xFF9B7889); paint.setTextSize(dp(9));
+            if(!labels.isEmpty()) {
+                canvas.drawText(labels.get(0),padL,padT+graphH+dp(22),paint);
+                if(labels.size()>1) {
+                    String last=labels.get(labels.size()-1);
+                    float tw=paint.measureText(last);
+                    canvas.drawText(last,w-padR-tw,padT+graphH+dp(22),paint);
+                }
+            }
         }
     }
 
