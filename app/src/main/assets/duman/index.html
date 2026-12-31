@@ -16,43 +16,17 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .bars{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px}.stat{background:#faeaf0;border-radius:12px;padding:6px 8px}.statline{display:flex;justify-content:space-between;font-size:10px;color:#956d80;margin-bottom:4px}.track{height:5px;background:#f0d7e1;border-radius:5px;overflow:hidden}.fill{height:100%;width:70%;background:linear-gradient(90deg,#e99db9,#c86f97);border-radius:5px}
 .actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.action{border:0;border-radius:16px;background:#fce8f0;color:#a8547c;font-weight:700;font-size:12px;padding:11px 3px;box-shadow:0 3px 0 #f0d0de}.action:active{transform:translateY(2px);box-shadow:none}.emoji{display:block;font-size:20px;margin-bottom:4px}
 #heart{position:absolute;font-size:24px;pointer-events:none;opacity:0;animation:heart 1.2s ease-out forwards}@keyframes heart{0%{opacity:0;transform:translateY(8px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-75px) scale(1.25)}}
-#fallbackCat{position:absolute;z-index:5;inset:42px 0 8px;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:catAppear .6s ease-out both}
-#fallbackArt{width:min(100%,390px);height:100%;max-height:100%;overflow:visible;filter:drop-shadow(0 12px 14px #8b617522)}
-.cat-bob{transform-origin:180px 245px;animation:catBob 2.8s ease-in-out infinite}
-@keyframes catBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-@keyframes catAppear{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}
+#loading3d{position:absolute;inset:42px 0 8px;display:flex;align-items:center;justify-content:center;color:#a77b90;font-size:13px;pointer-events:none}
 </style>
-<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+
 </head>
 <body>
-<div id="scene"><div id="fallbackCat" onclick="window.care&&window.care('pet')">
-<svg id="fallbackArt" viewBox="0 0 360 330" role="img" aria-label="Gri, kehribar gözlü British Shorthair Duman">
-<defs>
- <radialGradient id="fur" cx="38%" cy="28%" r="75%"><stop offset="0" stop-color="#e0e3e9"/><stop offset=".55" stop-color="#aeb5c1"/><stop offset="1" stop-color="#778190"/></radialGradient>
- <radialGradient id="cheek" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#e8eaf0"/><stop offset="1" stop-color="#aab2bf"/></radialGradient>
- <radialGradient id="eye" cx="35%" cy="25%" r="75%"><stop offset="0" stop-color="#f5ca69"/><stop offset=".55" stop-color="#c88927"/><stop offset="1" stop-color="#87501b"/></radialGradient>
- <filter id="shadow"><feGaussianBlur stdDeviation="9"/></filter>
-</defs>
-<ellipse cx="180" cy="292" rx="105" ry="16" fill="#a66c85" opacity=".18" filter="url(#shadow)"/>
-<g class="cat-bob">
- <path d="M240 240 C300 265 314 216 285 196 C267 184 253 202 266 213" fill="none" stroke="#87919f" stroke-width="25" stroke-linecap="round"/>
- <ellipse cx="180" cy="232" rx="103" ry="78" fill="url(#fur)"/>
- <ellipse cx="113" cy="278" rx="35" ry="22" fill="url(#cheek)"/><ellipse cx="247" cy="278" rx="35" ry="22" fill="url(#cheek)"/>
- <path d="M93 116 Q73 33 142 76 Q180 45 218 76 Q287 33 267 116 Q291 158 263 207 Q237 250 180 247 Q123 250 97 207 Q69 158 93 116Z" fill="url(#fur)" stroke="#8993a1" stroke-width="2"/>
- <path d="M104 105 Q99 65 137 91 L145 121Z" fill="#d99eae"/><path d="M218 121 L225 91 Q263 65 256 105 L215 121Z" fill="#d99eae"/>
- <ellipse cx="137" cy="151" rx="24" ry="29" fill="#fff7e9"/><ellipse cx="223" cy="151" rx="24" ry="29" fill="#fff7e9"/>
- <ellipse cx="139" cy="153" rx="17" ry="22" fill="url(#eye)"/><ellipse cx="221" cy="153" rx="17" ry="22" fill="url(#eye)"/>
- <ellipse cx="140" cy="154" rx="6" ry="17" fill="#25201c"/><ellipse cx="220" cy="154" rx="6" ry="17" fill="#25201c"/>
- <circle cx="133" cy="143" r="5" fill="#fff"/><circle cx="214" cy="143" r="5" fill="#fff"/>
- <ellipse cx="180" cy="188" rx="12" ry="8" fill="#d98f9e"/>
- <path d="M180 196 Q173 207 162 205 M180 196 Q187 207 198 205" fill="none" stroke="#68545d" stroke-width="3" stroke-linecap="round"/>
- <ellipse cx="142" cy="195" rx="35" ry="24" fill="url(#cheek)" opacity=".96"/><ellipse cx="218" cy="195" rx="35" ry="24" fill="url(#cheek)" opacity=".96"/>
- <g stroke="#eef0f4" stroke-width="2" opacity=".85"><path d="M119 193 L65 184 M120 202 L67 207 M241 193 L295 184 M240 202 L293 207"/></g>
- <ellipse cx="132" cy="278" rx="31" ry="19" fill="#c3c9d2"/><ellipse cx="228" cy="278" rx="31" ry="19" fill="#c3c9d2"/>
-</g></svg></div><div id="top"><div class="pill" id="name">Duman 🐈</div><div class="pill">British Shorthair · ♡</div></div><div id="hint">Duman'ı sevmek için üzerine dokun · Döndürmek için sürükle</div></div>
-<div id="panel"><div id="status">Duman seni merakla izliyor 🐾</div>
-<div class="bars">
-<div class="stat"><div class="statline"><span>🍓 Tokluk</span><b id="hungerN">72%</b></div><div class="track"><div class="fill" id="hunger" style="width:72%"></div></div></div>
+<div id="scene"><div id="loading3d">Duman 3D olarak hazırlanıyor… 🐾</div>
+><div id="top"><div class="pill" id="name">Duman 🐈</div><div class="pill">British Shorthair · ♡</div></div><div id="hint">Duman'ı sevmek için üzerine dokun · Döndürmek için sürükle</div></div>
+<div id="panel"><div id="status">Duman seni bekliyor 🐾</div><div class="bars">
+<div class="stat"><div class="statline"><span>🍓 Açlık</span><b id="hungerN">20%</b></div><div class="track"><div class="fill" id="hunger" style="width:20%"></div></div></div>
+<div class="stat"><div class="statline"><span>💧 Susuzluk</span><b id="thirstN">20%</b></div><div class="track"><div class="fill" id="thirst" style="width:20%"></div></div></div>
+</div></div></div>
 <div class="stat"><div class="statline"><span>💗 Mutluluk</span><b id="happyN">85%</b></div><div class="track"><div class="fill" id="happy" style="width:85%"></div></div></div>
 <div class="stat"><div class="statline"><span>💧 Susuzluk</span><b id="thirstN">100%</b></div><div class="track"><div class="fill" id="thirst" style="width:100%"></div></div></div><div class="stat"><div class="statline"><span>⚡ Enerji</span><b id="energyN">90%</b></div><div class="track"><div class="fill" id="energy" style="width:90%"></div></div></div>
 </div>
@@ -62,22 +36,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <button class="action" onclick="care('drink')"><span class="emoji">💧</span>Su</button>
 <button class="action" onclick="care('play')"><span class="emoji">🧶</span>Oyna</button>
 </div></div>
-<script>
-(function(){
- const stats={hunger:72,happy:85,thirst:100,energy:90};
- function status(s){const e=document.getElementById('status');if(e)e.textContent=s}
- function update(){Object.keys(stats).forEach(k=>{const b=document.getElementById(k),n=document.getElementById(k+'N');if(b)b.style.width=stats[k]+'%';if(n)n.textContent=Math.round(stats[k])+'%'});}
- window.care=function(type){
-  const cat=document.getElementById('fallbackArt');
-  if(type==='pet'){stats.happy=Math.min(100,stats.happy+8);status('Mır mır… Duman başını eline sürtüyor! 🩷');if(cat){cat.style.transform='scale(1.035)';setTimeout(()=>cat.style.transform='',420)}}
-  else if(type==='eat'){stats.hunger=100;stats.happy=Math.min(100,stats.happy+3);status('Duman mamasını afiyetle yiyor 🥣')}
-  else if(type==='drink'){stats.thirst=100;status('Duman suyunu şapır şupur içiyor 💧')}
-  else if(type==='play'){stats.energy=Math.max(15,stats.energy-10);stats.happy=Math.min(100,stats.happy+12);status('Duman yumakla oynuyor! 🧶');if(cat)cat.animate([{transform:'translateY(0)'},{transform:'translateY(-20px)'},{transform:'translateY(0)'}],{duration:650})}
-  update();try{if(type==='pet')window.DumanBridge&&window.DumanBridge.onPet();else window.DumanBridge&&window.DumanBridge.onCare(type)}catch(e){}
- };
- update();
-})();
-</script>
 <script type="module">
 import * as THREE from './three.module.js';
 import {GLTFLoader} from './GLTFLoader.js';
