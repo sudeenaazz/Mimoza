@@ -99,16 +99,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         splash.setContentView(box);
         splash.show();
         if (splash.getWindow() != null) splash.getWindow().setLayout(-1, -1);
-        addSplashSparkles(box);
         addHeartBalloonAnimation(box);
         if (splash.getWindow() != null) { splash.getWindow().setBackgroundDrawableResource(android.R.color.transparent); splash.getWindow().setLayout(-1, -1); }
-        flower.setScaleX(.2f); flower.setScaleY(.2f); flower.setAlpha(0f);
-        flower.animate().scaleX(1f).scaleY(1f).alpha(1f).rotation(360f).setDuration(5000).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();
-        flower.animate().scaleX(1.08f).scaleY(1.08f).setStartDelay(950).setDuration(550).withEndAction(() ->
-                flower.animate().scaleX(1f).scaleY(1f).setDuration(550).start()).start();
-        name.setAlpha(0f); name.setTranslationY(dp(18));
-        name.animate().alpha(1f).translationY(0).setStartDelay(350).setDuration(900).start();
-        tagline.setAlpha(0f); tagline.animate().alpha(1f).setStartDelay(850).setDuration(900).start();
         box.postDelayed(() -> { if (!isFinishing() && splash.isShowing()) splash.dismiss(); }, 5000);
     }
 
@@ -210,78 +202,101 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void showWaterPourAnimation(int ml) {
-        if(isFinishing()||getWindow()==null)return;
+        if(isFinishing()||getWindow()==null||ml<=0)return;
         final View decor=getWindow().getDecorView();
-        final int oldUi=decor.getSystemUiVisibility();
-        final int immersive=View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                |View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                |View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
-        decor.setSystemUiVisibility(oldUi|immersive);
         decor.post(()->{
-            if(isFinishing()||!(decor instanceof android.view.ViewGroup)) {
-                decor.setSystemUiVisibility(oldUi); return;
-            }
+            if(isFinishing()||!(decor instanceof android.view.ViewGroup))return;
+            final android.view.ViewGroup host=(android.view.ViewGroup)decor;
             final WaterPourView water=new WaterPourView(this,ml);
-            android.view.ViewGroup host=(android.view.ViewGroup)decor;
-            host.addView(water,new android.view.ViewGroup.LayoutParams(-1,-1));
+            android.widget.FrameLayout.LayoutParams lp=new android.widget.FrameLayout.LayoutParams(-1,dp(292),Gravity.BOTTOM);
+            lp.leftMargin=dp(8);lp.rightMargin=dp(8);lp.bottomMargin=dp(10);
+            host.addView(water,lp);
             water.bringToFront();
-            water.start(()->{
-                if(water.getParent() instanceof android.view.ViewGroup)
-                    ((android.view.ViewGroup)water.getParent()).removeView(water);
-                decor.setSystemUiVisibility(oldUi);
-            });
+            water.start(()->{if(water.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)water.getParent()).removeView(water);});
         });
     }
 
     private class WaterPourView extends View {
-        private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final int amount;
-        private float fill=0f;
+        private float progress=0f;
         private android.animation.ValueAnimator animator;
-        WaterPourView(Context c,int ml){super(c);amount=ml;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+        WaterPourView(Context c,int ml){super(c);amount=ml;setLayerType(View.LAYER_TYPE_HARDWARE,null);setClickable(false);}
         void start(Runnable done){
             animator=android.animation.ValueAnimator.ofFloat(0f,1f);
-            animator.setDuration(5000);animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
-            animator.addUpdateListener(v->{fill=(float)v.getAnimatedValue();invalidate();});
+            animator.setDuration(Math.max(2600,Math.min(5200,amount*7L)));
+            animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
+            animator.addUpdateListener(v->{progress=(float)v.getAnimatedValue();invalidate();});
             animator.addListener(new android.animation.AnimatorListenerAdapter(){
-                @Override public void onAnimationEnd(android.animation.Animator a){postDelayed(done,450);}
+                @Override public void onAnimationEnd(android.animation.Animator a){postDelayed(done,550);}
             });
             animator.start();
         }
+        private void fill(android.graphics.Canvas c,int color){p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(color);p.setShader(null);}
         @Override protected void onDraw(android.graphics.Canvas c){
             super.onDraw(c);
-            float w=getWidth(),h=getHeight(),cx=w/2f,cy=h/2f;
-            paint.setStyle(android.graphics.Paint.Style.FILL);
-            paint.setShader(new android.graphics.LinearGradient(0,0,w,h,0xFFFDEAF3,0xFFE5F6FF,android.graphics.Shader.TileMode.CLAMP));
-            c.drawRect(0,0,w,h,paint);paint.setShader(null);
-            paint.setColor(0x33FFFFFF);
-            for(int i=0;i<9;i++){float x=(i*137f+dp(22))%Math.max(1,w);float y=(i*211f+dp(35))%Math.max(1,h);c.drawCircle(x,y,dp(18+i%3*8),paint);}
-            paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setTypeface(android.graphics.Typeface.create("sans-serif-rounded",android.graphics.Typeface.BOLD));
-            paint.setColor(0xFFB65F89);paint.setTextSize(dp(25));c.drawText("SU EKLENDİ 💧",cx,h*.16f,paint);
-            paint.setTypeface(android.graphics.Typeface.DEFAULT);paint.setTextSize(dp(15));paint.setColor(0xFF91677D);
-            c.drawText("Harika, su hedefin için bir adım daha!",cx,h*.16f+dp(30),paint);
-            float gh=Math.min(dp(330),h*.39f),gw=Math.min(dp(205),w*.43f),left=cx-gw/2f,top=cy-gh/2f;
-            float inset=dp(12),bottom=top+gh-inset;
-            paint.setColor(0x77FFFFFF);c.drawRoundRect(left,top,left+gw,top+gh,dp(34),dp(34),paint);
-            float waterTop=bottom-(gh-dp(28))*fill;
-            paint.setShader(new android.graphics.LinearGradient(left,waterTop,left+gw,bottom,0xFFBCEEFF,0xFF56B6E8,android.graphics.Shader.TileMode.CLAMP));
-            c.drawRoundRect(left+inset,waterTop,left+gw-inset,bottom,dp(24),dp(24),paint);paint.setShader(null);
-            paint.setColor(0xEEFFFFFF);paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(6));
-            c.drawRoundRect(left,top,left+gw,top+gh,dp(34),dp(34),paint);
-            paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0xBBFFFFFF);
-            c.drawCircle(left+dp(34),top+dp(42),dp(8),paint);c.drawCircle(left+gw-dp(36),top+dp(76),dp(5),paint);
-            if(fill<.98f){paint.setColor(0xFF54B9EA);float streamX=cx+gw*.28f,streamY=top-dp(70)+fill*gh*.78f;
-                c.drawRoundRect(streamX-dp(5),streamY,streamX+dp(5),streamY+dp(72),dp(6),dp(6),paint);c.drawCircle(streamX,streamY+dp(78),dp(8),paint);}
-            paint.setColor(0xEEFFFFFF);paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(3));
-            c.drawArc(left+inset+dp(4),waterTop-dp(7),left+gw-inset-dp(4),waterTop+dp(8),0,180,false,paint);
-            paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0xFFB65F89);
-            paint.setTextSize(dp(30));paint.setTypeface(android.graphics.Typeface.create("sans-serif-rounded",android.graphics.Typeface.BOLD));
-            c.drawText("+"+amount+" ml",cx,top+gh+dp(58),paint);
-            paint.setTextSize(dp(16));paint.setTypeface(android.graphics.Typeface.DEFAULT);paint.setColor(0xFF81556B);
-            c.drawText("Bardağın doldu! ✨",cx,top+gh+dp(91),paint);
-            paint.setColor(0x99FFFFFF);
-            for(int i=0;i<18;i++){float angle=(float)(Math.PI*2*i/18);float radius=dp(145+(i%4)*28);
-                float px=cx+(float)Math.cos(angle)*radius,py=cy+(float)Math.sin(angle)*radius*.72f;c.drawCircle(px,py,dp(3+(i%3)*2),paint);}
+            float w=getWidth(),h=getHeight(),d=getResources().getDisplayMetrics().density;
+            c.save();
+            android.graphics.RectF card=new android.graphics.RectF(dp(2),dp(2),w-dp(2),h-dp(2));
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setShader(new android.graphics.LinearGradient(0,0,w,h,0xFFFFFCFE,0xFFFFEAF3,android.graphics.Shader.TileMode.CLAMP));
+            c.drawRoundRect(card,dp(26),dp(26),p);p.setShader(null);
+            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(1));p.setColor(0xFFF1D0DF);
+            c.drawRoundRect(card,dp(26),dp(26),p);p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTypeface(android.graphics.Typeface.create("sans-serif-rounded",android.graphics.Typeface.BOLD));
+            p.setTextSize(dp(17));p.setColor(0xFFB65F89);c.drawText("SÜRAHİDEN BARDAĞA 💧",w/2f,dp(29),p);
+            p.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));p.setTextSize(dp(12));p.setColor(0xFF91677D);
+            c.drawText("+"+amount+" ml su ekleniyor",w/2f,dp(49),p);
+
+            // A tilted glass jug with a narrow pouring spout.
+            c.save();c.rotate(-24,w*.27f,h*.53f);
+            android.graphics.Path jug=new android.graphics.Path();
+            jug.moveTo(w*.12f,h*.25f);jug.lineTo(w*.39f,h*.25f);jug.lineTo(w*.37f,h*.77f);
+            jug.quadTo(w*.255f,h*.83f,w*.14f,h*.77f);jug.close();
+            p.setStyle(android.graphics.Paint.Style.FILL);p.setShader(new android.graphics.LinearGradient(w*.12f,h*.25f,w*.39f,h*.77f,0x99FFFFFF,0x44C5E8F8,android.graphics.Shader.TileMode.CLAMP));
+            c.drawPath(jug,p);p.setShader(null);
+            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(3));p.setColor(0xFFB6D9E8);c.drawPath(jug,p);
+            p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFF78C8E9);
+            android.graphics.Path jugWater=new android.graphics.Path();jugWater.moveTo(w*.145f,h*.52f);jugWater.lineTo(w*.375f,h*.52f);jugWater.lineTo(w*.365f,h*.75f);jugWater.quadTo(w*.255f,h*.80f,w*.15f,h*.75f);jugWater.close();c.drawPath(jugWater,p);
+            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(4));p.setColor(0xFFB6D9E8);
+            c.drawArc(w*.34f,h*.35f,w*.48f,h*.72f,-80,190,false,p);
+            c.restore();p.setStyle(android.graphics.Paint.Style.FILL);
+
+            // Graduated 500 ml glass: liquid height is proportional to the exact logged ml.
+            float gx=w*.60f,gy=dp(75),gw=Math.min(dp(104),w*.25f),gh=dp(176);
+            float gb=gy+gh,inner=dp(8),capacity=500f;
+            float fraction=Math.min(1f,amount/capacity);
+            float poured=Math.max(0f,Math.min(1f,(progress-.18f)/.70f));
+            float liquid=fraction*poured;
+            android.graphics.Path glass=new android.graphics.Path();
+            glass.moveTo(gx,gy);glass.lineTo(gx+gw,gy);glass.lineTo(gx+gw-dp(13),gb);glass.quadTo(gx+gw/2,gb+dp(8),gx+dp(13),gb);glass.close();
+            p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0x55FFFFFF);c.drawPath(glass,p);
+            c.save();c.clipPath(glass);
+            float waterY=gb-inner-(gh-dp(18))*liquid;
+            p.setShader(new android.graphics.LinearGradient(gx,waterY,gx+gw,gb,0xFFBDEBFA,0xFF54B7E2,android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(gx,waterY,gx+gw,gb+dp(4),p);p.setShader(null);
+            p.setColor(0xAAFFFFFF);p.setStrokeWidth(dp(2));p.setStyle(android.graphics.Paint.Style.STROKE);
+            c.drawLine(gx+dp(7),waterY,gx+gw-dp(7),waterY,p);
+            c.restore();
+            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(3));p.setColor(0xFFB6D9E8);c.drawPath(glass,p);
+            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(1.5f));p.setColor(0xFF80BBD3);
+            for(int mark=50;mark<=500;mark+=50){float yy=gb-inner-(gh-dp(18))*(mark/capacity);c.drawLine(gx+gw-dp(17),yy,gx+gw-dp(7),yy,p);}
+            p.setStyle(android.graphics.Paint.Style.FILL);p.setTextAlign(android.graphics.Paint.Align.LEFT);p.setTextSize(dp(10));p.setColor(0xFF648DA1);
+            c.drawText("500 ml",gx+gw+dp(5),gy+dp(5),p);
+            c.drawText(amount+" ml",gx+gw+dp(5),Math.max(gy+dp(22),gb-inner-(gh-dp(18))*fraction-dp(4)),p);
+            // Water stream travels from the jug spout to the glass only while pouring.
+            if(progress>.12f&&progress<.88f){
+                float sx=w*.45f,ex=gx+gw*.50f,sy=dp(94),ey=waterY;
+                p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                p.setStrokeWidth(dp(5));p.setColor(0xFF74C9EB);
+                android.graphics.Path stream=new android.graphics.Path();stream.moveTo(sx,sy);stream.quadTo(sx+dp(18),sy+dp(26),ex,ey);c.drawPath(stream,p);
+                p.setStrokeWidth(dp(2));p.setColor(0x99FFFFFF);c.drawPath(stream,p);
+            }
+            p.setStyle(android.graphics.Paint.Style.FILL);p.setTextAlign(android.graphics.Paint.Align.CENTER);
+            p.setTypeface(android.graphics.Typeface.create("sans-serif-rounded",android.graphics.Typeface.BOLD));
+            p.setTextSize(dp(14));p.setColor(0xFFB65F89);
+            c.drawText(progress>=.9f?"Tamamlandı! ♡":"Bardağa doluyor…",w*.30f,h-dp(22),p);
+            c.restore();
         }
         @Override protected void onDetachedFromWindow(){if(animator!=null)animator.cancel();super.onDetachedFromWindow();}
     }
@@ -998,7 +1013,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             + "const custom=JSON.parse(localStorage.getItem('mimoza-face-shape')||'{}');"
             + "const faceDefs=[['Çene öne','jawForward'],['Yanak dolgunluğu','cheekPuff'],['Göz büyüklüğü','eyeWide'],['Göz kısma','eyeSquint'],['Kaş kaldırma','browInnerUp'],['Kaş çatma','browDown'],['Burun kanadı','noseSneer'],['Dudak büzme','mouthPucker'],['Gülümseme','mouthSmile'],['Ağız genişliği','mouthStretch'],['Ağız açıklığı','jawOpen']];const faceMap={jawForward:['jawForward'],cheekPuff:['cheekPuff'],eyeWide:['eyeWideLeft','eyeWideRight'],eyeSquint:['eyeSquintLeft','eyeSquintRight'],browInnerUp:['browInnerUp'],browDown:['browDownLeft','browDownRight'],noseSneer:['noseSneerLeft','noseSneerRight'],mouthPucker:['mouthPucker'],mouthSmile:['mouthSmileLeft','mouthSmileRight'],mouthStretch:['mouthStretchLeft','mouthStretchRight'],jawOpen:['jawOpen']};"
             + "function applyFace(){const st=window.avatarStage;if(!st||!st.morphMeshes||!st.morphMeshes.length)return;st.morphMeshes.forEach(m=>{const d=m.morphTargetDictionary||{};const w=m.morphTargetInfluences||[];faceDefs.forEach(def=>{if(!Object.prototype.hasOwnProperty.call(custom,def[1]))return;const v=Math.max(0,Math.min(1,Number(custom[def[1]]||0)));(faceMap[def[1]]||[def[1]]).forEach(k=>{if(d[k]!==undefined)w[d[k]]=v;});});});}"
-            + "function patchStage(){const st=window.avatarStage;if(!st||!st.updateFace){setTimeout(patchStage,500);return;}if(!st.__mimozaPatched){const old=st.updateFace.bind(st);st.updateFace=function(t,dt){old(t,dt);applyFace();};const oldLoad=st.load.bind(st);st.load=async function(url,onProgress){const g=await oldLoad(url,onProgress);applyColors();applyFace();applyBodyProportions();return g;};st.__mimozaPatched=true;}applyFace();applyColors();applyBodyProportions();}"
+            + "function patchStage(){const st=window.avatarStage;if(!st||!st.updateFace||!st.character){setTimeout(patchStage,900);return;}if(!st.__mimozaPatched){const oldLoad=st.load.bind(st);st.load=async function(url,onProgress){const g=await oldLoad(url,onProgress);applyFace();applyColors();applyBodyProportions();return g;};st.__mimozaPatched=true;}applyFace();applyColors();applyBodyProportions();}"
             + "function applyColors(){const st=window.avatarStage;if(!st||!st.character)return;st.character.traverse(o=>{if(!o.isMesh||!o.material)return;const own=o.name||'';const label=(own&&!/^mesh_\\d|_\\d+$/.test(own)?own:(o.parent?.name||own));const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(!m||!m.color)return;if(custom.hairColor&&/^Hair/i.test(label)){m.color.set(custom.hairColor);m.needsUpdate=true;}if(custom.skinColor&&/^(Body|Skin)/i.test(label)){m.color.set(custom.skinColor);m.needsUpdate=true;}});});if(custom.outfitColor&&st.applyTint)st.applyTint(custom.outfitColor);if(custom.pantsColor)st.character.traverse(o=>{const label=(o.name||'')+' '+(o.parent?.name||'');if(o.isMesh&&/trousers/i.test(label)){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m?.color)m.color.set(custom.pantsColor);});}});}"
             + "function makeSlider(parent,label,key){const wrap=document.createElement('label');wrap.className='mimoza-slider';const top=document.createElement('span');const name=document.createElement('b');name.textContent=label;const val=document.createElement('small');val.textContent=Math.round((custom[key]||0)*100)+'%';top.append(name,val);const input=document.createElement('input');input.type='range';input.min='0';input.max='1';input.step='0.01';input.value=custom[key]||0;input.oninput=()=>{custom[key]=Number(input.value);val.textContent=Math.round(custom[key]*100)+'%';wrap.style.background='#fff0f6';wrap.style.borderRadius='10px';wrap.style.padding='7px';localStorage.setItem('mimoza-face-shape',JSON.stringify(custom));applyFace();};wrap.append(top,input);parent.append(wrap);}"
             + "function makeColors(parent,title,key,colors){const h=document.createElement('h3');h.textContent=title;parent.append(h);const row=document.createElement('div');row.className='mimoza-colors';colors.forEach(c=>{const b=document.createElement('button');b.className='mimoza-color';b.style.background=c;b.title=c;b.onclick=()=>{custom[key]=c;localStorage.setItem('mimoza-face-shape',JSON.stringify(custom));applyColors();if(key==='outfitColor'){const st=window.avatarStage;if(st?.applyTint)st.applyTint(c);}};row.append(b);});parent.append(row);}"
@@ -1006,8 +1021,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             + "function makePants(parent){const h=document.createElement('h3');h.textContent='PANTOLON RENGİ';parent.append(h);const row=document.createElement('div');row.className='mimoza-colors';['#292a30','#243d68','#6b4938','#47705b','#a6a0a0','#d4c4a9','#713b55'].forEach(c=>{const b=document.createElement('button');b.className='mimoza-color';b.style.background=c;b.title=c;b.onclick=()=>{const st=window.avatarStage;if(!st)return;st.character.traverse(o=>{if(o.isMesh&&/trousers/i.test((o.name||'')+' '+(o.parent?.name||''))){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m?.color)m.color.set(c);});}});custom.pantsColor=c;localStorage.setItem('mimoza-face-shape',JSON.stringify(custom));};row.append(b);});parent.append(row);}"
             + "function ensureSingleWoman(){const presets=document.querySelector('#presets');if(!presets)return;const pick=presets.querySelector('.preset[data-id=\\\"priya\\\"]');if(pick&&!pick.classList.contains('active'))pick.click();const heading=presets.previousElementSibling;if(heading)heading.style.display='none';presets.style.display='none';const random=document.querySelector('#random');if(random)random.style.display='none';const share=document.querySelector('#share');if(share)share.style.display='none';}"
             + "function ensurePanels(){translate();ensureSingleWoman();const options=document.querySelector('#options');if(!options||options.querySelector('.mimoza-extra'))return;const face=document.createElement('section');face.className='mimoza-extra';const h=document.createElement('h3');h.textContent='YÜZÜNÜ AYARLA';face.append(h);faceDefs.forEach(d=>makeSlider(face,d[0],d[1]));options.append(face);const colors=document.createElement('section');colors.className='mimoza-extra';makeColors(colors,'TEN RENGİ','skinColor',['#ffe2d2','#f6d8c8','#edc3a4','#e9b995','#d99b76','#c98962','#a96e50','#8a553d','#754936','#603b31']);makeColors(colors,'SAÇ RENGİ','hairColor',['#171313','#30201b','#513326','#75452c','#9b603a','#c18a52','#d9b36a','#eee0d2','#9b3e35','#d45b78','#d77ca6','#76529b']);const clothes=document.createElement('section');clothes.className='mimoza-extra';const ch=document.createElement('h3');ch.textContent='KIYAFET DOLABIM';clothes.append(ch);makeOutfit(clothes,'Günlük kombin','original');makeOutfit(clothes,'Gömlek','shirt');makeOutfit(clothes,'Tişört','tee');makeColors(clothes,'KIYAFET RENGİ','outfitColor',['#211f35','#303f68','#527c9b','#47705b','#a5a0a0','#e8d9c4','#7a1f3d','#b85c7a','#8d6b9c','#c58b45','#ffffff','#222222']);const note=document.createElement('p');note.style.cssText='font-size:11px;color:#946c80;line-height:1.5;margin:10px 0';note.textContent='Bu lisanslı 3D modelde şu an günlük kombin, gömlek ve tişört gerçekten değiştirilebiliyor. Baggy pantolon, eşofman altı, tayt, crop top ve sweatshirt modelleri bu karakterin iskeletine henüz uyarlanmadı; yanlışmış gibi görünmemeleri için seçenek olarak eklemedim.';clothes.append(note);options.append(clothes);const credit=document.createElement('p');credit.style.cssText='font-size:10px;color:#a17b8e;line-height:1.4;margin:8px 0';credit.textContent='3D karakter: Microsoft Rocketbox Avatar Library · MIT lisansı';options.append(credit);}"
-            + "const observer=new MutationObserver(()=>{ensurePanels();});observer.observe(document.body,{childList:true,subtree:true});ensurePanels();"
-            + "const poll=setInterval(()=>{patchStage();ensurePanels();if(window.avatarStage&&window.avatarStage.morphMeshes&&window.avatarStage.morphMeshes.length)clearInterval(poll);},800);"
+            + "const observer=new MutationObserver(()=>{if(window.__mimozaPanelTimer)clearTimeout(window.__mimozaPanelTimer);window.__mimozaPanelTimer=setTimeout(ensurePanels,250);});observer.observe(document.body,{childList:true,subtree:true});ensurePanels();"
+            + "patchStage();"
             + "})();";
     }
 
