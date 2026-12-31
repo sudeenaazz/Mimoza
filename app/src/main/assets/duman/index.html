@@ -129,6 +129,7 @@ function loadRealCat(url,timeoutMs=14000){
 async function showProfessionalCat(){
  const loading=document.getElementById('loading3d');
  const sources=[
+  './british-shorthair-cat-animated.glb',
   './british-shorthair-cat.glb',
   'https://mint.gg/free-3d-models/download/british-shorthair-cat.glb',
   'https://mint.gg/api/moving-packs/free/british-shorthair-cat'
@@ -152,12 +153,25 @@ async function showProfessionalCat(){
  // Front-facing presentation; keep the entire textured model intact.
  model.position.y=0;scene.add(model);baseModelScale=1;ready=true;
  mixer=new THREE.AnimationMixer(asset);actions={};
- for(const clip of (gltf.animations||[])){const key=clip.name.toLowerCase().replace(/[^a-z]/g,'');actions[key]=mixer.clipAction(clip);}
- const idleKey=Object.keys(actions).find(k=>k.includes('idle'));
- if(idleKey){actions.idle=actions[idleKey];play('idle');}
- else {actions={};}
+ const clipKeys=[];
+ for(const clip of (gltf.animations||[])){const key=clip.name.toLowerCase().replace(/[^a-z0-9]/g,'');actions[key]=mixer.clipAction(clip);clipKeys.push(key);}
+ const findClip=(patterns)=>clipKeys.find(k=>patterns.some(p=>k.includes(p)));
+ const idleKey=findClip(['idle','stand','breath'])||clipKeys[0];
+ const petKey=findClip(['pet','stroke','affection','happy','purr','sit']);
+ const eatKey=findClip(['eat','eating','chew','food']);
+ const drinkKey=findClip(['drink','drinking','water']);
+ const blinkKey=findClip(['blink','closeeye','eyeclose']);
+ const tailKey=findClip(['tail','wag']);
+ if(idleKey)actions.idle=actions[idleKey];
+ if(petKey)actions.pet=actions[petKey];
+ if(eatKey)actions.eat=actions[eatKey];
+ if(drinkKey)actions.drink=actions[drinkKey];
+ if(blinkKey)actions.blink=actions[blinkKey];
+ if(tailKey)actions.tail=actions[tailKey];
+ if(actions.idle)play('idle');
+ console.log('Duman animation clips:',clipKeys.join(', '));
  document.getElementById('loading3d')?.remove();
- setStatus(gltf.animations?.length?'Duman geldi! Ona nazikçe dokun 🐾':'Duman geldi! 3D model yüklendi 🐾');
+ setStatus('Duman geldi! Animasyonlu 3D model yüklendi 🐾');
 }
 showProfessionalCat();
 function heart(){const h=document.createElement('div');h.id='heart';h.textContent=['♡','💗','✨','🐾'][Math.floor(Math.random()*4)];h.style.left=(35+Math.random()*30)+'%';h.style.top=(35+Math.random()*20)+'%';sceneEl.appendChild(h);setTimeout(()=>h.remove(),1300)}
@@ -191,13 +205,13 @@ function petReaction(side=0){
  requestAnimationFrame(frame);
 }
 function mealReaction(){
- if(!model)return;
+ if(!model)return;if(actions.eat){play('eat',true);return;}
  const sx=model.rotation.x,sz=model.rotation.z,t0=performance.now();
  function frame(now){const p=Math.min(1,(now-t0)/1050),w=Math.sin(p*Math.PI*5)*(1-p);model.rotation.x=sx+.16*w;model.rotation.z=sz+.07*Math.sin(p*Math.PI*2)*(1-p);if(p<1)requestAnimationFrame(frame);else{model.rotation.x=sx;model.rotation.z=sz;}}
  requestAnimationFrame(frame);
 }
 function drinkReaction(){
- if(!model)return;
+ if(!model)return;if(actions.drink){play('drink',true);return;}
  const sx=model.rotation.x,t0=performance.now();
  function frame(now){const p=Math.min(1,(now-t0)/1250);model.rotation.x=sx+.12*Math.sin(p*Math.PI*4)*(1-p);if(p<1)requestAnimationFrame(frame);else model.rotation.x=sx;}
  requestAnimationFrame(frame);
@@ -208,7 +222,7 @@ function care(type,side=0){
   setStatus(stats.hunger>52&&stats.thirst>52?'Duman biraz kırgın… Önce sen de bir şeyler ye ve su iç 🥺':stats.hunger>52?'Duman aç kaldığını fark etti, biraz küskün… 🍓':'Duman susadığını fark etti, biraz küskün… 💧');
   return;
  }
- play('idle_alt',true);petReaction(side);setStatus('Mır mır… Gözlerini kapatıp yanağını eline sürtüyor 🩷');window.DumanBridge?.onPet?.();heart();purr();
+ if(actions.pet)play('pet',true);else if(actions.blink)play('blink',true);else if(actions.tail)play('tail',true);petReaction(side);setStatus('Mır mır… Duman sana sokuluyor 🩷');window.DumanBridge?.onPet?.();heart();purr();
 }
 function purr(){
  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C();const osc=c.createOscillator(),gain=c.createGain(),lfo=c.createOscillator(),mod=c.createGain();osc.type='sawtooth';osc.frequency.value=32;gain.gain.value=.018;lfo.frequency.value=7;mod.gain.value=.009;lfo.connect(mod);mod.connect(gain.gain);osc.connect(gain);gain.connect(c.destination);osc.start();lfo.start();gain.gain.setTargetAtTime(.0001,c.currentTime+1.8,.25);osc.stop(c.currentTime+2.8);lfo.stop(c.currentTime+2.8);setTimeout(()=>c.close(),3200);}catch(e){}
