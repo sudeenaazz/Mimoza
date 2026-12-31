@@ -88,10 +88,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         settingsButton.setOnClickListener(v -> openSettings());
         addCard(settingsButton);
 
+        String today = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
         addDailyMenu(today);
 
         addSection("Bugünkü öğünlerim");
-        String today = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
         activeDay = today;
         for (int i = 0; i < meals.length; i++) {
             final String key = today + "_meal_" + i;
