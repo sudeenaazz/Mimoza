@@ -577,6 +577,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         avatarHolder.setGravity(Gravity.CENTER);
         avatarHolder.addView(avatar, new LinearLayout.LayoutParams(dp(170), dp(220)));
         panel.addView(avatarHolder);
+        avatarHolder.setAlpha(0f); avatarHolder.setScaleX(.82f); avatarHolder.setScaleY(.82f); avatarHolder.setTranslationY(dp(18));
+        avatarHolder.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0).setDuration(620)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.25f)).start();
         addAvatarChoice(panel, "Ten rengim", new String[]{"Açık ten", "Buğday ten", "Esmer ten", "Koyu ten"}, "avatar_skin", avatar, 0);
         addAvatarChoice(panel, "Saç rengim", new String[]{"Kahverengi", "Siyah", "Sarı", "Kızıl", "Pembe"}, "avatar_hair", avatar, 1);
         addAvatarChoice(panel, "Saç modelim", new String[]{"Uzun saç", "Kısa saç", "At kuyruğu", "Kıvırcık"}, "avatar_style", avatar, 2);
@@ -768,54 +771,42 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private class AvatarView extends View {
-        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private double bmi;
-        private int skin, hair, style, outfit;
-        private final int[] skins = {0xFFFFDCCB, 0xFFE8B58F, 0xFFB97850, 0xFF75452F};
-        private final int[] hairs = {0xFF684331, 0xFF292126, 0xFFE7BD55, 0xFFB94F37, 0xFFD77DA6};
-        private final int[] outfits = {0xFFC66C94, 0xFF9A83C7, 0xFF76A9D2, 0xFF78A98A, 0xFF514653};
-        AvatarView(Context context, double value) {
-            super(context); bmi = value;
-            skin = prefs.getInt("avatar_skin", 0); hair = prefs.getInt("avatar_hair", 0);
-            style = prefs.getInt("avatar_style", 0); outfit = prefs.getInt("avatar_outfit", 0);
-        }
-        void setBmi(double value) { bmi = value; invalidate(); }
-        void setLook(int which, int value) {
-            if (which == 0) skin = value;
-            if (which == 1) hair = value;
-            if (which == 2) style = value;
-            if (which == 3) outfit = value;
-            invalidate();
-        }
-        private void fill(android.graphics.Canvas c, int color) { p.setColor(color); p.setStyle(android.graphics.Paint.Style.FILL); }
-        @Override protected void onDraw(android.graphics.Canvas c) {
-            super.onDraw(c);
-            c.save();
-            c.scale(getWidth()/170f, getHeight()/220f);
-            fill(c, 0xFFFFEAF1); c.drawCircle(85, 108, 79, p);
-            int face = skins[Math.max(0, Math.min(skin, skins.length-1))];
-            int hairColor = hairs[Math.max(0, Math.min(hair, hairs.length-1))];
-            int dress = outfits[Math.max(0, Math.min(outfit, outfits.length-1))];
-            float width = bmi < 0 ? 1f : (bmi < 18.5 ? .88f : (bmi < 25 ? 1f : (bmi < 30 ? 1.12f : 1.22f)));
-            fill(c, 0xFF594657); c.drawRoundRect(67, 161, 80, 202, 7, 7, p); c.drawRoundRect(90, 161, 103, 202, 7, 7, p);
-            fill(c, 0xFF8A6270); c.drawOval(61, 196, 82, 207, p); c.drawOval(88, 196, 109, 207, p);
-            fill(c, face); c.drawRoundRect(43, 111, 62, 161, 10, 10, p); c.drawRoundRect(108, 111, 127, 161, 10, 10, p);
-            fill(c, dress); c.drawRoundRect(58-(width-1)*24, 105, 112+(width-1)*24, 170, 23, 23, p);
-            fill(c, face); c.drawRoundRect(77, 83, 93, 111, 6, 6, p);
-            fill(c, hairColor);
-            if (style == 0 || style == 2 || style == 3) c.drawRoundRect(54, 23, 116, 105, 28, 28, p);
-            else c.drawRoundRect(58, 25, 112, 91, 23, 23, p);
-            fill(c, face); c.drawOval(59, 25, 111, 91, p);
-            fill(c, hairColor);
-            if (style == 1) c.drawArc(58, 22, 112, 66, 180, 180, true, p);
-            else if (style == 2) { c.drawCircle(119, 56, 12, p); c.drawRoundRect(99, 31, 112, 88, 8, 8, p); }
-            else if (style == 3) { c.drawCircle(66, 39, 15, p); c.drawCircle(82, 28, 14, p); c.drawCircle(101, 39, 15, p); }
-            else c.drawArc(57, 18, 113, 65, 180, 180, true, p);
-            fill(c, 0xFF513B3E); c.drawCircle(75, 59, 2.4f, p); c.drawCircle(95, 59, 2.4f, p);
-            p.setColor(0xFFB96F78); p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(2.2f);
-            c.drawArc(77, 62, 94, 77, 10, 155, false, p); p.setStyle(android.graphics.Paint.Style.FILL);
-            fill(c, 0x55F08AAE); c.drawCircle(68, 68, 5, p); c.drawCircle(102, 68, 5, p);
-            c.restore();
+        private final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private double bmi; private int skin,hair,style,outfit; private float pulse;
+        private android.animation.ValueAnimator idle;
+        private final int[] skins={0xFFFFDCCB,0xFFE8B58F,0xFFB97850,0xFF75452F};
+        private final int[] hairs={0xFF684331,0xFF292126,0xFFE7BD55,0xFFB94F37,0xFFD77DA6};
+        private final int[] outfits={0xFFC66C94,0xFF9A83C7,0xFF76A9D2,0xFF78A98A,0xFF514653};
+        AvatarView(Context c,double v){super(c);bmi=v;skin=prefs.getInt("avatar_skin",0);hair=prefs.getInt("avatar_hair",0);style=prefs.getInt("avatar_style",0);outfit=prefs.getInt("avatar_outfit",0);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+        void setBmi(double v){bmi=v;animate().scaleX(.92f).scaleY(.92f).setDuration(120).withEndAction(()->animate().scaleX(1).scaleY(1).setDuration(400).setInterpolator(new android.view.animation.OvershootInterpolator()).start()).start();invalidate();}
+        void setLook(int w,int v){if(w==0)skin=v;if(w==1)hair=v;if(w==2)style=v;if(w==3)outfit=v;animate().rotationY(15).setDuration(130).withEndAction(()->animate().rotationY(0).setDuration(280).start()).start();invalidate();}
+        private void fill(int color){p.setShader(null);p.clearShadowLayer();p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(color);}
+        private void grad(float y1,float y2,int c1,int c2){p.setStyle(android.graphics.Paint.Style.FILL);p.setShader(new android.graphics.LinearGradient(0,y1,0,y2,c1,c2,android.graphics.Shader.TileMode.CLAMP));}
+        private int shade(int c,float k){return Color.rgb(Math.min(255,(int)(Color.red(c)*k)),Math.min(255,(int)(Color.green(c)*k)),Math.min(255,(int)(Color.blue(c)*k)));}
+        @Override protected void onAttachedToWindow(){super.onAttachedToWindow();if(idle==null){idle=android.animation.ValueAnimator.ofFloat(-1,1);idle.setDuration(1800);idle.setRepeatCount(-1);idle.setRepeatMode(android.animation.ValueAnimator.REVERSE);idle.addUpdateListener(v->{pulse=(float)v.getAnimatedValue();invalidate();});idle.start();}}
+        @Override protected void onDetachedFromWindow(){if(idle!=null){idle.cancel();idle=null;}super.onDetachedFromWindow();}
+        @Override protected void onDraw(android.graphics.Canvas c){
+            super.onDraw(c);c.save();c.scale(getWidth()/190f,getHeight()/250f);c.translate(0,pulse*1.5f);
+            int sk=skins[Math.max(0,Math.min(3,skin))],hc=hairs[Math.max(0,Math.min(4,hair))],cl=outfits[Math.max(0,Math.min(4,outfit))];
+            float w=bmi<0?1f:(bmi<18.5?.88f:(bmi<25?1f:(bmi<30?1.10f:1.18f)));
+            fill(0xFFFFEAF2);c.drawCircle(95,121,91,p);
+            fill(0x338C526D);p.setShadowLayer(10,0,5,0x448C526D);c.drawOval(48,226,145,241,p);p.clearShadowLayer();
+            grad(160,226,shade(sk,1.08f),shade(sk,.78f));c.drawRoundRect(70,158,92,226,11,11,p);c.drawRoundRect(99,158,121,226,11,11,p);p.setShader(null);
+            grad(217,237,0xFFAD8195,0xFF594052);c.drawRoundRect(61,217,94,237,10,10,p);c.drawRoundRect(96,217,129,237,10,10,p);p.setShader(null);
+            fill(0xFFFFDCE8);c.drawRoundRect(66,220,89,224,2,2,p);c.drawRoundRect(101,220,124,224,2,2,p);
+            c.save();c.rotate(-8,62,137);grad(110,182,shade(sk,.8f),sk);c.drawRoundRect(43,108,69,181,13,13,p);c.restore();
+            c.save();c.rotate(8,128,137);grad(110,182,sk,shade(sk,.8f));c.drawRoundRect(121,108,147,181,13,13,p);c.restore();
+            float half=31*w;grad(101,185,shade(cl,1.32f),shade(cl,.67f));c.drawRoundRect(95-half,101,95+half,181,25,25,p);p.setShader(null);
+            fill(0x55FFFFFF);c.drawRoundRect(95-half+7,112,95-half+13,164,4,4,p);fill(shade(cl,.82f));c.drawArc(95-half+2,145,95+half-2,191,0,180,false,p);
+            grad(84,120,shade(sk,1.06f),shade(sk,.78f));c.drawRoundRect(82,82,108,120,8,8,p);p.setShader(null);
+            fill(sk);c.drawOval(57,55,73,79,p);c.drawOval(117,55,133,79,p);fill(shade(hc,.72f));c.drawRoundRect(53,20,137,116,36,36,p);
+            p.setShader(new android.graphics.RadialGradient(82,48,72,new int[]{shade(sk,1.16f),sk,shade(sk,.78f)},new float[]{0,.68f,1},android.graphics.Shader.TileMode.CLAMP));c.drawOval(64,27,126,106,p);p.setShader(null);
+            grad(18,78,shade(hc,1.35f),shade(hc,.68f));c.drawArc(60,17,130,88,180,180,true,p);p.setShader(null);
+            if(style==0){fill(hc);c.drawRoundRect(54,48,70,127,8,8,p);c.drawRoundRect(120,48,136,127,8,8,p);}else if(style==1){fill(hc);c.drawArc(60,18,130,75,180,180,true,p);}else if(style==2){fill(hc);c.drawCircle(140,53,14,p);c.drawRoundRect(121,32,133,96,7,7,p);}else{fill(hc);c.drawCircle(69,37,15,p);c.drawCircle(85,23,16,p);c.drawCircle(105,28,16,p);c.drawCircle(121,43,14,p);}
+            fill(0x55FFFFFF);c.drawArc(68,23,111,62,195,90,false,p);
+            fill(0xFF553B43);c.drawOval(81,63,86,70,p);c.drawOval(104,63,109,70,p);fill(Color.WHITE);c.drawCircle(82,64,1.4f,p);c.drawCircle(105,64,1.4f,p);
+            fill(0x55F0789E);c.drawOval(70,74,82,81,p);c.drawOval(108,74,120,81,p);p.setColor(0xFFAD6575);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2.3f);c.drawArc(88,72,103,87,15,150,false,p);p.setStyle(android.graphics.Paint.Style.FILL);
+            fill(0xFFFFD56F);c.drawCircle(130,95,4,p);fill(Color.WHITE);c.drawCircle(43,79,3,p);c.drawCircle(148,139,3,p);c.restore();
         }
     }
 
