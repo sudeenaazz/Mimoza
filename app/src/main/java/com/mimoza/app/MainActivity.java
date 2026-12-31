@@ -917,9 +917,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         bar.setBackgroundColor(0xFFFFEAF2);
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        TextView title = label("Mimoza · Avatarım ♡");
+        TextView title = label("Mimoza · Avatar Atölyem ♡");
         title.setTextSize(19); title.setTypeface(null, Typeface.BOLD); title.setTextColor(PINK);
-        TextView subtitle = label("Vücudunu ve tarzını kişiselleştir");
+        TextView subtitle = label("Karakterini oluştur, tarzını keşfet");
         subtitle.setTextSize(11); subtitle.setTextColor(0xFF946C80);
         titles.addView(title); titles.addView(subtitle);
         bar.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
@@ -927,6 +927,16 @@ public class MainActivity extends Activity implements SensorEventListener {
         close.setTextSize(21); close.setTextColor(PINK); close.setGravity(Gravity.CENTER);
         bar.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
         shell.addView(bar);
+
+        LinearLayout nav = new LinearLayout(this);
+        nav.setGravity(Gravity.CENTER);
+        nav.setPadding(dp(8), dp(6), dp(8), dp(6));
+        nav.setBackgroundColor(0xFFFFF6FA);
+        Button builder = button("♡ Karakterim");
+        Button style = button("♧ Stilim");
+        nav.addView(builder, new LinearLayout.LayoutParams(0, dp(44), 1));
+        nav.addView(style, new LinearLayout.LayoutParams(0, dp(44), 1));
+        shell.addView(nav);
 
         final FrameLayout frame = new FrameLayout(this);
         final WebView web = new WebView(this);
@@ -947,7 +957,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         offline.setGravity(Gravity.CENTER);
         offline.setPadding(dp(24), dp(24), dp(24), dp(24));
         offline.setBackgroundColor(0xFFFFF6FA);
-        TextView offlineTitle = label("Avatar stüdyosuna bağlanılamadı 🌸");
+        TextView offlineTitle = label("3D atölyeye bağlanılamadı 🌸");
         offlineTitle.setTextSize(19); offlineTitle.setTypeface(null, Typeface.BOLD);
         offlineTitle.setGravity(Gravity.CENTER);
         TextView offlineInfo = label("İnternetini kontrol edip tekrar deneyebilir veya çevrimdışı avatarını açabilirsin.");
@@ -960,16 +970,19 @@ public class MainActivity extends Activity implements SensorEventListener {
         frame.addView(offline, new FrameLayout.LayoutParams(-1, -1));
         shell.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        final String studioUrl = "https://memoriesrohit.github.io/avatar-studio/";
+        final String builderUrl = "https://ara3dgen.com/app/";
+        final String styleUrl = "https://ara3dgen.com/style/";
         close.setOnClickListener(v -> { web.onPause(); web.destroy(); dialog.dismiss(); });
-        retry.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(studioUrl); });
+        builder.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(builderUrl); });
+        style.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(styleUrl); });
+        retry.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(builderUrl); });
         basic.setOnClickListener(v -> { web.onPause(); web.destroy(); dialog.dismiss(); openLegacyAvatar(); });
 
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                if (url != null && url.startsWith("https://memoriesrohit.github.io/avatar-studio/")) {
-                    view.evaluateJavascript(avatarStudioEnhancementScript(), null);
+                if (url != null && (url.startsWith("https://ara3dgen.com/app/") || url.startsWith("https://ara3dgen.com/style/"))) {
+                    view.evaluateJavascript(mimozaAraStudioScript(), null);
                 }
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
@@ -986,8 +999,24 @@ public class MainActivity extends Activity implements SensorEventListener {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFFFFF6FA));
             dialog.getWindow().setLayout(-1, -1);
         }
-        web.loadUrl(studioUrl);
+        web.loadUrl(builderUrl);
         dialog.setOnDismissListener(d -> { web.onPause(); web.destroy(); });
+    }
+
+    private String mimozaAraStudioScript() {
+        double height=170.0, weight=63.0;
+        try { height=Double.parseDouble(prefs.getString("profile_height","170")); } catch(Exception ignored) {}
+        try { weight=Double.parseDouble(prefs.getString("profile_weight","63").replace(',','.')); } catch(Exception ignored) {}
+        final double bmi=weight/Math.pow(height/100.0,2.0);
+        final double width=Math.max(0.82,Math.min(1.24,Math.sqrt(bmi/21.75)));
+        final double tall=Math.max(0.88,Math.min(1.12,height/170.0));
+        return "(function(){"
+            + "const css=document.createElement('style');css.textContent=':root{color-scheme:light!important}body{background:#fff6fa!important;color:#56394a!important}header,nav,aside,main,section,[class*=panel],[class*=sidebar]{border-color:#f1cddd!important}button,[role=button]{border-radius:14px!important}input,select{accent-color:#c76d95!important;border-radius:10px!important}a{color:#b85f88!important}';document.head.appendChild(css);"
+            + "document.title='Mimoza · Avatar Atölyem';"
+            + "window.__mimozaBody={bmi:"+bmi+",width:"+width+",height:"+tall+"};"
+            + "function apply(){const s=window.avatarStage;if(s&&s.character){s.character.scale.set("+width+","+tall+","+width+");s.character.updateMatrixWorld(true);return true;}return false;}"
+            + "window.__mimozaApplyBody=apply;let tries=0;const timer=setInterval(()=>{tries++;if(apply()||tries>40)clearInterval(timer);},500);"
+            + "})();";
     }
 
     private String avatarStudioEnhancementScript() {
