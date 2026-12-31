@@ -50,12 +50,42 @@ public class MainActivity extends Activity implements SensorEventListener {
         stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
         createNotificationChannel();
         buildScreen();
+        showWelcomeAnimation();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 42);
         }
         if (android.os.Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION}, 41);
         }
+    }
+
+    private void showWelcomeAnimation() {
+        final android.app.Dialog splash = new android.app.Dialog(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(28), dp(32), dp(28), dp(32));
+        box.setBackgroundColor(PALE);
+        TextView flower = new TextView(this);
+        flower.setText("✦"); flower.setTextColor(Color.WHITE); flower.setTextSize(48); flower.setGravity(Gravity.CENTER);
+        GradientDrawable circle = new GradientDrawable(); circle.setShape(GradientDrawable.OVAL); circle.setColor(PINK);
+        flower.setBackground(circle);
+        box.addView(flower, new LinearLayout.LayoutParams(dp(104), dp(104)));
+        TextView name = new TextView(this);
+        name.setText("Mimoza 🌸"); name.setTextColor(PINK); name.setTextSize(28); name.setTypeface(null, Typeface.BOLD); name.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2); np.topMargin = dp(18); box.addView(name, np);
+        TextView tagline = new TextView(this);
+        tagline.setText("Küçük adımlar, güzel değişimler."); tagline.setTextColor(DARK); tagline.setGravity(Gravity.CENTER);
+        box.addView(tagline);
+        splash.setContentView(box);
+        splash.show();
+        if (splash.getWindow() != null) { splash.getWindow().setBackgroundDrawableResource(android.R.color.transparent); splash.getWindow().setLayout(-1, -2); }
+        flower.setScaleX(.2f); flower.setScaleY(.2f); flower.setAlpha(0f);
+        flower.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(650).setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start();
+        name.setAlpha(0f); name.setTranslationY(dp(18));
+        name.animate().alpha(1f).translationY(0).setStartDelay(220).setDuration(500).start();
+        tagline.setAlpha(0f); tagline.animate().alpha(1f).setStartDelay(480).setDuration(500).start();
+        box.postDelayed(() -> { if (!isFinishing() && splash.isShowing()) splash.dismiss(); }, 1900);
     }
 
     private void buildScreen() {
@@ -503,15 +533,19 @@ public class MainActivity extends Activity implements SensorEventListener {
         target.setText(prefs.getString("profile_target_weight", ""));
         panel.addView(target);
 
-        TextView avatarTitle = label("Vücut görünümüm 🌷");
+        TextView avatarTitle = label("Kendime benzeyen avatarım 🌷");
         avatarTitle.setTypeface(null, Typeface.BOLD);
         avatarTitle.setTextSize(17);
         panel.addView(avatarTitle);
-        BodyShapeView avatar = new BodyShapeView(this, bmiFor(weight.getText().toString(), height.getText().toString()));
+        AvatarView avatar = new AvatarView(this, bmiFor(weight.getText().toString(), height.getText().toString()));
         LinearLayout avatarHolder = new LinearLayout(this);
         avatarHolder.setGravity(Gravity.CENTER);
-        avatarHolder.addView(avatar, new LinearLayout.LayoutParams(dp(130), dp(180)));
+        avatarHolder.addView(avatar, new LinearLayout.LayoutParams(dp(170), dp(220)));
         panel.addView(avatarHolder);
+        addAvatarChoice(panel, "Ten rengim", new String[]{"Açık ten", "Buğday ten", "Esmer ten", "Koyu ten"}, "avatar_skin", avatar, 0);
+        addAvatarChoice(panel, "Saç rengim", new String[]{"Kahverengi", "Siyah", "Sarı", "Kızıl", "Pembe"}, "avatar_hair", avatar, 1);
+        addAvatarChoice(panel, "Saç modelim", new String[]{"Uzun saç", "Kısa saç", "At kuyruğu", "Kıvırcık"}, "avatar_style", avatar, 2);
+        addAvatarChoice(panel, "Kıyafet rengim", new String[]{"Pembe", "Lila", "Mavi", "Yeşil", "Siyah"}, "avatar_outfit", avatar, 3);
 
         TextView bmiInfo = label(bmiDescription(weight.getText().toString(), height.getText().toString()));
         bmiInfo.setTextSize(13);
@@ -648,9 +682,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (parts.length >= 4) {
                 LinearLayout row = new LinearLayout(this);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                BodyShapeView oldAvatar;
-                try { oldAvatar = new BodyShapeView(this, Double.parseDouble(parts[3].replace(',', '.'))); }
-                catch (Exception e) { oldAvatar = new BodyShapeView(this, -1); }
+                AvatarView oldAvatar;
+                try { oldAvatar = new AvatarView(this, Double.parseDouble(parts[3].replace(',', '.'))); }
+                catch (Exception e) { oldAvatar = new AvatarView(this, -1); }
                 row.addView(oldAvatar, new LinearLayout.LayoutParams(dp(48), dp(66)));
                 TextView details = label(parts[0] + "\\n" + parts[1] + " kg · VKİ " + parts[3]);
                 details.setTextSize(13);
@@ -678,30 +712,70 @@ public class MainActivity extends Activity implements SensorEventListener {
         return out.toString().trim();
     }
 
-    private class BodyShapeView extends View {
-        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private class AvatarView extends View {
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private double bmi;
-        BodyShapeView(Context context, double value) { super(context); bmi = value; }
-        void setBmi(double value) { bmi = value; invalidate(); }
-        @Override protected void onDraw(android.graphics.Canvas canvas) {
-            super.onDraw(canvas);
-            float cx = getWidth() / 2f;
-            float top = dp(8);
-            float scale = bmi < 0 ? 1f : (bmi < 18.5 ? 0.78f : (bmi < 25 ? 0.92f : (bmi < 30 ? 1.08f : 1.22f)));
-            paint.setColor(Color.rgb(248, 220, 231));
-            canvas.drawCircle(cx, top + dp(19), dp(15), paint);
-            paint.setColor(PINK);
-            canvas.drawRoundRect(cx - dp(17) * scale, top + dp(42), cx + dp(17) * scale, top + dp(104),
-                    dp(15), dp(15), paint);
-            canvas.drawRoundRect(cx - dp(31) * scale, top + dp(48), cx - dp(17) * scale, top + dp(100), dp(8), dp(8), paint);
-            canvas.drawRoundRect(cx + dp(17) * scale, top + dp(48), cx + dp(31) * scale, top + dp(100), dp(8), dp(8), paint);
-            paint.setColor(DARK);
-            canvas.drawRoundRect(cx - dp(14), top + dp(104), cx - dp(3), top + dp(164), dp(6), dp(6), paint);
-            canvas.drawRoundRect(cx + dp(3), top + dp(104), cx + dp(14), top + dp(164), dp(6), dp(6), paint);
-            paint.setColor(Color.rgb(255, 244, 248));
-            canvas.drawCircle(cx - dp(5), top + dp(17), dp(2), paint);
-            canvas.drawCircle(cx + dp(5), top + dp(17), dp(2), paint);
+        private int skin, hair, style, outfit;
+        private final int[] skins = {0xFFFFDCCB, 0xFFE8B58F, 0xFFB97850, 0xFF75452F};
+        private final int[] hairs = {0xFF684331, 0xFF292126, 0xFFE7BD55, 0xFFB94F37, 0xFFD77DA6};
+        private final int[] outfits = {0xFFC66C94, 0xFF9A83C7, 0xFF76A9D2, 0xFF78A98A, 0xFF514653};
+        AvatarView(Context context, double value) {
+            super(context); bmi = value;
+            skin = prefs.getInt("avatar_skin", 0); hair = prefs.getInt("avatar_hair", 0);
+            style = prefs.getInt("avatar_style", 0); outfit = prefs.getInt("avatar_outfit", 0);
         }
+        void setBmi(double value) { bmi = value; invalidate(); }
+        void setLook(int which, int value) {
+            if (which == 0) skin = value;
+            if (which == 1) hair = value;
+            if (which == 2) style = value;
+            if (which == 3) outfit = value;
+            invalidate();
+        }
+        private void fill(android.graphics.Canvas c, int color) { p.setColor(color); p.setStyle(android.graphics.Paint.Style.FILL); }
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            super.onDraw(c);
+            c.save();
+            c.scale(getWidth()/170f, getHeight()/220f);
+            fill(c, 0xFFFFEAF1); c.drawCircle(85, 108, 79, p);
+            int face = skins[Math.max(0, Math.min(skin, skins.length-1))];
+            int hairColor = hairs[Math.max(0, Math.min(hair, hairs.length-1))];
+            int dress = outfits[Math.max(0, Math.min(outfit, outfits.length-1))];
+            float width = bmi < 0 ? 1f : (bmi < 18.5 ? .88f : (bmi < 25 ? 1f : (bmi < 30 ? 1.12f : 1.22f)));
+            fill(c, 0xFF594657); c.drawRoundRect(67, 161, 80, 202, 7, 7, p); c.drawRoundRect(90, 161, 103, 202, 7, 7, p);
+            fill(c, 0xFF8A6270); c.drawOval(61, 196, 82, 207, p); c.drawOval(88, 196, 109, 207, p);
+            fill(c, face); c.drawRoundRect(43, 111, 62, 161, 10, 10, p); c.drawRoundRect(108, 111, 127, 161, 10, 10, p);
+            fill(c, dress); c.drawRoundRect(58-(width-1)*24, 105, 112+(width-1)*24, 170, 23, 23, p);
+            fill(c, face); c.drawRoundRect(77, 83, 93, 111, 6, 6, p);
+            fill(c, hairColor);
+            if (style == 0 || style == 2 || style == 3) c.drawRoundRect(54, 23, 116, 105, 28, 28, p);
+            else c.drawRoundRect(58, 25, 112, 91, 23, 23, p);
+            fill(c, face); c.drawOval(59, 25, 111, 91, p);
+            fill(c, hairColor);
+            if (style == 1) c.drawArc(58, 22, 112, 66, 180, 180, true, p);
+            else if (style == 2) { c.drawCircle(119, 56, 12, p); c.drawRoundRect(99, 31, 112, 88, 8, 8, p); }
+            else if (style == 3) { c.drawCircle(66, 39, 15, p); c.drawCircle(82, 28, 14, p); c.drawCircle(101, 39, 15, p); }
+            else c.drawArc(57, 18, 113, 65, 180, 180, true, p);
+            fill(c, 0xFF513B3E); c.drawCircle(75, 59, 2.4f, p); c.drawCircle(95, 59, 2.4f, p);
+            p.setColor(0xFFB96F78); p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(2.2f);
+            c.drawArc(77, 62, 94, 77, 10, 155, false, p); p.setStyle(android.graphics.Paint.Style.FILL);
+            fill(c, 0x55F08AAE); c.drawCircle(68, 68, 5, p); c.drawCircle(102, 68, 5, p);
+            c.restore();
+        }
+    }
+
+    private void addAvatarChoice(LinearLayout panel, String title, String[] options, String key, AvatarView avatar, int which) {
+        TextView caption = label(title);
+        caption.setTypeface(null, Typeface.BOLD);
+        panel.addView(caption);
+        Spinner spinner = new Spinner(this);
+        setSpinner(spinner, options);
+        spinner.setSelection(Math.max(0, Math.min(options.length-1, prefs.getInt(key, 0))));
+        spinner.setOnItemSelectedListener(new SimpleItemListener(pos -> {
+            prefs.edit().putInt(key, pos).apply();
+            avatar.setLook(which, pos);
+        }));
+        panel.addView(spinner);
     }
 
     private void scheduleDailyReminder(String key, int hour, int minute, String message) {
@@ -991,6 +1065,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.bottomMargin = dp(8);
         content.addView(card, p);
+        card.setAlpha(0f);
+        card.setTranslationY(dp(12));
+        card.animate().alpha(1f).translationY(0).setDuration(280).start();
         card.addView(view);
     }
 
@@ -1003,6 +1080,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         buttonBg.setCornerRadius(dp(20));
         b.setBackground(buttonBg);
         b.setAllCaps(false);
+        b.setOnTouchListener((view, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                view.animate().scaleX(.96f).scaleY(.96f).setDuration(80).start();
+            } else if (event.getAction() == android.view.MotionEvent.ACTION_UP || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                view.animate().scaleX(1f).scaleY(1f).setDuration(180).setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start();
+            }
+            return false;
+        });
         return b;
     }
 
