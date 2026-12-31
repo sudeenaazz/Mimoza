@@ -696,7 +696,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             canvas.drawRoundRect(cx - dp(14), top + dp(104), cx - dp(3), top + dp(164), dp(6), dp(6), paint);
             canvas.drawRoundRect(cx + dp(3), top + dp(104), cx + dp(14), top + dp(164), dp(6), dp(6), paint);
             paint.setColor(Color.rgb(255, 244, 248));
-            canvas.drawCircle(cx - dp(5), top + dp(17), dp(1.5f), paint);
+            canvas.drawCircle(cx - dp(5), top + dp(17), dp(2), paint);
             canvas.drawCircle(cx + dp(5), top + dp(17), dp(1.5f), paint);
         }
     }
