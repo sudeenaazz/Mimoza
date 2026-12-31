@@ -986,6 +986,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         void setBmi(double value) { renderer.setBmi(value); }
         void setLook(int which, int value) { renderer.setLook(which, value); }
+        void setFeature(int which,float value){renderer.setFeature(which,value);}
         @Override public void onPause() { super.onPause(); }
     }
 
@@ -994,6 +995,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         private Sphere sphere;
         private int program,posHandle,normalHandle,mvpHandle,modelHandle,colorHandle;
         private volatile float angleY=-12f,angleX=3f,bodyWidth=1f;
+        private volatile float faceWidth=1f,faceHeight=1f,jawWidth=1f,eyeSize=1f,eyeGap=1f,noseSize=1f,lipSize=1f,browTilt=0f;
         private volatile int skin=prefs.getInt("avatar_skin",0),hair=prefs.getInt("avatar_hair",0),
                 outfit=prefs.getInt("avatar_outfit",0),style=prefs.getInt("avatar_style",0);
         private final int[] skins={0xFFFFDCCB,0xFFE8B58F,0xFFB97850,0xFF75452F};
@@ -1003,6 +1005,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         void rotate(float x,float y){angleY+=x;angleX=Math.max(-18,Math.min(18,angleX+y));}
         void setBmi(double bmi){bodyWidth=bmi<0?1f:(bmi<18.5?.94f:(bmi<25?1f:(bmi<30?1.07f:1.13f)));}
         void setLook(int which,int value){if(which==0)skin=value;else if(which==1)hair=value;else if(which==2)style=value;else outfit=value;}
+        void setFeature(int which,float value){float v=Math.max(-1f,Math.min(1f,value));if(which==0)faceWidth=1f+v*.20f;else if(which==1)faceHeight=1f+v*.17f;else if(which==2)jawWidth=1f+v*.30f;else if(which==3)eyeSize=1f+v*.35f;else if(which==4)eyeGap=1f+v*.22f;else if(which==5)noseSize=1f+v*.35f;else if(which==6)lipSize=1f+v*.45f;else if(which==7)browTilt=v*12f;}
         @Override public void onSurfaceCreated(GL10 gl,EGLConfig config){
             GLES20.glClearColor(1f,.965f,.98f,1f);
             GLES20.glEnable(GLES20.GL_DEPTH_TEST);
@@ -1060,9 +1063,10 @@ public class MainActivity extends Activity implements SensorEventListener {
             drawPart(.88f,-.56f,.08f,.14f,.17f,.13f,sk);
 
             // Head, ears and layered hair silhouette
-            drawPart(0f,1.22f,0f,.51f,.62f,.44f,sk);
-            drawPart(-.51f,1.20f,.015f,.085f,.14f,.10f,sk);
-            drawPart(.51f,1.20f,.015f,.085f,.14f,.10f,sk);
+            drawPart(0f,1.22f,0f,.51f*faceWidth,.62f*faceHeight,.44f,sk);
+            drawPart(-.51f*faceWidth,1.20f,.015f,.085f,.14f,.10f,sk);
+            drawPart(.51f*faceWidth,1.20f,.015f,.085f,.14f,.10f,sk);
+            drawPart(0f,.91f,.045f,.37f*jawWidth,.29f,.34f,sk);
             drawPart(0f,1.60f,-.045f,.55f,.31f,.47f,hc);
             if(style==0){
                 drawPart(-.49f,.94f,-.02f,.145f,.72f,.22f,hc);
@@ -1091,26 +1095,26 @@ public class MainActivity extends Activity implements SensorEventListener {
             drawPart(0f,1.48f,.405f,.12f,.13f,.055f,hairLight);
 
             // Facial structure: eye whites, irises, pupils, eyelids, brows, nose and lips
-            drawPart(-.205f,1.25f,.414f,.105f,.073f,.045f,0xFFFFF8F4);
-            drawPart(.205f,1.25f,.414f,.105f,.073f,.045f,0xFFFFF8F4);
-            drawRotatedPart(-.205f,1.305f,.442f,.108f,.022f,.025f,skinShadow,-3f);
-            drawRotatedPart(.205f,1.305f,.442f,.108f,.022f,.025f,skinShadow,3f);
-            drawRotatedPart(-.205f,1.205f,.443f,.095f,.012f,.018f,0xFF76505B,2f);
-            drawRotatedPart(.205f,1.205f,.443f,.095f,.012f,.018f,0xFF76505B,-2f);
-            drawPart(-.205f,1.25f,.455f,.043f,.052f,.022f,0xFF75516A);
-            drawPart(.205f,1.25f,.455f,.043f,.052f,.022f,0xFF75516A);
-            drawPart(-.205f,1.25f,.475f,.022f,.038f,.012f,0xFF30252D);
-            drawPart(.205f,1.25f,.475f,.022f,.038f,.012f,0xFF30252D);
+            drawPart(-.205f*eyeGap,1.25f,.414f,.105f*eyeSize,.073f*eyeSize,.045f,0xFFFFF8F4);
+            drawPart(.205f*eyeGap,1.25f,.414f,.105f*eyeSize,.073f*eyeSize,.045f,0xFFFFF8F4);
+            drawRotatedPart(-.205f*eyeGap,1.305f,.442f,.108f*eyeSize,.022f,.025f,skinShadow,-3f-browTilt);
+            drawRotatedPart(.205f*eyeGap,1.305f,.442f,.108f*eyeSize,.022f,.025f,skinShadow,3f+browTilt);
+            drawRotatedPart(-.205f*eyeGap,1.205f,.443f,.095f*eyeSize,.012f,.018f,0xFF76505B,2f);
+            drawRotatedPart(.205f*eyeGap,1.205f,.443f,.095f*eyeSize,.012f,.018f,0xFF76505B,-2f);
+            drawPart(-.205f*eyeGap,1.25f,.455f,.043f*eyeSize,.052f*eyeSize,.022f,0xFF75516A);
+            drawPart(.205f*eyeGap,1.25f,.455f,.043f*eyeSize,.052f*eyeSize,.022f,0xFF75516A);
+            drawPart(-.205f*eyeGap,1.25f,.475f,.022f*eyeSize,.038f*eyeSize,.012f,0xFF30252D);
+            drawPart(.205f*eyeGap,1.25f,.475f,.022f*eyeSize,.038f*eyeSize,.012f,0xFF30252D);
             drawPart(-.22f,1.275f,.489f,.012f,.014f,.008f,Color.WHITE);
             drawPart(.19f,1.275f,.489f,.012f,.014f,.008f,Color.WHITE);
             drawRotatedPart(-.205f,1.37f,.43f,.12f,.025f,.035f,hc,-7f);
             drawRotatedPart(.205f,1.37f,.43f,.12f,.025f,.035f,hc,7f);
-            drawPart(0f,1.15f,.455f,.045f,.12f,.045f,sk);
-            drawPart(0f,1.095f,.49f,.075f,.045f,.045f,shadeColor(sk,.88f));
+            drawPart(0f,1.15f,.455f,.045f*noseSize,.12f*noseSize,.045f*noseSize,sk);
+            drawPart(0f,1.095f,.49f,.075f*noseSize,.045f*noseSize,.045f*noseSize,shadeColor(sk,.88f));
             drawPart(-.035f,1.075f,.51f,.018f,.012f,.012f,skinShadow);
             drawPart(.035f,1.075f,.51f,.018f,.012f,.012f,skinShadow);
-            drawPart(0f,.985f,.462f,.105f,.025f,.025f,0xFF9E5368);
-            drawPart(0f,.955f,.46f,.075f,.018f,.022f,0xFFB96D7D);
+            drawPart(0f,.985f,.462f,.105f*lipSize,.025f*lipSize,.025f,0xFF9E5368);
+            drawPart(0f,.955f,.46f,.075f*lipSize,.018f*lipSize,.022f,0xFFB96D7D);
             drawPart(-.32f,1.10f,.365f,.10f,.055f,.018f,0x35EF8FAE);
             drawPart(.32f,1.10f,.365f,.10f,.055f,.018f,0x35EF8FAE);
             drawPart(0f,.84f,.30f,.11f,.025f,.018f,0xFFFFD56F);
