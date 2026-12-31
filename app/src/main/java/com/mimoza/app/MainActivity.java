@@ -141,6 +141,33 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
+    private void showFoodSparkleAnimation() {
+        if(root==null||isFinishing()||root.getWidth()==0||root.getHeight()==0)return;
+        final android.view.ViewGroupOverlay overlay=root.getOverlay();
+        final String[] symbols={"✦","✧","✨","⋆","✦","♡","✧","✨","⋆","✦","✧","♡","✨","✦","⋆","✧"};
+        final int[] colors={0xFFFFC4DC,0xFFE78DB5,0xFFFFE5A8,0xFFD9B4F0,0xFFFFFFFF};
+        int w=root.getWidth(),h=root.getHeight();
+        for(int i=0;i<symbols.length;i++){
+            final TextView spark=new TextView(this);
+            spark.setText(symbols[i]);spark.setTextColor(colors[i%colors.length]);
+            spark.setTextSize(19+i%3*7);spark.setGravity(Gravity.CENTER);
+            spark.setShadowLayer(dp(8),0,0,0x99E78DB5);spark.setAlpha(0f);
+            int size=dp(38);
+            spark.measure(View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY));
+            spark.layout(0,0,size,size);
+            boolean horizontal=i%4<2;
+            float x=horizontal?(i%2==0?dp(4):w-dp(42)):(i%2==0?w*.22f:w*.72f);
+            float y=horizontal?(i%2==0?h*(.16f+(i%5)*.15f):h*(.12f+(i%5)*.16f)):(i%2==0?dp(8):h-dp(48));
+            spark.offsetLeftAndRight((int)x);spark.offsetTopAndBottom((int)y);
+            spark.setScaleX(.2f);spark.setScaleY(.2f);overlay.add(spark);
+            float dx=(w/2f-x)*.10f,dy=(h/2f-y)*.10f;
+            spark.animate().alpha(1f).scaleX(1.15f).scaleY(1.15f).translationX(dx).translationY(dy)
+                .rotation((i%2==0?1:-1)*35).setStartDelay(i*28L).setDuration(520)
+                .withEndAction(()->spark.animate().alpha(0f).scaleX(.45f).scaleY(.45f)
+                    .setStartDelay(250).setDuration(520).withEndAction(()->overlay.remove(spark)).start()).start();
+        }
+    }
+
     private void queueWaterPourAnimation(int ml) {
         if (ml <= 0) return;
         pendingWaterAnimationMl += ml;
@@ -574,7 +601,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         Button add = button("+ Saat ekle");
         add.setOnClickListener(v -> {
             java.util.Calendar now = java.util.Calendar.getInstance();
-            new TimePickerDialog(new ContextThemeWrapper(this, R.style.MimozaTimePicker), (picker, hour, minute) -> {
+            showMimozaTimePicker(now, (hour, minute) -> {
                 String time = String.format(Locale.getDefault(), "%02d:%02d", hour, minute);
                 java.util.ArrayList<String> list = new java.util.ArrayList<>();
                 String current = prefs.getString(key + "_times", "");
@@ -590,13 +617,53 @@ public class MainActivity extends Activity implements SensorEventListener {
                 scheduleDailyReminder(alarmKey, hour, minute, message);
                 refresh[0].run();
                 Toast.makeText(this, time + " eklendi 🌸", Toast.LENGTH_SHORT).show();
-            }, now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE), true).show();
+            });
         });
         holder.addView(add);
         refresh[0].run();
         addCard(holder);
     }
 
+
+    private interface MimozaTimeAction { void onTime(int hour, int minute); }
+
+    private void showMimozaTimePicker(java.util.Calendar initial, MimozaTimeAction action) {
+        final android.app.Dialog dialog=new android.app.Dialog(this);
+        LinearLayout panel=new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(22),dp(20),dp(22),dp(18));
+        GradientDrawable bg=new GradientDrawable();
+        bg.setColor(0xFFFFF7FA);bg.setCornerRadius(dp(28));bg.setStroke(dp(1),0xFFF1D5E1);
+        panel.setBackground(bg);
+        TextView title=label("🌸 Hatırlatma saati");
+        title.setTextSize(20);title.setTypeface(null,Typeface.BOLD);title.setTextColor(PINK);
+        title.setGravity(Gravity.CENTER);panel.addView(title);
+        TextView hint=label("Saatini seç, Mimoza hatırlatsın ✨");
+        hint.setTextSize(13);hint.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(6);hp.bottomMargin=dp(12);panel.addView(hint,hp);
+        LinearLayout wheels=new LinearLayout(this);wheels.setGravity(Gravity.CENTER);
+        NumberPicker hours=new NumberPicker(this);hours.setMinValue(0);hours.setMaxValue(23);hours.setFormatter(v->String.format(Locale.getDefault(),"%02d",v));hours.setValue(initial.get(java.util.Calendar.HOUR_OF_DAY));hours.setWrapSelectorWheel(true);
+        NumberPicker minutes=new NumberPicker(this);minutes.setMinValue(0);minutes.setMaxValue(59);minutes.setFormatter(v->String.format(Locale.getDefault(),"%02d",v));minutes.setValue(initial.get(java.util.Calendar.MINUTE));minutes.setWrapSelectorWheel(true);
+        int tint=0xFFBE698F;
+        hours.setOnValueChangedListener((p,o,n)->p.setSelectedTextColor(tint));
+        minutes.setOnValueChangedListener((p,o,n)->p.setSelectedTextColor(tint));
+        wheels.addView(hours,new LinearLayout.LayoutParams(dp(90),dp(150)));
+        TextView colon=label(":");colon.setTextSize(26);colon.setTextColor(PINK);wheels.addView(colon);
+        wheels.addView(minutes,new LinearLayout.LayoutParams(dp(90),dp(150)));
+        panel.addView(wheels);
+        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER);actions.setOrientation(LinearLayout.HORIZONTAL);
+        Button cancel=button("Vazgeç");Button ok=button("Saati seç");
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(48),1);bp.setMargins(dp(4),dp(10),dp(4),0);
+        actions.addView(cancel,new LinearLayout.LayoutParams(bp));actions.addView(ok,new LinearLayout.LayoutParams(bp));
+        panel.addView(actions);
+        cancel.setOnClickListener(v->dialog.dismiss());
+        ok.setOnClickListener(v->{action.onTime(hours.getValue(),minutes.getValue());dialog.dismiss();});
+        dialog.setContentView(panel);
+        if(dialog.getWindow()!=null)dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.show();
+        if(dialog.getWindow()!=null)dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels-dp(40),dp(360)),-2);
+    }
 
     private void addDailyMenu(String today) {
         addSection("Bugünün örnek beslenme listesi 🌷");
@@ -1597,7 +1664,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         result.setTypeface(null, Typeface.BOLD);
         results.addView(result);
         animatePop(result, 0);
-        showActionAnimation("🍓", "Afiyet olsun! +" + kcal + " kcal");
+        showFoodSparkleAnimation();
         TextView note = label("Tarif ve standart porsiyon üzerinden tahmindir; malzeme ve porsiyon büyüklüğüne göre değişebilir.");
         note.setTextSize(13);
         results.addView(note);
