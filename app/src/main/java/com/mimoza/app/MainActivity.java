@@ -1275,8 +1275,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (!prefs.contains("pet_user_baseline")) prefs.edit().putFloat("pet_user_baseline", (float)userKg).apply();
         double baseline = prefs.getFloat("pet_user_baseline", (float)userKg);
         double scale = Math.max(.72, Math.min(1.35, 1.0 + (userKg - baseline) / Math.max(20.0, baseline * 2.0)));
-        TextView pet = label("🐰"); pet.setGravity(Gravity.CENTER); pet.setTextSize((float)(112 * scale));
+        String petAction = prefs.getString("pet_last_action", "");
+        String petFace = petAction.contains("su içtin") ? "🐰💧" : (petAction.contains("yedin") ? "🐰🍓" : "🐰");
+        TextView pet = label(petFace); pet.setGravity(Gravity.CENTER); pet.setTextSize((float)(112 * scale));
         pet.setBackground(roundedBackground(0xFFFFE6F0, 28, 0xFFF0C5D7));
+        pet.setScaleX(.88f); pet.setScaleY(.88f);
+        pet.animate().scaleX(1f).scaleY(1f).setDuration(650)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.5f)).start();
         LinearLayout.LayoutParams petLp = new LinearLayout.LayoutParams(-1, dp(220));
         petLp.topMargin = dp(10); petLp.bottomMargin = dp(12); page.addView(pet, petLp);
         TextView stats = label(String.format(Locale.getDefault(),
