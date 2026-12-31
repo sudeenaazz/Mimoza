@@ -52,13 +52,13 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreferen
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 sceneEl.appendChild(renderer.domElement);
-const hemi=new THREE.HemisphereLight(0xffffff,0xc3a0b1,2.0);scene.add(hemi);
-const key=new THREE.DirectionalLight(0xffffff,2.3);key.position.set(3,5,4);scene.add(key);
-const fill=new THREE.DirectionalLight(0xffc7dd,1.2);fill.position.set(-4,2,-2);scene.add(fill);
+const hemi=new THREE.HemisphereLight(0xffffff,0x82717b,1.35);scene.add(hemi);
+const key=new THREE.DirectionalLight(0xffffff,1.75);key.position.set(3,5,4);scene.add(key);
+const fill=new THREE.DirectionalLight(0xffc7dd,.55);fill.position.set(-4,2,-2);scene.add(fill);
 const floor=new THREE.Mesh(new THREE.CircleGeometry(2.3,64),new THREE.MeshStandardMaterial({color:0xffdce8,roughness:.95}));
 floor.rotation.x=-Math.PI/2;floor.position.y=-.03;scene.add(floor);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.75,48),new THREE.MeshBasicMaterial({color:0xb97c95,transparent:true,opacity:.12}));
-shadow.rotation.x=-Math.PI/2;shadow.position.y=-.018;scene.add(shadow);
+shadow.rotation.x=-Math.PI/2;shadow.position.y=-.022;scene.add(shadow);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=false;controls.minDistance=2.6;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.49;controls.target.set(0,.55,0);
 let model=null,mixer=null,actions={},current=null,defaultAction='idle',ready=false,headBone=null,neckBone=null,tailBones=[],baseModelScale=1,userState={weight:0,baseWeight:50,calories:0,waterMl:0,lastMeal:0,lastWater:0};
 const clock=new THREE.Clock();
@@ -146,10 +146,10 @@ async function showProfessionalCat(){
  }
  model=new THREE.Group();const asset=gltf.scene;model.add(asset);
  // Duman'ın tüylerini daha koyu füme-gri yap; mevcut doku detaylarını koru.
- asset.traverse(node=>{if(!node.isMesh)return;const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(material=>{if(material?.color){if(!/eye|iris|pupil|nose|mouth|tongue|tooth/i.test(material.name||'')){material.color.multiplyScalar(0.52);material.color.r*=0.91;material.color.g*=0.96;}}if(material){material.roughness=Math.max(material.roughness||0.7,0.78);material.needsUpdate=true;}});});
+ asset.traverse(node=>{if(!node.isMesh)return;const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(material=>{if(material?.color){if(!/eye|iris|pupil|nose|mouth|tongue|tooth/i.test(material.name||'')){material.color.multiplyScalar(0.30);material.color.r*=0.88;material.color.g*=0.94;}}if(material){material.roughness=Math.max(material.roughness||0.7,0.78);material.needsUpdate=true;}});});
  const box=new THREE.Box3().setFromObject(asset),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
  const targetHeight=1.52,scale=targetHeight/Math.max(size.y,.001);asset.scale.setScalar(scale);
- asset.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
+ asset.position.set(-center.x*scale,-box.min.y*scale-.024,-center.z*scale);
  // Front-facing presentation; keep the entire textured model intact.
  model.position.y=0;scene.add(model);baseModelScale=1;ready=true;
  mixer=new THREE.AnimationMixer(asset);actions={};
@@ -171,6 +171,7 @@ async function showProfessionalCat(){
  const drinkKey=findClip(['drink','drinking','water']);
  const blinkKey=findClip(['blink','closeeye','eyeclose']);
  const tailKey=findClip(['tail','wag']);
+ const callKey=findClip(['call','meow']);
  if(idleKey)actions.idle=actions[idleKey];
  if(lookKey)actions.lookaround=actions[lookKey];
  if(walkKey)actions.walk=actions[walkKey];
@@ -181,9 +182,11 @@ async function showProfessionalCat(){
  if(drinkKey)actions.drink=actions[drinkKey];
  if(blinkKey)actions.blink=actions[blinkKey];
  if(tailKey)actions.tail=actions[tailKey];
+ if(callKey)actions.call=actions[callKey];
  if(actions.idle)play('idle');
  console.log('Duman animation clips:',clipKeys.join(', '));
  console.log('Duman mapped actions:',Object.keys(actions).join(', '));
+ console.log('Duman model floor alignment:',asset.position.y,'scale:',scale);
  document.getElementById('loading3d')?.remove();
  setStatus('Duman geldi! Animasyonlu 3D model yüklendi 🐾');
 }
@@ -239,7 +242,7 @@ function care(type,side=0){
   setStatus(stats.hunger>52&&stats.thirst>52?'Duman biraz kırgın… Önce sen de bir şeyler ye ve su iç 🥺':stats.hunger>52?'Duman aç kaldığını fark etti, biraz küskün… 🍓':'Duman susadığını fark etti, biraz küskün… 💧');
   return;
  }
- if(actions.pet)play('pet',true);else if(actions.lookaround)play('lookaround',true);petReaction(side);setStatus('Mır mır… Duman sana sokuluyor 🩷');window.DumanBridge?.onPet?.();heart();purr();
+ if(actions.call)play('call',true);else if(actions.lookaround)play('lookaround',true);petReaction(side);setStatus('Mır mır… Duman sana sokuluyor 🩷');window.DumanBridge?.onPet?.();heart();purr();
 }
 function purr(){
  try{
@@ -275,8 +278,8 @@ function endStroke(){if(stroking){stroking=false;controls.enabled=true;}}
 renderer.domElement.addEventListener('pointerup',endStroke,true);renderer.domElement.addEventListener('pointercancel',endStroke,true);
 function resize(){const w=sceneEl.clientWidth,h=sceneEl.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 new ResizeObserver(resize).observe(sceneEl);resize();
-function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);if(ready&&model){const t=clock.elapsedTime;model.position.y=.008+Math.sin(t*1.55)*.009;model.rotation.y=Math.sin(t*.62)*.018;}controls.update();renderer.render(scene,camera)}tick();
-syncFromMimoza();update();setInterval(()=>{syncFromMimoza();update();if(ready&&Math.random()<.12){if(actions.lookaround)play('lookaround',true);else play('idle');setStatus('Duman etrafı merakla izliyor 😽');}},16000);
+function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);if(ready&&model){const t=clock.elapsedTime;model.position.y=0;model.rotation.y=Math.sin(t*.42)*.012;}controls.update();renderer.render(scene,camera)}tick();
+syncFromMimoza();update();setInterval(()=>{syncFromMimoza();update();if(ready&&!petBusy&&Math.random()<.62){const choices=['lookaround','walk','trot'];const available=choices.filter(k=>actions[k]);if(available.length){const chosen=available[Math.floor(Math.random()*available.length)];play(chosen,true);setStatus(chosen==='lookaround'?'Duman etrafı merakla inceliyor 😽':'Duman biraz hareketleniyor 🐾');}}},11000);
 }).catch(error=>{
  const loading=document.getElementById('loading3d');
  if(loading)loading.textContent='3D modül hatası: '+(error?.message||String(error));
