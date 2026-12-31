@@ -125,6 +125,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
             public void afterTextChanged(android.text.Editable e) {}
         });
+        TextView entriesView = label(prefs.getString(today + "_calorie_entries", "Henüz yiyecek eklemedin."));
+        entriesView.setTextSize(14);
+        addCard(entriesView);
         Button addFood = button("Yediğim yiyeceği ekle");
         addFood.setOnClickListener(v -> {
             String grams = gramInput.getText().toString().trim();
@@ -155,10 +158,6 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
         });
         addCard(addFood);
-        TextView entriesView = label(prefs.getString(today + "_calorie_entries", "Henüz yiyecek eklemedin."));
-        entriesView.setTextSize(14);
-        addCard(entriesView);
-
         addSection("Su takibim 💧");
         TextView waterTotal = label("Bugün kaydedilen: " + prefs.getInt(today + "_water", 0) + " ml");
         waterTotal.setTextSize(17);
