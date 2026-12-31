@@ -25,6 +25,14 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
 import android.os.Build;
+import android.opengl.GLES20;
+import android.opengl.GLSurfaceView;
+import android.opengl.Matrix;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.opengles.GL10;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -81,60 +89,37 @@ public class MainActivity extends Activity implements SensorEventListener {
         splash.show();
         if (splash.getWindow() != null) { splash.getWindow().setBackgroundDrawableResource(android.R.color.transparent); splash.getWindow().setLayout(-1, -2); }
         flower.setScaleX(.2f); flower.setScaleY(.2f); flower.setAlpha(0f);
-        flower.animate().scaleX(1f).scaleY(1f).alpha(1f).rotation(360f).setDuration(900).setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start();
+        flower.animate().scaleX(1f).scaleY(1f).alpha(1f).rotation(360f).setDuration(650).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         flower.animate().scaleX(1.08f).scaleY(1.08f).setStartDelay(950).setDuration(550).withEndAction(() ->
                 flower.animate().scaleX(1f).scaleY(1f).setDuration(550).start()).start();
-        addSplashSparkles(box);
         name.setAlpha(0f); name.setTranslationY(dp(18));
         name.animate().alpha(1f).translationY(0).setStartDelay(220).setDuration(500).start();
         tagline.setAlpha(0f); tagline.animate().alpha(1f).setStartDelay(480).setDuration(500).start();
-        box.postDelayed(() -> { if (!isFinishing() && splash.isShowing()) splash.dismiss(); }, 1900);
+        box.postDelayed(() -> { if (!isFinishing() && splash.isShowing()) splash.dismiss(); }, 1450);
     }
 
 
     private void showActionAnimation(String emoji, String message) {
         if (root == null || isFinishing()) return;
+        final TextView spark = new TextView(this);
+        spark.setText(emoji);
+        spark.setTextSize(25);
+        spark.setGravity(Gravity.CENTER);
+        spark.setAlpha(0f);
         final android.view.ViewGroupOverlay overlay = root.getOverlay();
-        final String[] decorations = {"✦", "♡", "✧", "✨", "⋆", "♥"};
-        final int[] colors = {0xFFE58BAE, 0xFFBE698F, 0xFFF2B7CF, 0xFFD9A1C0, 0xFFFFC9DC, 0xFFCB82A5};
-        final int centerX = root.getWidth() / 2;
-        final int centerY = Math.max(dp(110), (int)(root.getHeight() * .40f));
-        for (int i = 0; i < 7; i++) {
-            final TextView particle = new TextView(this);
-            particle.setText(i == 0 ? emoji : decorations[(i - 1) % decorations.length]);
-            particle.setTextColor(i == 0 ? Color.WHITE : colors[(i - 1) % colors.length]);
-            particle.setTextSize(i == 0 ? 34 : 23 + (i % 3) * 4);
-            particle.setGravity(Gravity.CENTER);
-            if (i == 0) {
-                GradientDrawable circle = new GradientDrawable();
-                circle.setShape(GradientDrawable.OVAL);
-                circle.setColor(PINK);
-                circle.setStroke(dp(2), 0xFFFFE3ED);
-                particle.setBackground(circle);
-                particle.setElevation(dp(8));
-            }
-            particle.setAlpha(0f);
-            overlay.add(particle);
-            int size = dp(i == 0 ? 62 : 42);
-            particle.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
-            particle.layout(0, 0, size, size);
-            double angle = (Math.PI * 2 * i / 7.0) - Math.PI / 2;
-            float distance = dp(i == 0 ? 0 : 48 + (i % 2) * 24);
-            particle.setX(centerX - size / 2f);
-            particle.setY(centerY - size / 2f);
-            particle.setScaleX(.25f);
-            particle.setScaleY(.25f);
-            particle.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                    .translationX((float)Math.cos(angle) * distance)
-                    .translationY((float)Math.sin(angle) * distance - dp(24))
-                    .rotation((i % 2 == 0 ? 1 : -1) * (18 + i * 7))
-                    .setStartDelay(i * 35L).setDuration(420)
-                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.4f))
-                    .withEndAction(() -> particle.animate().alpha(0f).translationY(particle.getTranslationY() - dp(28))
-                            .setStartDelay(260).setDuration(420)
-                            .withEndAction(() -> overlay.remove(particle)).start()).start();
-        }
+        overlay.add(spark);
+        int size = dp(44);
+        spark.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
+        spark.layout(0, 0, size, size);
+        spark.setX(root.getWidth() * .5f - size / 2f);
+        spark.setY(root.getHeight() * .62f - size / 2f);
+        spark.setScaleX(.72f); spark.setScaleY(.72f);
+        spark.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(-dp(34))
+                .setDuration(260).setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .withEndAction(() -> spark.animate().alpha(0f).translationY(-dp(62))
+                        .setStartDelay(120).setDuration(300)
+                        .withEndAction(() -> overlay.remove(spark)).start()).start();
     }
 
     private void addSplashSparkles(LinearLayout box) {
@@ -599,40 +584,104 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void openSettings() {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setPadding(dp(16), dp(12), dp(16), dp(12));
-        panel.setOrientation(LinearLayout.VERTICAL);
-        EditText age = new EditText(this);
-        age.setHint("Yaş");
-        age.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        age.setText(prefs.getString("profile_age", ""));
-        panel.addView(age);
-        EditText height = new EditText(this);
-        height.setHint("Boy (cm)");
-        height.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        height.setText(prefs.getString("profile_height", ""));
-        panel.addView(height);
-        EditText weight = new EditText(this);
-        weight.setHint("Güncel kilo (kg)");
-        weight.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        weight.setText(prefs.getString("profile_weight", ""));
-        panel.addView(weight);
-        new android.app.AlertDialog.Builder(this).setTitle("Ayarlar ⚙️")
-                .setView(panel)
-                .setPositiveButton("Kaydet", (dialog, which) -> {
-                    String a = age.getText().toString().trim();
-                    String h = height.getText().toString().trim();
-                    String w = weight.getText().toString().trim().replace(',', '.');
-                    try {
-                        int av = Integer.parseInt(a), hv = Integer.parseInt(h);
-                        double wv = Double.parseDouble(w);
-                        if (av < 13 || av > 100 || hv < 100 || hv > 230 || wv < 25 || wv > 300) throw new NumberFormatException();
-                        prefs.edit().putString("profile_age", a).putString("profile_height", h).putString("profile_weight", w).apply();
-                        Toast.makeText(this, "Yaş, boy ve kilon kaydedildi 🌸", Toast.LENGTH_SHORT).show();
-                    } catch (Exception ex) {
-                        Toast.makeText(this, "Yaş, boy ve kilo bilgilerini kontrol et.", Toast.LENGTH_SHORT).show();
-                    }
-                }).setNegativeButton("Kapat", null).show();
+        android.app.Dialog dialog = new android.app.Dialog(this);
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setPadding(dp(18), dp(16), dp(18), dp(16));
+        outer.setBackground(roundedBackground(0xFFFFF8FB, 26, 0xFFF2D5E1));
+
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout titles = new LinearLayout(this);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        TextView title = label("Ayarlar");
+        title.setTextSize(23); title.setTypeface(null, Typeface.BOLD); title.setTextColor(PINK);
+        TextView subtitle = label("Profil bilgilerini burada düzenleyebilirsin.");
+        subtitle.setTextSize(12); subtitle.setTextColor(0xFF9B7889);
+        titles.addView(title); titles.addView(subtitle);
+        heading.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView close = label("✕"); close.setTextSize(20); close.setTextColor(PINK);
+        close.setGravity(Gravity.CENTER); close.setBackground(roundedBackground(0xFFFCEAF1, 30, 0));
+        heading.addView(close, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        close.setOnClickListener(v -> dialog.dismiss());
+        outer.addView(heading);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        card.setBackground(roundedBackground(Color.WHITE, 20, 0xFFF5E2EA));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
+        cp.topMargin = dp(18); outer.addView(card, cp);
+
+        TextView section = label("Kişisel bilgiler");
+        section.setTextSize(15); section.setTypeface(null, Typeface.BOLD);
+        card.addView(section);
+        EditText age = settingsInput("Yaş", "Örn. 18", android.text.InputType.TYPE_CLASS_NUMBER,
+                prefs.getString("profile_age", ""));
+        EditText height = settingsInput("Boy (cm)", "Örn. 170", android.text.InputType.TYPE_CLASS_NUMBER,
+                prefs.getString("profile_height", ""));
+        EditText weight = settingsInput("Güncel kilo (kg)", "Örn. 50,5",
+                android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL,
+                prefs.getString("profile_weight", ""));
+        card.addView(age); card.addView(height); card.addView(weight);
+
+        TextView hint = label("Bilgilerin yalnızca uygulamadaki profil ve takip ekranlarında kullanılır.");
+        hint.setTextSize(11); hint.setTextColor(0xFF9B7889);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.topMargin = dp(10); outer.addView(hint, hp);
+
+        Button save = button("Bilgileri kaydet");
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(50));
+        bp.topMargin = dp(16); outer.addView(save, bp);
+        save.setOnClickListener(v -> {
+            String avs = age.getText().toString().trim();
+            String hvs = height.getText().toString().trim();
+            String wvs = weight.getText().toString().trim().replace(',', '.');
+            try {
+                int av = Integer.parseInt(avs), hv = Integer.parseInt(hvs);
+                double wv = Double.parseDouble(wvs);
+                if (av < 13 || av > 100 || hv < 100 || hv > 230 || wv < 25 || wv > 300)
+                    throw new NumberFormatException();
+                prefs.edit().putString("profile_age", avs).putString("profile_height", hvs)
+                        .putString("profile_weight", wvs).apply();
+                Toast.makeText(this, "Profil bilgilerin kaydedildi.", Toast.LENGTH_SHORT).show();
+                dialog.dismiss();
+            } catch (Exception ex) {
+                Toast.makeText(this, "Lütfen yaş, boy ve kilo değerlerini kontrol et.", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        dialog.setContentView(outer);
+        android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.setLayout(Math.min(getResources().getDisplayMetrics().widthPixels - dp(28), dp(440)), -2);
+        }
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels - dp(28), dp(440)), -2);
+        }
+    }
+
+    private EditText settingsInput(String labelText, String hintText, int inputType, String value) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        TextView caption = label(labelText);
+        caption.setTextSize(12); caption.setTypeface(null, Typeface.BOLD);
+        caption.setTextColor(0xFF8E6479);
+        wrap.addView(caption);
+        EditText field = new EditText(this);
+        field.setSingleLine(true); field.setTextSize(15); field.setTextColor(DARK);
+        field.setHint(hintText); field.setInputType(inputType); field.setText(value);
+        field.setPadding(dp(13), 0, dp(13), 0);
+        field.setBackground(roundedBackground(0xFFFFF7FA, 13, 0xFFF0D6E1));
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, dp(48));
+        fp.topMargin = dp(5); wrap.addView(field, fp);
+        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, -2);
+        wp.topMargin = dp(10);
+        field.setTag(wrap);
+        return field;
     }
 
     private void openAvatar() {
@@ -648,10 +697,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         panel.addView(title);
         String currentWeight = prefs.getString("profile_weight", "");
         String heightValue = prefs.getString("profile_height", "");
-        AvatarView avatar = new AvatarView(this, bmiFor(currentWeight, heightValue));
+        GLAvatarView avatar = new GLAvatarView(this, bmiFor(currentWeight, heightValue));
         LinearLayout avatarHolder = new LinearLayout(this);
         avatarHolder.setGravity(Gravity.CENTER);
-        avatarHolder.addView(avatar, new LinearLayout.LayoutParams(dp(170), dp(220)));
+        avatarHolder.addView(avatar, new LinearLayout.LayoutParams(dp(210), dp(250)));
         panel.addView(avatarHolder);
         avatarHolder.setAlpha(0f); avatarHolder.setScaleX(.82f); avatarHolder.setScaleY(.82f); avatarHolder.setTranslationY(dp(18));
         avatarHolder.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0).setDuration(620)
@@ -734,7 +783,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
         panel.addView(saveGoal);
 
-        TextView note = label("Avatar görünümü sembolik bir çizimdir; gerçek vücut şeklini veya sağlık durumunu ölçmez.");
+        TextView note = label("Avatar, OpenGL ile gerçek zamanlı 3D olarak çizilir. Ekranda parmağınla sürükleyerek döndürebilirsin; vücut ölçümü veya taraması değildir.");
         note.setTextSize(12);
         panel.addView(note);
         new android.app.AlertDialog.Builder(this).setTitle("Avatarım 🌸")
@@ -846,6 +895,163 @@ public class MainActivity extends Activity implements SensorEventListener {
         return out.toString().trim();
     }
 
+    private class GLAvatarView extends GLSurfaceView {
+        private final AvatarRenderer renderer;
+        private float downX, downY;
+        GLAvatarView(Context context, double bmi) {
+            super(context);
+            setEGLContextClientVersion(2);
+            renderer = new AvatarRenderer(bmi);
+            setRenderer(renderer);
+            setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
+            setOnTouchListener((view, event) -> {
+                if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                    downX = event.getX(); downY = event.getY(); return true;
+                }
+                if (event.getAction() == android.view.MotionEvent.ACTION_MOVE) {
+                    float dx = event.getX() - downX;
+                    float dy = event.getY() - downY;
+                    downX = event.getX(); downY = event.getY();
+                    renderer.rotate(dx * .65f, dy * .45f);
+                    return true;
+                }
+                return event.getAction() == android.view.MotionEvent.ACTION_UP;
+            });
+        }
+        void setBmi(double value) { renderer.setBmi(value); }
+        void setLook(int which, int value) { renderer.setLook(which, value); }
+        @Override public void onPause() { super.onPause(); }
+    }
+
+    private class AvatarRenderer implements GLSurfaceView.Renderer {
+        private final float[] projection = new float[16], view = new float[16], vp = new float[16], model = new float[16], mvp = new float[16];
+        private Sphere sphere;
+        private int program, posHandle, normalHandle, mvpHandle, modelHandle, colorHandle;
+        private volatile float angleY = -12f, angleX = 3f, bodyWidth = 1f;
+        private volatile int skin = prefs.getInt("avatar_skin", 0), hair = prefs.getInt("avatar_hair", 0),
+                outfit = prefs.getInt("avatar_outfit", 0), style = prefs.getInt("avatar_style", 0);
+        private final int[] skins = {0xFFFFDCCB,0xFFE8B58F,0xFFB97850,0xFF75452F};
+        private final int[] hairs = {0xFF684331,0xFF292126,0xFFE7BD55,0xFFB94F37,0xFFD77DA6};
+        private final int[] clothes = {0xFFC66C94,0xFF9A83C7,0xFF76A9D2,0xFF78A98A,0xFF514653};
+        AvatarRenderer(double bmi) { setBmi(bmi); }
+        void rotate(float x, float y) { angleY += x; angleX = Math.max(-22, Math.min(22, angleX + y)); }
+        void setBmi(double bmi) {
+            bodyWidth = bmi < 0 ? 1f : (bmi < 18.5 ? .88f : (bmi < 25 ? 1f : (bmi < 30 ? 1.10f : 1.18f)));
+        }
+        void setLook(int which, int value) {
+            if (which == 0) skin = value; else if (which == 1) hair = value;
+            else if (which == 2) style = value; else outfit = value;
+        }
+        @Override public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+            GLES20.glClearColor(1f, .965f, .98f, 1f);
+            GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+            GLES20.glEnable(GLES20.GL_BLEND);
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+            String vertex =
+                "uniform mat4 uMVP; uniform mat4 uModel; attribute vec3 aPosition; attribute vec3 aNormal; varying vec3 vNormal; varying vec3 vPos;" +
+                "void main(){ vec4 world=uModel*vec4(aPosition,1.0); vPos=world.xyz; vNormal=mat3(uModel)*aNormal; gl_Position=uMVP*vec4(aPosition,1.0); }";
+            String fragment =
+                "precision mediump float; uniform vec4 uColor; varying vec3 vNormal; varying vec3 vPos;" +
+                "void main(){ vec3 n=normalize(vNormal); vec3 l=normalize(vec3(-0.45,0.8,1.0)); float d=max(dot(n,l),0.0); float rim=pow(1.0-max(dot(n,normalize(vec3(0.0,0.0,1.0))),0.0),2.0)*0.12; float light=0.52+0.42*d+rim; gl_FragColor=vec4(uColor.rgb*light,uColor.a); }";
+            program = createProgram(vertex, fragment);
+            posHandle = GLES20.glGetAttribLocation(program, "aPosition");
+            normalHandle = GLES20.glGetAttribLocation(program, "aNormal");
+            mvpHandle = GLES20.glGetUniformLocation(program, "uMVP");
+            modelHandle = GLES20.glGetUniformLocation(program, "uModel");
+            colorHandle = GLES20.glGetUniformLocation(program, "uColor");
+            sphere = new Sphere(24, 18);
+        }
+        @Override public void onSurfaceChanged(GL10 gl, int width, int height) {
+            GLES20.glViewport(0, 0, width, height);
+            float ratio = (float) width / Math.max(1, height);
+            Matrix.frustumM(projection, 0, -ratio, ratio, -1, 1, 2.5f, 20f);
+        }
+        @Override public void onDrawFrame(GL10 gl) {
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
+            Matrix.setLookAtM(view,0,0f,0f,7.2f,0f,0f,0f,0f,1f,0f);
+            Matrix.multiplyMM(vp,0,projection,0,view,0);
+            GLES20.glUseProgram(program);
+            GLES20.glEnableVertexAttribArray(posHandle); GLES20.glEnableVertexAttribArray(normalHandle);
+            sphere.vertices.position(0);
+            GLES20.glVertexAttribPointer(posHandle,3,GLES20.GL_FLOAT,false,24,sphere.vertices);
+            sphere.vertices.position(3);
+            GLES20.glVertexAttribPointer(normalHandle,3,GLES20.GL_FLOAT,false,24,sphere.vertices);
+            int sk=skins[Math.max(0,Math.min(3,skin))], hc=hairs[Math.max(0,Math.min(4,hair))], cl=clothes[Math.max(0,Math.min(4,outfit))];
+            drawPart(-0.58f,-1.02f,0f,.22f,.68f,.23f,sk);
+            drawPart(.58f,-1.02f,0f,.22f,.68f,.23f,sk);
+            drawPart(-.58f,-1.62f,.10f,.25f,.17f,.36f,0xFF8A6576);
+            drawPart(.58f,-1.62f,.10f,.25f,.17f,.36f,0xFF8A6576);
+            drawPart(-.88f,.15f,0f,.19f,.67f,.20f,sk);
+            drawPart(.88f,.15f,0f,.19f,.67f,.20f,sk);
+            drawPart(0f,.92f,0f,.20f,.35f,.20f,sk);
+            drawPart(0f,.02f,0f,.66f,.82f*bodyWidth,.34f,cl);
+            drawPart(0f,.48f,.01f,.68f,.20f,.35f,cl);
+            drawPart(0f,1.22f,0f,.53f,.61f,.48f,sk);
+            drawPart(0f,1.55f,-.01f,.56f,.28f,.49f,hc);
+            if (style == 0) {
+                drawPart(-.48f,.82f,-.02f,.16f,.88f,.20f,hc);
+                drawPart(.48f,.82f,-.02f,.16f,.88f,.20f,hc);
+            } else if (style == 1) {
+                drawPart(0f,1.66f,-.02f,.55f,.17f,.48f,hc);
+            } else if (style == 2) {
+                drawPart(.55f,1.38f,-.03f,.20f,.23f,.21f,hc);
+                drawPart(.48f,1.05f,-.02f,.11f,.45f,.13f,hc);
+            } else {
+                drawPart(-.42f,1.53f,-.03f,.20f,.24f,.20f,hc);
+                drawPart(.42f,1.53f,-.03f,.20f,.24f,.20f,hc);
+                drawPart(-.25f,1.78f,-.02f,.20f,.20f,.20f,hc);
+                drawPart(.25f,1.78f,-.02f,.20f,.20f,.20f,hc);
+            }
+            drawPart(-.20f,1.25f,.425f,.045f,.065f,.025f,0xFF49343A);
+            drawPart(.20f,1.25f,.425f,.045f,.065f,.025f,0xFF49343A);
+            drawPart(-.31f,1.10f,.40f,.10f,.055f,.025f,0x55EF8FAE);
+            drawPart(.31f,1.10f,.40f,.10f,.055f,.025f,0x55EF8FAE);
+            drawPart(0f,1.02f,.44f,.10f,.025f,.025f,0xFFB66B78);
+            GLES20.glDisableVertexAttribArray(posHandle); GLES20.glDisableVertexAttribArray(normalHandle);
+        }
+        private void drawPart(float x,float y,float z,float sx,float sy,float sz,int color) {
+            Matrix.setIdentityM(model,0);
+            Matrix.rotateM(model,0,angleX,1,0,0);
+            Matrix.rotateM(model,0,angleY,0,1,0);
+            Matrix.translateM(model,0,x,y,z);
+            Matrix.scaleM(model,0,sx,sy,sz);
+            Matrix.multiplyMM(mvp,0,vp,0,model,0);
+            GLES20.glUniformMatrix4fv(mvpHandle,1,false,mvp,0);
+            GLES20.glUniformMatrix4fv(modelHandle,1,false,model,0);
+            GLES20.glUniform4f(colorHandle,Color.red(color)/255f,Color.green(color)/255f,Color.blue(color)/255f,Color.alpha(color)/255f);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,sphere.count);
+        }
+        private int createProgram(String vs,String fs) {
+            int v=GLES20.glCreateShader(GLES20.GL_VERTEX_SHADER); GLES20.glShaderSource(v,vs); GLES20.glCompileShader(v);
+            int f=GLES20.glCreateShader(GLES20.GL_FRAGMENT_SHADER); GLES20.glShaderSource(f,fs); GLES20.glCompileShader(f);
+            int p=GLES20.glCreateProgram(); GLES20.glAttachShader(p,v); GLES20.glAttachShader(p,f); GLES20.glLinkProgram(p);
+            return p;
+        }
+    }
+
+    private static class Sphere {
+        final FloatBuffer vertices; final int count;
+        Sphere(int stacks,int slices) {
+            java.util.ArrayList<Float> data = new java.util.ArrayList<>();
+            for(int i=0;i<stacks;i++) {
+                double lat0=Math.PI*(-.5+(double)i/stacks), lat1=Math.PI*(-.5+(double)(i+1)/stacks);
+                for(int j=0;j<slices;j++) {
+                    double lon0=2*Math.PI*j/slices, lon1=2*Math.PI*(j+1)/slices;
+                    float[] a=point(lat0,lon0), b=point(lat1,lon0), c=point(lat1,lon1), d=point(lat0,lon1);
+                    add(data,a); add(data,b); add(data,c); add(data,a); add(data,c); add(data,d);
+                }
+            }
+            float[] raw=new float[data.size()]; for(int i=0;i<raw.length;i++) raw[i]=data.get(i);
+            vertices=ByteBuffer.allocateDirect(raw.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+            vertices.put(raw).position(0); count=raw.length/6;
+        }
+        private static float[] point(double lat,double lon) {
+            float x=(float)(Math.cos(lat)*Math.cos(lon)), y=(float)Math.sin(lat), z=(float)(Math.cos(lat)*Math.sin(lon));
+            return new float[]{x,y,z,x,y,z};
+        }
+        private static void add(java.util.ArrayList<Float> out,float[] v) { for(float n:v) out.add(n); }
+    }
+
     private class AvatarView extends View {
         private final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private double bmi; private int skin,hair,style,outfit; private float pulse;
@@ -886,7 +1092,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
-    private void addAvatarChoice(LinearLayout panel, String title, String[] options, String key, AvatarView avatar, int which) {
+    private void addAvatarChoice(LinearLayout panel, String title, String[] options, String key, GLAvatarView avatar, int which) {
         TextView caption = label(title);
         caption.setTypeface(null, Typeface.BOLD);
         panel.addView(caption);
