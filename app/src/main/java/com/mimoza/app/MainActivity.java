@@ -443,7 +443,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         bottomNav.setPadding(dp(4), dp(7), dp(4), dp(4));
         bottomNav.setBackground(roundedBackground(Color.WHITE, 22, 0xFFF8DCE7));
         Button homeTab = button("⌂\\nAna Menü");
-        Button petTab = button("🐰\\nEvcilim");
+        Button petTab = button("🐈\\nDuman");
         Button progressTab = button("↗\\nİlerlemem");
         homeTab.setTextSize(11); petTab.setTextSize(11); progressTab.setTextSize(11);
         homeTab.setOnClickListener(v -> scroll.smoothScrollTo(0, 0));
@@ -1238,7 +1238,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                             .withEndAction(() -> host.removeView(sad)).start()).start();
         } else {
             showChoiceBalloonAnimation("🎈");
-            showPetNotification("Minik dostun çok sevindi! 🎉", "Kilon arttı; minik dostun da seninle birlikte büyüyor. 🐰");
+            showPetNotification("Minik dostun çok sevindi! 🎉", "Kilon arttı; Duman da seninle birlikte sevindi! 🐈");
         }
     }
 
