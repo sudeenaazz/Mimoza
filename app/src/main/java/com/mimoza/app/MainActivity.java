@@ -846,6 +846,38 @@ public class MainActivity extends Activity implements SensorEventListener {
             addPlanCheck(list, today, "sample_" + i, item);
         }
         addCard(list);
+
+        addSection("Evdeki malzemelerimle menü 🍓");
+        addTextCard("Evde bulunan malzemeleri virgülle ayırarak yaz. Mimoza, elindeki malzemelere uyan kahvaltı, öğle, akşam ve ara öğün fikirleri oluştursun. İnternetsiz de çalışır.");
+        EditText pantryInput = new EditText(this);
+        pantryInput.setHint("Örn. yumurta, yoğurt, patates, makarna, muz");
+        pantryInput.setMinLines(2);
+        pantryInput.setGravity(Gravity.TOP);
+        pantryInput.setText(prefs.getString("pantry_ingredients", ""));
+        addCard(pantryInput);
+        LinearLayout pantryResults = new LinearLayout(this);
+        pantryResults.setOrientation(LinearLayout.VERTICAL);
+        String savedPantryPlan = prefs.getString(today + "_pantry_plan", "");
+        if (!savedPantryPlan.isEmpty()) addTextCard(savedPantryPlan);
+        Button makePantryPlan = button("Malzemelerimle menü oluştur ✨");
+        makePantryPlan.setOnClickListener(v -> {
+            String ingredients = pantryInput.getText().toString().trim();
+            if (ingredients.isEmpty()) {
+                Toast.makeText(this, "Önce evdeki malzemeleri yaz 🌸", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            prefs.edit().putString("pantry_ingredients", ingredients).apply();
+            String plan = buildPantryPlan(ingredients);
+            prefs.edit().putString(today + "_pantry_plan", plan).apply();
+            pantryResults.removeAllViews();
+            TextView result = label(plan);
+            result.setTextSize(14);
+            pantryResults.addView(result);
+            animatePop(result, 0);
+        });
+        addCard(makePantryPlan);
+        addCard(pantryResults);
+
         addSection("Kendi beslenme listem 💗");
         addTextCard("Kendi listeni buraya ekleyebilirsin. Her satıra bir öğün veya yiyecek yaz; her gün tamamladıklarını ayrı ayrı işaretleyebilirsin.");
         LinearLayout customList = new LinearLayout(this);
@@ -876,6 +908,55 @@ public class MainActivity extends Activity implements SensorEventListener {
                     }).setNegativeButton("İptal", null).show();
         });
         addCard(addCustom);
+    }
+
+    private String buildPantryPlan(String rawIngredients) {
+        String normalized = normalizeFoodText(rawIngredients);
+        String[][] recipes = {
+            {"Kahvaltı","Yumurtalı peynirli omlet","yumurta peynir süt"},
+            {"Kahvaltı","Menemen","yumurta domates biber"},
+            {"Kahvaltı","Yoğurtlu muz ve yulaf kasesi","yogurt muz yulaf sut"},
+            {"Kahvaltı","Peynirli tost","ekmek peynir kasar"},
+            {"Ara öğün","Muzlu süt","muz sut"},
+            {"Ara öğün","Yoğurt ve meyve kasesi","yogurt elma muz cilek"},
+            {"Ara öğün","Peynirli ekmek","ekmek peynir"},
+            {"Öğle","Patatesli yumurta","patates yumurta sogan"},
+            {"Öğle","Domatesli makarna","makarna domates peynir"},
+            {"Öğle","Yoğurtlu makarna","makarna yogurt"},
+            {"Öğle","Mercimek yemeği","mercimek sogan salca"},
+            {"Öğle","Pirinç pilavı ve yoğurt","pirinc yogurt"},
+            {"Akşam","Sebzeli omlet","yumurta kabak biber domates"},
+            {"Akşam","Nohut yemeği","nohut sogan salca"},
+            {"Akşam","Tavuklu patates","tavuk patates havuc"},
+            {"Akşam","Peynirli fırın patates","patates peynir yogurt"},
+            {"Akşam","Sebzeli bulgur pilavı","bulgur domates biber sogan"}
+        };
+        String[] slots = {"Kahvaltı","Ara öğün","Öğle","Akşam"};
+        StringBuilder out = new StringBuilder("🌷 EVDEKİ MALZEMELERİNE GÖRE ÖRNEK MENÜ\n");
+        java.util.HashSet<String> used = new java.util.HashSet<>();
+        int matched = 0;
+        for (String slot : slots) {
+            int best = -1, bestScore = 0;
+            for (int i = 0; i < recipes.length; i++) {
+                if (!slot.equals(recipes[i][0]) || used.contains(recipes[i][1])) continue;
+                int score = 0;
+                for (String ingredient : recipes[i][2].split(" ")) {
+                    if (normalized.contains(ingredient)) score++;
+                }
+                if (score > bestScore) { bestScore = score; best = i; }
+            }
+            if (best >= 0 && bestScore > 0) {
+                out.append("\n").append(slot).append(": ").append(recipes[best][1])
+                        .append(" (eşleşen malzeme: ").append(bestScore).append(")\n");
+                used.add(recipes[best][1]); matched++;
+            } else {
+                out.append("\n").append(slot).append(": Bu öğün için yazdığın malzemelerle net bir eşleşme bulamadım; eksik malzemeyi ayrıca kontrol et.\n");
+            }
+        }
+        out.append("\nAra öğün fikri: Elindeki meyve, süt, yoğurt veya peynirden uygun olanı kullanabilirsin.");
+        if (matched == 0) out.append("\nMalzemeleri tek tek ve virgülle ayırarak tekrar yazmayı deneyebilirsin.");
+        out.append("\n\nBu liste, yazdığın malzemelerle eşleşen pratik yemek fikirleridir; tıbbi/kişiye özel diyet değildir. Porsiyonları iştahına, alerjilerine ve doktor/diyetisyen önerilerine göre ayarla. Beyin ve kelle içeren yemek önerilmez.");
+        return out.toString();
     }
 
     private void addPlanCheck(LinearLayout parent, String day, String id, String text) {
