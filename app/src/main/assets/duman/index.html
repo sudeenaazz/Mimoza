@@ -129,6 +129,7 @@ function loadRealCat(url,timeoutMs=14000){
 async function showProfessionalCat(){
  const loading=document.getElementById('loading3d');
  const sources=[
+  './british-shorthair-rigged.glb',
   './british-shorthair-cat-animated.glb',
   './british-shorthair-cat.glb',
   'https://mint.gg/free-3d-models/download/british-shorthair-cat.glb',
@@ -146,7 +147,7 @@ async function showProfessionalCat(){
  }
  model=new THREE.Group();const asset=gltf.scene;model.add(asset);
  // Duman'ın tüylerini daha koyu füme-gri yap; mevcut doku detaylarını koru.
- asset.traverse(node=>{if(!node.isMesh)return;const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(material=>{if(material?.color){if(!/eye|iris|pupil|nose|mouth|tongue|tooth/i.test(material.name||'')){material.color.multiplyScalar(0.30);material.color.r*=0.88;material.color.g*=0.94;}}if(material){material.roughness=Math.max(material.roughness||0.7,0.78);material.needsUpdate=true;}});});
+ asset.traverse(node=>{if(!node.isMesh)return;const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(material=>{if(material?.color){if(!/eye|iris|pupil|nose|mouth|tongue|tooth/i.test(material.name||'')){material.color.multiplyScalar(0.58);material.color.r*=0.92;material.color.g*=0.96;}}if(material){material.roughness=Math.max(material.roughness||0.7,0.82);material.needsUpdate=true;}});});
  const box=new THREE.Box3().setFromObject(asset),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
  const targetHeight=1.52,scale=targetHeight/Math.max(size.y,.001);asset.scale.setScalar(scale);
  asset.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
@@ -182,7 +183,8 @@ async function showProfessionalCat(){
  const walkKey=findClip(['walk']);
  const trotKey=findClip(['trot']);
  const runKey=findClip(['run']);
- const petKey=findClip(['pet','stroke','affection','happy','purr','sit']);
+ const petKey=findClip(['pet','stroke','affection','happy','purr']);
+ const sitKey=findClip(['sit']);
  const eatKey=findClip(['eat','eating','chew','food']);
  const drinkKey=findClip(['drink','drinking','water']);
  const blinkKey=findClip(['blink','closeeye','eyeclose']);
@@ -194,6 +196,8 @@ async function showProfessionalCat(){
  if(trotKey)actions.trot=actions[trotKey];
  if(runKey)actions.run=actions[runKey];
  if(petKey)actions.pet=actions[petKey];
+ if(sitKey)actions.sit=actions[sitKey];
+ if(callKey)actions.meow=actions[callKey];
  if(eatKey)actions.eat=actions[eatKey];
  if(drinkKey)actions.drink=actions[drinkKey];
  if(blinkKey)actions.blink=actions[blinkKey];
@@ -261,7 +265,7 @@ function petReaction(side=0){
    if(neckBone){neckBone.rotation.x=nx;neckBone.rotation.y=ny;}
    if(bodyBone)bodyBone.rotation.x=bx;
    tailStart.forEach(o=>{o.b.rotation.x=o.x;o.b.rotation.y=o.y;o.b.rotation.z=o.z;});
-   model.rotation.x=mx;model.rotation.z=mz;if(mixer)mixer.timeScale=oldMixerTimeScale;petBusy=false;
+   model.rotation.x=mx;model.rotation.z=mz;if(mixer)mixer.timeScale=oldMixerTimeScale;petBusy=false;if(actions.meow)play('meow',true);
   }
  }
  requestAnimationFrame(frame);blink();
@@ -334,7 +338,7 @@ function tick(){
  }
  controls.update();renderer.render(scene,camera);
 }tick();
-syncFromMimoza();update();setInterval(()=>{syncFromMimoza();update();},11000);
+syncFromMimoza();update();\nlet nextNaturalMove=performance.now()+18000;\nsetInterval(()=>{\n syncFromMimoza();update();\n if(ready&&!petBusy&&performance.now()>nextNaturalMove){\n  if(actions.walk){play('walk',true);setStatus('Duman biraz dolaşıyor 🐾');}\n  nextNaturalMove=performance.now()+22000+Math.random()*12000;\n }\n},1000);
 }).catch(error=>{
  const loading=document.getElementById('loading3d');
  if(loading)loading.textContent='3D modül hatası: '+(error?.message||String(error));
