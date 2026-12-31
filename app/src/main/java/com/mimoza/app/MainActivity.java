@@ -91,101 +91,65 @@ public class MainActivity extends Activity implements SensorEventListener {
         calorieTotal.setTextSize(20);
         calorieTotal.setTypeface(null, Typeface.BOLD);
         addCard(calorieTotal);
-        TextView calorieReference = label("Genel yetişkin referansı: 2000 kcal/gün. Bu kişisel hedef değildir; ihtiyaç yaşa, vücut özelliklerine ve hareketliliğe göre değişir.");
+        TextView calorieReference = label("Genel yetişkin referansı: 2000 kcal/gün. Bu kişisel hedef değildir; ihtiyaç kişiye göre değişir.");
         calorieReference.setTextSize(13);
         addCard(calorieReference);
         ProgressBar calorieProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         calorieProgress.setMax(2000);
         calorieProgress.setProgress(Math.min(2000, prefs.getInt(today + "_calorie_total", 0)));
         addCard(calorieProgress);
-        String[] foodNames = {"Yumurta", "Beyaz peynir", "Kaşar peyniri", "Ekmek", "Pirinç pilavı", "Makarna", "Tavuk", "Yoğurt", "Muz", "Elma", "Patates", "Zeytinyağı", "Ceviz", "Badem", "Mercimek çorbası"};
-        int[] foodKcalPer100g = {155, 260, 350, 265, 130, 158, 165, 60, 89, 52, 87, 884, 654, 579, 60};
-        Spinner foodSpinner = new Spinner(this);
-        setSpinner(foodSpinner, foodNames);
-        addCard(foodSpinner);
-        EditText gramInput = new EditText(this);
-        gramInput.setHint("Miktar (gram)");
-        gramInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        addCard(gramInput);
-        TextView foodPreview = label("Seçilen yiyeceğin kalorisi burada görünecek.");
-        addCard(foodPreview);
-        foodSpinner.setOnItemSelectedListener(new SimpleItemListener(pos -> {
-            String grams = gramInput.getText().toString().trim();
-            int amount = grams.isEmpty() ? 100 : Math.max(1, Integer.parseInt(grams));
-            foodPreview.setText(foodNames[pos] + " (" + amount + " g): yaklaşık " + Math.round(foodKcalPer100g[pos] * amount / 100f) + " kcal");
-        }));
-        gramInput.addTextChangedListener(new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int st, int count, int after) {}
-            public void onTextChanged(CharSequence s, int st, int before, int count) {
-                try {
-                    int pos = foodSpinner.getSelectedItemPosition();
-                    int amount = s.length() == 0 ? 100 : Math.max(1, Integer.parseInt(s.toString()));
-                    foodPreview.setText(foodNames[pos] + " (" + amount + " g): yaklaşık " + Math.round(foodKcalPer100g[pos] * amount / 100f) + " kcal");
-                } catch (Exception ignored) {}
-            }
-            public void afterTextChanged(android.text.Editable e) {}
-        });
+        EditText foodNameInput = new EditText(this);
+        foodNameInput.setHint("Yediğin yemeğin adı");
+        foodNameInput.setSingleLine(true);
+        addCard(foodNameInput);
+        EditText foodCalorieInput = new EditText(this);
+        foodCalorieInput.setHint("Porsiyonun kalorisi (kcal)");
+        foodCalorieInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        addCard(foodCalorieInput);
         TextView entriesView = label(prefs.getString(today + "_calorie_entries", "Henüz yiyecek eklemedin."));
         entriesView.setTextSize(14);
         addCard(entriesView);
-        Button addFood = button("Yediğim yiyeceği ekle");
+        Button addFood = button("Yemeği kalori listeme ekle");
         addFood.setOnClickListener(v -> {
-            String grams = gramInput.getText().toString().trim();
-            if (grams.isEmpty()) {
-                Toast.makeText(this, "Gram miktarını gir.", Toast.LENGTH_SHORT).show();
+            String name = foodNameInput.getText().toString().trim();
+            String kcalText = foodCalorieInput.getText().toString().trim();
+            if (name.isEmpty() || kcalText.isEmpty()) {
+                Toast.makeText(this, "Yemek adını ve kalorisini gir.", Toast.LENGTH_SHORT).show();
                 return;
             }
             try {
-                int amount = Integer.parseInt(grams);
-                if (amount <= 0 || amount > 3000) {
-                    Toast.makeText(this, "1–3000 gram arasında bir miktar gir.", Toast.LENGTH_SHORT).show();
+                int kcal = Integer.parseInt(kcalText);
+                if (kcal <= 0 || kcal > 10000) {
+                    Toast.makeText(this, "1–10000 kcal arasında geçerli bir değer gir.", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                int pos = foodSpinner.getSelectedItemPosition();
-                int kcal = Math.round(foodKcalPer100g[pos] * amount / 100f);
                 int total = prefs.getInt(today + "_calorie_total", 0) + kcal;
                 String oldEntries = prefs.getString(today + "_calorie_entries", "");
-                String entry = foodNames[pos] + " - " + amount + " g - " + kcal + " kcal";
+                String entry = name + " - " + kcal + " kcal";
                 String updatedEntries = oldEntries.isEmpty() ? entry : oldEntries + "\\n" + entry;
                 prefs.edit().putInt(today + "_calorie_total", total).putString(today + "_calorie_entries", updatedEntries).apply();
                 calorieTotal.setText("Bugün aldığın: " + total + " kcal");
                 calorieProgress.setProgress(Math.min(2000, total));
-                calorieReference.setText("Genel yetişkin referansı: 2000 kcal/gün. Bu kişisel hedef değildir; ihtiyaç yaşa, vücut özelliklerine ve hareketliliğe göre değişir. Referansa kalan: " + Math.max(0, 2000 - total) + " kcal");
+                calorieReference.setText("Genel yetişkin referansı: 2000 kcal/gün. Kalan: " + Math.max(0, 2000 - total) + " kcal (kişisel hedef değildir).");
                 entriesView.setText(updatedEntries);
-                gramInput.setText("");
+                foodNameInput.setText("");
+                foodCalorieInput.setText("");
             } catch (NumberFormatException e) {
-                Toast.makeText(this, "Geçerli bir gram miktarı gir.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Kaloriyi sayı olarak gir.", Toast.LENGTH_SHORT).show();
             }
         });
         addCard(addFood);
+
         addSection("Su takibim 💧");
         TextView waterTotal = label("Bugün kaydedilen: " + prefs.getInt(today + "_water", 0) + " ml");
         waterTotal.setTextSize(17);
+        waterTotal.setTypeface(null, Typeface.BOLD);
         addCard(waterTotal);
-        EditText waterInput = new EditText(this);
-        waterInput.setHint("İçtiğin miktar (ml)");
-        waterInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        addCard(waterInput);
-        Button addWater = button("Su miktarını ekle");
-        addWater.setOnClickListener(v -> {
-            String value = waterInput.getText().toString().trim();
-            if (value.isEmpty()) return;
-            try {
-                int ml = Integer.parseInt(value);
-                if (ml <= 0 || ml > 5000) {
-                    Toast.makeText(this, "Lütfen geçerli bir miktar gir.", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                int total = prefs.getInt(today + "_water", 0) + ml;
-                prefs.edit().putInt(today + "_water", total).apply();
-                waterTotal.setText("Bugün kaydedilen: " + total + " ml");
-                waterInput.setText("");
-            } catch (NumberFormatException e) {
-                Toast.makeText(this, "Miktarı sayı olarak gir.", Toast.LENGTH_SHORT).show();
-            }
-        });
-        addCard(addWater);
-        addTextCard("Su miktarını kendi içtiğin ölçüye göre kaydet. Uygulama sabit bir su hedefi dayatmaz.");
+        addTextCard("İçtiğin miktarı seç. Her miktarı gün içinde en fazla 3 kez işaretleyebilirsin.");
+        for (int ml : new int[]{50, 100, 150, 200, 250}) {
+            addWaterChoice(ml, today, waterTotal);
+        }
+        addTextCard("Su kayıtları gün bazında saklanır; yeni günün sayacı sıfırdan başlar.");
 
         addSection("Adım sayacım 👟");
         stepsValue = label(stepSensor == null ? "Bu cihazda adım sensörü bulunamadı." : "Bugünkü adım: " + prefs.getInt(today + "_steps", 0));
@@ -236,6 +200,71 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         addTextCard("Not: Bu uygulama tanı koymaz ve kişiye özel beslenme planı oluşturmaz. Özellikle çabuk doyma veya iştahsızlık devam ediyorsa bir doktor/diyetisyenle görüşüp planını onların önerilerine göre düzenle.");
         setContentView(root);
+    }
+
+    private void addWaterChoice(int ml, String day, TextView totalView) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        CheckBox check = new CheckBox(this);
+        check.setText(ml + " ml");
+        check.setTextColor(DARK);
+        check.setTextSize(15);
+        check.setButtonTintList(android.content.res.ColorStateList.valueOf(PINK));
+        TextView countView = label("0 / 3");
+        countView.setGravity(Gravity.CENTER);
+        Button minus = button("−");
+        Button plus = button("+");
+        LinearLayout.LayoutParams control = new LinearLayout.LayoutParams(dp(48), dp(42));
+        control.leftMargin = dp(4);
+        LinearLayout.LayoutParams countParams = new LinearLayout.LayoutParams(dp(54), -2);
+        countParams.leftMargin = dp(5);
+        row.addView(check, new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(minus, control);
+        row.addView(countView, countParams);
+        row.addView(plus, control);
+        addCard(row);
+        String countKey = day + "_water_count_" + ml;
+        final int[] count = {Math.max(0, Math.min(3, prefs.getInt(countKey, 0)))};
+        final boolean[] updating = {false};
+        Runnable refresh = () -> {
+            countView.setText(count[0] + " / 3");
+            updating[0] = true;
+            check.setChecked(count[0] > 0);
+            updating[0] = false;
+            totalView.setText("Bugün kaydedilen: " + prefs.getInt(day + "_water", 0) + " ml");
+        };
+        refresh.run();
+        check.setOnCheckedChangeListener((button, checked) -> {
+            if (updating[0]) return;
+            int difference = checked ? 1 - count[0] : -count[0];
+            if (checked && count[0] == 3) {
+                Toast.makeText(this, "Bu miktarı en fazla 3 kez seçebilirsin.", Toast.LENGTH_SHORT).show();
+                refresh.run();
+                return;
+            }
+            count[0] = checked ? 1 : 0;
+            prefs.edit().putInt(countKey, count[0])
+                    .putInt(day + "_water", Math.max(0, prefs.getInt(day + "_water", 0) + difference * ml)).apply();
+            refresh.run();
+        });
+        plus.setOnClickListener(v -> {
+            if (count[0] >= 3) {
+                Toast.makeText(this, "Bu miktarı en fazla 3 kez seçebilirsin.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            count[0]++;
+            prefs.edit().putInt(countKey, count[0])
+                    .putInt(day + "_water", prefs.getInt(day + "_water", 0) + ml).apply();
+            refresh.run();
+        });
+        minus.setOnClickListener(v -> {
+            if (count[0] <= 0) return;
+            count[0]--;
+            prefs.edit().putInt(countKey, count[0])
+                    .putInt(day + "_water", Math.max(0, prefs.getInt(day + "_water", 0) - ml)).apply();
+            refresh.run();
+        });
     }
 
     private void addSection(String text) {
