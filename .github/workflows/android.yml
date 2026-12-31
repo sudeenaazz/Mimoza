@@ -26,8 +26,8 @@ jobs:
           python3 -c "from pathlib import Path; p=Path('app/src/main/assets/duman/british-shorthair-cat.glb'); b=p.read_bytes(); assert b[:4] == b'glTF' and len(b) > 100000, f'Invalid GLB: {len(b)} bytes'; print(f'Duman model bundled: {len(b)} bytes')"
       - name: Download realistic rigged British Shorthair model
         run: |
-          curl -fL --retry 3 --connect-timeout 20 --max-time 180 \\
-            "https://vinish-models.pages.dev/cats/british-shorthair.glb" \\
+          curl -fL --retry 3 --connect-timeout 20 --max-time 180 \
+            "https://vinish-models.pages.dev/cats/british-shorthair.glb" \
             -o app/src/main/assets/duman/british-shorthair-rigged.glb
           python3 - <<'PY'
           import json, struct
