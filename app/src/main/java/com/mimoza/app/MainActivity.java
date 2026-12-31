@@ -19,6 +19,7 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.content.Intent;
 import android.content.Context;
+import android.view.ContextThemeWrapper;
 import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
@@ -359,7 +360,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         Button add = button("+ Saat ekle");
         add.setOnClickListener(v -> {
             java.util.Calendar now = java.util.Calendar.getInstance();
-            new TimePickerDialog(this, (picker, hour, minute) -> {
+            new TimePickerDialog(new ContextThemeWrapper(this, R.style.MimozaTimePicker), (picker, hour, minute) -> {
                 String time = String.format(Locale.getDefault(), "%02d:%02d", hour, minute);
                 java.util.ArrayList<String> list = new java.util.ArrayList<>();
                 String current = prefs.getString(key + "_times", "");
