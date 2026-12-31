@@ -171,47 +171,52 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (root == null || isFinishing() || root.getWidth() == 0 || root.getHeight() == 0) return;
         final android.view.ViewGroupOverlay overlay = root.getOverlay();
         final int w = root.getWidth(), h = root.getHeight();
-        final int size = dp(66);
-        final TextView balloon = new TextView(this);
-        balloon.setText(emoji);
-        balloon.setTextSize(29);
-        balloon.setGravity(Gravity.CENTER);
-        balloon.setTextColor(DARK);
-        balloon.setBackground(roundedBackground(0xFFFFE7F0, 40, 0xFFE9A9C3));
-        balloon.setElevation(dp(8));
-        balloon.setAlpha(0f);
-        balloon.setScaleX(.55f);
-        balloon.setScaleY(.55f);
-        balloon.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
-        balloon.layout(0, 0, size, size);
-        int left = Math.max(0, Math.min(w - size, w / 2 - size / 2 + dp((int)(Math.random() * 90) - 45)));
-        balloon.offsetLeftAndRight(left);
-        balloon.offsetTopAndBottom(h - dp(18));
-        overlay.add(balloon);
+        final String[] decorations = {emoji, emoji, emoji, emoji, "♡", "♡", "✦", "✧", "🌸", "✨", emoji, "♡", emoji, "✧"};
+        final android.view.animation.Interpolator ease = new android.view.animation.AccelerateDecelerateInterpolator();
+        for (int i = 0; i < decorations.length; i++) {
+            final int size = dp(i % 4 == 0 ? 62 : (i % 3 == 0 ? 52 : 46));
+            final TextView balloon = new TextView(this);
+            balloon.setText(decorations[i]);
+            balloon.setTextSize(decorations[i].equals(emoji) ? 27 : 22);
+            balloon.setGravity(Gravity.CENTER);
+            balloon.setBackground(roundedBackground(i % 3 == 0 ? 0xFFFFDCEB : 0xFFFFEFF5, 40, 0xFFE9A9C3));
+            balloon.setElevation(dp(7));
+            balloon.setAlpha(0f);
+            balloon.setScaleX(.45f);
+            balloon.setScaleY(.45f);
+            balloon.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
+            balloon.layout(0, 0, size, size);
+            int left = Math.max(0, Math.min(w - size, (int)((i + .5f) * w / decorations.length) - size / 2));
+            balloon.offsetLeftAndRight(left);
+            balloon.offsetTopAndBottom(h - dp(8) + (i % 3) * dp(16));
+            overlay.add(balloon);
 
-        final TextView string = new TextView(this);
-        string.setText("〰");
-        string.setTextColor(0xFFDB91B0);
-        string.setTextSize(17);
-        string.setGravity(Gravity.CENTER);
-        string.setAlpha(0f);
-        int stringW = dp(24), stringH = dp(25);
-        string.measure(View.MeasureSpec.makeMeasureSpec(stringW, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(stringH, View.MeasureSpec.EXACTLY));
-        string.layout(0, 0, stringW, stringH);
-        string.offsetLeftAndRight(left + size / 2 - stringW / 2);
-        string.offsetTopAndBottom(h + dp(40));
-        overlay.add(string);
+            final TextView string = new TextView(this);
+            string.setText("〰");
+            string.setTextColor(0xFFDB91B0);
+            string.setTextSize(15);
+            string.setGravity(Gravity.CENTER);
+            string.setAlpha(0f);
+            int sw = dp(22), sh = dp(24);
+            string.measure(View.MeasureSpec.makeMeasureSpec(sw, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(sh, View.MeasureSpec.EXACTLY));
+            string.layout(0, 0, sw, sh);
+            string.offsetLeftAndRight(left + size / 2 - sw / 2);
+            string.offsetTopAndBottom(h + dp(42) + (i % 3) * dp(16));
+            overlay.add(string);
 
-        android.view.animation.Interpolator floatEase = new android.view.animation.AccelerateDecelerateInterpolator();
-        balloon.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                .translationY(-h * .72f).translationX(dp((int)(Math.random() * 70) - 35))
-                .rotation(-9f).setDuration(2600).setInterpolator(floatEase)
-                .withEndAction(() -> overlay.remove(balloon)).start();
-        string.animate().alpha(.8f).translationY(-h * .72f)
-                .setDuration(2600).setInterpolator(floatEase)
-                .withEndAction(() -> overlay.remove(string)).start();
+            long delay = i * 65L;
+            float drift = dp((i % 2 == 0 ? 1 : -1) * (12 + (i % 4) * 9));
+            balloon.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                    .translationY(-h * (.70f + (i % 4) * .045f))
+                    .translationX(drift).rotation((i % 2 == 0 ? 1 : -1) * (7 + i % 5))
+                    .setStartDelay(delay).setDuration(3000 + (i % 3) * 250)
+                    .setInterpolator(ease).withEndAction(() -> overlay.remove(balloon)).start();
+            string.animate().alpha(.85f).translationY(-h * (.70f + (i % 4) * .045f))
+                    .setStartDelay(delay).setDuration(3000 + (i % 3) * 250)
+                    .setInterpolator(ease).withEndAction(() -> overlay.remove(string)).start();
+        }
     }
 
     private void showFoodSparkleAnimation() {
