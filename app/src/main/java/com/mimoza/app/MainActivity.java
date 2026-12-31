@@ -81,11 +81,90 @@ public class MainActivity extends Activity implements SensorEventListener {
         splash.show();
         if (splash.getWindow() != null) { splash.getWindow().setBackgroundDrawableResource(android.R.color.transparent); splash.getWindow().setLayout(-1, -2); }
         flower.setScaleX(.2f); flower.setScaleY(.2f); flower.setAlpha(0f);
-        flower.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(650).setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start();
+        flower.animate().scaleX(1f).scaleY(1f).alpha(1f).rotation(360f).setDuration(900).setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start();
+        flower.animate().scaleX(1.08f).scaleY(1.08f).setStartDelay(950).setDuration(550).withEndAction(() ->
+                flower.animate().scaleX(1f).scaleY(1f).setDuration(550).start()).start();
+        addSplashSparkles(box);
         name.setAlpha(0f); name.setTranslationY(dp(18));
         name.animate().alpha(1f).translationY(0).setStartDelay(220).setDuration(500).start();
         tagline.setAlpha(0f); tagline.animate().alpha(1f).setStartDelay(480).setDuration(500).start();
         box.postDelayed(() -> { if (!isFinishing() && splash.isShowing()) splash.dismiss(); }, 1900);
+    }
+
+
+    private void showActionAnimation(String emoji, String message) {
+        if (root == null || isFinishing()) return;
+        final TextView bubble = new TextView(this);
+        bubble.setText(emoji + "  " + message + "  ✨");
+        bubble.setTextColor(0xFF713B56);
+        bubble.setTextSize(17);
+        bubble.setTypeface(null, Typeface.BOLD);
+        bubble.setGravity(Gravity.CENTER);
+        bubble.setPadding(dp(18), dp(12), dp(18), dp(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFFFFF0F6);
+        bg.setCornerRadius(dp(28));
+        bg.setStroke(dp(1), 0xFFF0BBD0);
+        bubble.setBackground(bg);
+        bubble.setElevation(dp(12));
+        bubble.setAlpha(0f);
+        bubble.setScaleX(.55f);
+        bubble.setScaleY(.55f);
+        int width = Math.min(getResources().getDisplayMetrics().widthPixels - dp(32), dp(340));
+        android.view.ViewGroupOverlay overlay = root.getOverlay();
+        overlay.add(bubble);
+        bubble.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(dp(70), View.MeasureSpec.AT_MOST));
+        int bw = bubble.getMeasuredWidth(), bh = bubble.getMeasuredHeight();
+        bubble.layout(0, 0, bw, bh);
+        bubble.setX((root.getWidth() - bw) / 2f);
+        bubble.setY(Math.max(dp(90), root.getHeight() * .38f));
+        bubble.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(-dp(18))
+                .setDuration(360).setInterpolator(new android.view.animation.OvershootInterpolator(1.5f))
+                .withEndAction(() -> bubble.animate().alpha(0f).translationY(-dp(78))
+                        .setStartDelay(650).setDuration(420)
+                        .withEndAction(() -> overlay.remove(bubble)).start()).start();
+        final TextView spark = new TextView(this);
+        spark.setText("✦  ♡  ✧");
+        spark.setTextColor(PINK);
+        spark.setTextSize(25);
+        spark.setAlpha(0f);
+        overlay.add(spark);
+        spark.measure(View.MeasureSpec.makeMeasureSpec(dp(140), View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(dp(40), View.MeasureSpec.AT_MOST));
+        spark.layout(0, 0, spark.getMeasuredWidth(), spark.getMeasuredHeight());
+        spark.setX(Math.max(0, (root.getWidth() - spark.getMeasuredWidth()) / 2f));
+        spark.setY(bubble.getY() + dp(55));
+        spark.animate().alpha(1f).rotation(12f).translationY(dp(22)).setDuration(500)
+                .withEndAction(() -> spark.animate().alpha(0f).translationY(dp(60)).setDuration(350)
+                        .withEndAction(() -> overlay.remove(spark)).start()).start();
+    }
+
+    private void addSplashSparkles(LinearLayout box) {
+        final String[] symbols = {"♡", "✦", "✧", "♥", "✨"};
+        final int[] colors = {0xFFE99AB9, 0xFFCB79A0, 0xFFF0B8CF, 0xFFE7A2BD, 0xFFBE698F};
+        for (int i = 0; i < symbols.length; i++) {
+            final TextView star = new TextView(this);
+            star.setText(symbols[i]);
+            star.setTextColor(colors[i]);
+            star.setTextSize(i == 4 ? 25 : 28);
+            star.setAlpha(.15f);
+            box.getOverlay().add(star);
+            final int index = i;
+            star.post(() -> {
+                star.measure(View.MeasureSpec.makeMeasureSpec(dp(42), View.MeasureSpec.AT_MOST),
+                        View.MeasureSpec.makeMeasureSpec(dp(42), View.MeasureSpec.AT_MOST));
+                star.layout(0, 0, star.getMeasuredWidth(), star.getMeasuredHeight());
+                star.setX(dp(8 + index * 54));
+                star.setY(dp(20 + (index % 2) * 38));
+                android.animation.ObjectAnimator rise = android.animation.ObjectAnimator.ofFloat(star, "translationY", 0f, -dp(22));
+                rise.setDuration(850 + index * 130L);
+                rise.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+                rise.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+                rise.start();
+                star.animate().alpha(.9f).setDuration(450 + index * 80L).start();
+            });
+        }
     }
 
     private void buildScreen() {
@@ -1013,6 +1092,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         result.setTypeface(null, Typeface.BOLD);
         results.addView(result);
         animatePop(result, 0);
+        showActionAnimation("🍓", "Afiyet olsun! +" + kcal + " kcal");
         TextView note = label("Tarif ve standart porsiyon üzerinden tahmindir; malzeme ve porsiyon büyüklüğüne göre değişebilir.");
         note.setTextSize(13);
         results.addView(note);
@@ -1052,7 +1132,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             updating[0] = true;
             check.setChecked(count[0] > 0);
             updating[0] = false;
-            totalView.setText("Bugün kaydedilen: " + prefs.getInt(day + "_water", 0) + " ml");
+            int currentWater = prefs.getInt(day + "_water", 0);
+            totalView.setText("Bugün kaydedilen: " + currentWater + " ml");
+            animatePop(totalView, 0);
         };
         refresh.run();
         java.util.function.IntConsumer changeCount = amount -> {
@@ -1066,6 +1148,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             prefs.edit().putInt(countKey, count[0])
                     .putInt(day + "_water", Math.max(0, prefs.getInt(day + "_water", 0) + difference * ml)).apply();
             refresh.run();
+            if (difference > 0) showActionAnimation("💧", "Harika! " + (difference * ml) + " ml su içtin!");
+            else if (difference < 0) showActionAnimation("↩️", "Su kaydı güncellendi");
         };
         check.setOnCheckedChangeListener((button, checked) -> {
             if (updating[0]) return;
