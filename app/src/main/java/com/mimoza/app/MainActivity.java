@@ -237,37 +237,30 @@ public class MainActivity extends Activity implements SensorEventListener {
                         status.setText("Bu yemek için güvenilir bir kalori kaydı bulamadım. Başka bir adla aramayı deneyebilirsin.");
                         return;
                     }
-                    status.setText("Bulunan sonuçlar (kalori 100 gram üzerinden hesaplanır). Önce porsiyon miktarını gram olarak yaz:");
-                    EditText portionInput = new EditText(this);
-                    portionInput.setHint("Porsiyon miktarı (gram) — örn. 180");
-                    portionInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-                    results.addView(portionInput);
+                    status.setText("Porsiyonunu gramla değil, günlük ölçülerle seç. Kalori değerleri yaklaşık hesaplanır:");
+                    String[] portionLabels = {
+                            "Yarım tabak (yaklaşık 125 g)", "1 tabak (yaklaşık 250 g)",
+                            "Yarım kase (yaklaşık 100 g)", "1 kase (yaklaşık 200 g)",
+                            "1 tane (yaklaşık 100 g)", "2 tane (yaklaşık 200 g)",
+                            "3 tane (yaklaşık 300 g)", "1 dilim (yaklaşık 30 g)",
+                            "2 dilim (yaklaşık 60 g)", "1 bardak (yaklaşık 200 g)",
+                            "1 kupa (yaklaşık 250 g)"
+                    };
+                    int[] portionGrams = {125, 250, 100, 200, 100, 200, 300, 30, 60, 200, 250};
+                    Spinner portionSpinner = new Spinner(this);
+                    setSpinner(portionSpinner, portionLabels);
+                    results.addView(portionSpinner);
                     for (int i = 0; i < names.size(); i++) {
                         final String foodName = names.get(i);
                         final int kcalPer100g = calories.get(i);
                         Button choice = button(foodName + " — " + kcalPer100g + " kcal / 100 g");
                         choice.setOnClickListener(v -> {
-                            String gramsText = portionInput.getText().toString().trim();
-                            if (gramsText.isEmpty()) {
-                                portionInput.setError("Porsiyonunu gram olarak yaz");
-                                portionInput.requestFocus();
-                                return;
-                            }
-                            int servingGrams;
-                            try {
-                                servingGrams = Integer.parseInt(gramsText);
-                            } catch (NumberFormatException ex) {
-                                portionInput.setError("Geçerli bir gram miktarı yaz");
-                                return;
-                            }
-                            if (servingGrams <= 0 || servingGrams > 5000) {
-                                portionInput.setError("1–5000 gram arasında miktar gir");
-                                return;
-                            }
+                            int selected = portionSpinner.getSelectedItemPosition();
+                            int servingGrams = portionGrams[selected];
                             int kcal = (int)Math.round(kcalPer100g * servingGrams / 100.0);
                             int total = prefs.getInt(activeDay + "_calorie_total", 0) + kcal;
                             String oldEntries = prefs.getString(activeDay + "_calorie_entries", "");
-                            String entry = foodName + " — " + servingGrams + " g, yaklaşık " + kcal + " kcal";
+                            String entry = foodName + " — " + portionLabels[selected] + ", yaklaşık " + kcal + " kcal";
                             String updated = oldEntries.isEmpty() ? entry : oldEntries + "\\n" + entry;
                             prefs.edit().putInt(activeDay + "_calorie_total", total)
                                     .putString(activeDay + "_calorie_entries", updated).apply();
@@ -276,7 +269,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                             reference.setText("Genel yetişkin referansı: 2000 kcal/gün. Kalan: "
                                     + Math.max(0, 2000 - total) + " kcal (kişisel hedef değildir).");
                             entriesView.setText(updated);
-                            status.setText("Yemek " + servingGrams + " gram olarak eklendi. Kalori yaklaşık değerdir.");
+                            status.setText("Porsiyon eklendi: " + portionLabels[selected] + ". Kalori yaklaşık değerdir.");
                             results.removeAllViews();
                         });
                         results.addView(choice);
