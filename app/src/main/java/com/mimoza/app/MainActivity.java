@@ -909,30 +909,20 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(14), dp(8), dp(10), dp(8));
+        bar.setPadding(dp(16), dp(10), dp(12), dp(10));
         bar.setBackgroundColor(0xFFFFEAF2);
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        TextView title = label("Mimoza · Gerçekçi 3D Avatar ✨");
-        title.setTextSize(17); title.setTypeface(null, Typeface.BOLD); title.setTextColor(PINK);
-        TextView subtitle = label("Yüzünü, vücudunu, saçını ve kıyafetlerini düzenle");
-        subtitle.setTextSize(10); subtitle.setTextColor(0xFF946C80);
+        TextView title = label("Mimoza · Avatarım ♡");
+        title.setTextSize(19); title.setTypeface(null, Typeface.BOLD); title.setTextColor(PINK);
+        TextView subtitle = label("Vücudunu ve tarzını kişiselleştir");
+        subtitle.setTextSize(11); subtitle.setTextColor(0xFF946C80);
         titles.addView(title); titles.addView(subtitle);
         bar.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
         TextView close = label("✕");
         close.setTextSize(21); close.setTextColor(PINK); close.setGravity(Gravity.CENTER);
-        bar.addView(close, new LinearLayout.LayoutParams(dp(40), dp(42)));
+        bar.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
         shell.addView(bar);
-
-        LinearLayout nav = new LinearLayout(this);
-        nav.setGravity(Gravity.CENTER);
-        nav.setPadding(dp(8), dp(6), dp(8), dp(6));
-        nav.setBackgroundColor(0xFFFFF6FA);
-        Button builder = button("♡ Karakter düzenle");
-        Button style = button("♧ Kıyafet stüdyosu");
-        nav.addView(builder, new LinearLayout.LayoutParams(0, dp(42), 1));
-        nav.addView(style, new LinearLayout.LayoutParams(0, dp(42), 1));
-        shell.addView(nav);
 
         final FrameLayout frame = new FrameLayout(this);
         final WebView web = new WebView(this);
@@ -953,10 +943,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         offline.setGravity(Gravity.CENTER);
         offline.setPadding(dp(24), dp(24), dp(24), dp(24));
         offline.setBackgroundColor(0xFFFFF6FA);
-        TextView offlineTitle = label("3D stüdyo için internet gerekiyor 🌸");
+        TextView offlineTitle = label("Avatar stüdyosuna bağlanılamadı 🌸");
         offlineTitle.setTextSize(19); offlineTitle.setTypeface(null, Typeface.BOLD);
         offlineTitle.setGravity(Gravity.CENTER);
-        TextView offlineInfo = label("Bağlantı kurulamadı. İnternetini kontrol edip tekrar deneyebilir veya basit çevrimdışı avatarını açabilirsin.");
+        TextView offlineInfo = label("İnternetini kontrol edip tekrar deneyebilir veya çevrimdışı avatarını açabilirsin.");
         offlineInfo.setGravity(Gravity.CENTER); offlineInfo.setTextSize(13);
         Button retry = button("Tekrar dene");
         Button basic = button("Çevrimdışı avatarı aç");
@@ -966,15 +956,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         frame.addView(offline, new FrameLayout.LayoutParams(-1, -1));
         shell.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        final String builderUrl = "https://ara3dgen.com/app/";
-        final String styleUrl = "https://ara3dgen.com/style/";
+        final String studioUrl = "https://memoriesrohit.github.io/avatar-studio/";
         close.setOnClickListener(v -> { web.onPause(); web.destroy(); dialog.dismiss(); });
-        builder.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(builderUrl); });
-        style.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(styleUrl); });
-        retry.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(builderUrl); });
+        retry.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(studioUrl); });
         basic.setOnClickListener(v -> { web.onPause(); web.destroy(); dialog.dismiss(); openLegacyAvatar(); });
 
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (url != null && url.startsWith("https://memoriesrohit.github.io/avatar-studio/")) {
+                    view.evaluateJavascript(avatarStudioEnhancementScript(), null);
+                }
+            }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
                 super.onReceivedError(view, request, error);
                 if (request != null && request.isForMainFrame()) {
@@ -989,7 +982,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFFFFF6FA));
             dialog.getWindow().setLayout(-1, -1);
         }
-        web.loadUrl(builderUrl);
+        web.loadUrl(studioUrl);
         dialog.setOnDismissListener(d -> { web.onPause(); web.destroy(); });
     }
 
