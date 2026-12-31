@@ -1257,95 +1257,56 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void openPet() {
         final android.app.Dialog dialog = new android.app.Dialog(this);
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(16), dp(12), dp(16), dp(14));
-        page.setBackgroundColor(PALE);
+        WebView petView = new WebView(this);
+        petView.setBackgroundColor(0xFFFFF1F6);
+        WebSettings settings = petView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
+        settings.setAllowFileAccessFromFileURLs(true);
+        settings.setAllowUniversalAccessFromFileURLs(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setLoadsImagesAutomatically(true);
+        settings.setSupportZoom(false);
+        petView.setWebViewClient(new WebViewClient());
+        petView.setWebChromeClient(new android.webkit.WebChromeClient());
+        petView.addJavascriptInterface(new DumanBridge(), "DumanBridge");
+        dialog.setContentView(petView);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFFFFF1F6));
+            dialog.getWindow().setLayout(-1, -1);
+        }
+        petView.loadUrl("file:///android_asset/duman/index.html");
+        petView.onResume();
+        dialog.setOnDismissListener(d -> {
+            petView.onPause();
+            petView.loadUrl("about:blank");
+            petView.destroy();
+        });
+    }
 
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = label("Duman ♡");
-        title.setTextSize(25); title.setTypeface(null, Typeface.BOLD); title.setTextColor(PINK);
-        top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView breed = label("British Shorthair · Gri · Kehribar gözlü");
-        breed.setTextSize(12); breed.setTextColor(0xFF9B7185);
-        TextView close = label("✕"); close.setTextSize(22); close.setGravity(Gravity.CENTER);
-        close.setTextColor(PINK); close.setOnClickListener(v -> dialog.dismiss());
-        top.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
-        page.addView(top);
-        page.addView(breed);
-
-        double userKg = 0;
-        try { userKg = Double.parseDouble(prefs.getString("profile_weight", "0").replace(',', '.')); } catch (Exception ignored) {}
-        if (userKg <= 0) userKg = 50;
-        if (!prefs.contains("pet_user_baseline")) prefs.edit().putFloat("pet_user_baseline", (float)userKg).apply();
-        double baseline = prefs.getFloat("pet_user_baseline", (float)userKg);
-        float bodyScale = (float)Math.max(.90, Math.min(1.12, 1.0 + (userKg - baseline) / Math.max(45.0, baseline * 5.0)));
-
-        Cat3DView cat = new Cat3DView(this);
-        cat.setBodyScale(bodyScale);
-        cat.setBackgroundColor(0xFFFFEAF2);
-        cat.setOnTouchListener(new View.OnTouchListener() {
-            float lastX, lastY;
-            public boolean onTouch(View view, android.view.MotionEvent event) {
-                if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) { lastX=event.getX(); lastY=event.getY(); return true; }
-                if (event.getAction() == android.view.MotionEvent.ACTION_MOVE) {
-                    float dx=event.getX()-lastX, dy=event.getY()-lastY; lastX=event.getX(); lastY=event.getY();
-                    cat.rotateBy(dx * .65f, dy * .35f); return true;
-                }
-                return event.getAction()==android.view.MotionEvent.ACTION_UP;
+    private class DumanBridge {
+        @android.webkit.JavascriptInterface
+        public void onPet() {
+            prefs.edit().putInt("pet_affection", prefs.getInt("pet_affection", 0) + 1)
+                    .putString("pet_last_action", "Duman sevildi ve mırıldandı 🩷").apply();
+        }
+        @android.webkit.JavascriptInterface
+        public void onCare(String action) {
+            SharedPreferences.Editor edit = prefs.edit();
+            if ("eat".equals(action)) {
+                edit.putInt("pet_manual_care", prefs.getInt("pet_manual_care", 0) + 1)
+                    .putString("pet_last_action", "Duman mamasını yedi 🥣");
+            } else if ("drink".equals(action)) {
+                edit.putString("pet_last_action", "Duman suyunu içti 💧");
+            } else if ("play".equals(action)) {
+                edit.putInt("pet_manual_care", prefs.getInt("pet_manual_care", 0) + 1)
+                    .putString("pet_last_action", "Duman oyun oynadı 🧶");
             }
-        });
-        LinearLayout.LayoutParams catLp = new LinearLayout.LayoutParams(-1, 0, 1);
-        catLp.topMargin=dp(10); catLp.bottomMargin=dp(10);
-        page.addView(cat, catLp);
-
-        TextView mood = label("Duman keyifle etrafı izliyor. 🐾");
-        mood.setTextSize(15); mood.setTypeface(null, Typeface.BOLD); mood.setGravity(Gravity.CENTER);
-        page.addView(mood);
-        TextView stats = label(String.format(Locale.getDefault(),
-                "Senin kilon: %.1f kg\nBugün Duman: %d öğün · %d ml su ♡",
-                userKg, prefs.getInt("pet_meals", 0), prefs.getInt("pet_water_ml", 0)));
-        stats.setTextSize(14); stats.setGravity(Gravity.CENTER); stats.setTextColor(DARK);
-        LinearLayout.LayoutParams statsLp=new LinearLayout.LayoutParams(-1,-2); statsLp.topMargin=dp(7); page.addView(stats,statsLp);
-
-        LinearLayout actions = new LinearLayout(this);
-        actions.setGravity(Gravity.CENTER);
-        Button feed=button("🍓 Besle");
-        Button water=button("💧 Su ver");
-        Button play=button("🧶 Oyna");
-        LinearLayout.LayoutParams actionLp=new LinearLayout.LayoutParams(0,dp(48),1);
-        actionLp.setMargins(dp(3),dp(12),dp(3),dp(4));
-        actions.addView(feed,actionLp); actions.addView(water,new LinearLayout.LayoutParams(actionLp)); actions.addView(play,new LinearLayout.LayoutParams(actionLp));
-        page.addView(actions);
-
-        feed.setOnClickListener(v -> {
-            cat.setMood(1);
-            mood.setText("Mır mır… Duman mamasını yiyor! 🍓");
-            prefs.edit().putInt("pet_manual_care",prefs.getInt("pet_manual_care",0)+1)
-                    .putString("pet_last_action","Duman mamasını afiyetle yedi! 🍓").apply();
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->cat.setMood(0),2200);
-        });
-        water.setOnClickListener(v -> {
-            cat.setMood(2); mood.setText("Duman su içiyor, şap şap! 💧");
-            prefs.edit().putString("pet_last_action","Duman taze suyunu içti! 💧").apply();
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->cat.setMood(0),2200);
-        });
-        play.setOnClickListener(v -> {
-            cat.setMood(3); mood.setText("Duman yumakla oynuyor! 🧶");
-            prefs.edit().putInt("pet_manual_care",prefs.getInt("pet_manual_care",0)+1)
-                    .putString("pet_last_action","Duman seninle oyun oynadı! 🥰").apply();
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->cat.setMood(0),2600);
-        });
-
-        TextView hint=label("Parmağınla sürükleyerek Duman'ı 360° döndürebilirsin. Kilo değişimi yalnızca görünümüne hafifçe yansır.");
-        hint.setTextSize(12); hint.setTextColor(0xFF9B7185);
-        LinearLayout.LayoutParams hintLp=new LinearLayout.LayoutParams(-1,-2); hintLp.topMargin=dp(8); page.addView(hint,hintLp);
-
-        dialog.setContentView(page); dialog.show();
-        if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(PALE));dialog.getWindow().setLayout(-1,-1);}
-        dialog.setOnDismissListener(d -> cat.onPause());
-        cat.onResume();
+            edit.apply();
+        }
     }
 
     private void openProgress() {
