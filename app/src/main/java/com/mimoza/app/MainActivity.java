@@ -167,6 +167,53 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
+    private void showChoiceBalloonAnimation(String emoji) {
+        if (root == null || isFinishing() || root.getWidth() == 0 || root.getHeight() == 0) return;
+        final android.view.ViewGroupOverlay overlay = root.getOverlay();
+        final int w = root.getWidth(), h = root.getHeight();
+        final int size = dp(66);
+        final TextView balloon = new TextView(this);
+        balloon.setText(emoji);
+        balloon.setTextSize(29);
+        balloon.setGravity(Gravity.CENTER);
+        balloon.setTextColor(DARK);
+        balloon.setBackground(roundedBackground(0xFFFFE7F0, 40, 0xFFE9A9C3));
+        balloon.setElevation(dp(8));
+        balloon.setAlpha(0f);
+        balloon.setScaleX(.55f);
+        balloon.setScaleY(.55f);
+        balloon.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
+        balloon.layout(0, 0, size, size);
+        int left = Math.max(0, Math.min(w - size, w / 2 - size / 2 + dp((int)(Math.random() * 90) - 45)));
+        balloon.offsetLeftAndRight(left);
+        balloon.offsetTopAndBottom(h - dp(18));
+        overlay.add(balloon);
+
+        final TextView string = new TextView(this);
+        string.setText("〰");
+        string.setTextColor(0xFFDB91B0);
+        string.setTextSize(17);
+        string.setGravity(Gravity.CENTER);
+        string.setAlpha(0f);
+        int stringW = dp(24), stringH = dp(25);
+        string.measure(View.MeasureSpec.makeMeasureSpec(stringW, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(stringH, View.MeasureSpec.EXACTLY));
+        string.layout(0, 0, stringW, stringH);
+        string.offsetLeftAndRight(left + size / 2 - stringW / 2);
+        string.offsetTopAndBottom(h + dp(40));
+        overlay.add(string);
+
+        android.view.animation.Interpolator floatEase = new android.view.animation.AccelerateDecelerateInterpolator();
+        balloon.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                .translationY(-h * .72f).translationX(dp((int)(Math.random() * 70) - 35))
+                .rotation(-9f).setDuration(2600).setInterpolator(floatEase)
+                .withEndAction(() -> overlay.remove(balloon)).start();
+        string.animate().alpha(.8f).translationY(-h * .72f)
+                .setDuration(2600).setInterpolator(floatEase)
+                .withEndAction(() -> overlay.remove(string)).start();
+    }
+
     private void showFoodSparkleAnimation() {
         if(root==null||isFinishing()||root.getWidth()==0||root.getHeight()==0)return;
         final android.view.ViewGroupOverlay overlay=root.getOverlay();
@@ -509,17 +556,39 @@ public class MainActivity extends Activity implements SensorEventListener {
         TextView appetiteLabel = label("İştahım");
         addCard(appetiteLabel);
         Spinner appetite = new Spinner(this);
-        setSpinner(appetite, new String[]{"Seç", "İyiydi", "Orta düzeydeydi", "Azdı", "Değişkendi"});
+        String[] appetiteOptions = {"Seç", "İyiydi 🍓", "Orta düzeydeydi 🍽️", "Azdı 🥣", "Değişkendi 🎢"};
+        String[] appetiteEmojis = {"", "🍓", "🍽️", "🥣", "🎢"};
+        setSpinner(appetite, appetiteOptions);
         appetite.setSelection(prefs.getInt(today + "_appetite", 0));
-        appetite.setOnItemSelectedListener(new SimpleItemListener(pos -> prefs.edit().putInt(today + "_appetite", pos).apply()));
+        final boolean[] appetiteTouched = {false};
+        appetite.setOnTouchListener((v, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) appetiteTouched[0] = true;
+            return false;
+        });
+        appetite.setOnItemSelectedListener(new SimpleItemListener(pos -> {
+            prefs.edit().putInt(today + "_appetite", pos).apply();
+            if (appetiteTouched[0] && pos > 0 && pos < appetiteEmojis.length) showChoiceBalloonAnimation(appetiteEmojis[pos]);
+            appetiteTouched[0] = false;
+        }));
         addCard(appetite);
 
         TextView moodLabel = label("Enerjim / ruh hâlim");
         addCard(moodLabel);
         Spinner mood = new Spinner(this);
-        setSpinner(mood, new String[]{"Seç", "İyiydi", "Normaldi", "Yorgundum", "Zor bir gündü"});
+        String[] moodOptions = {"Seç", "İyiydi 😄", "Normaldi 🙂", "Yorgundum 😴", "Zor bir gündü 🥺"};
+        String[] moodEmojis = {"", "😄", "🙂", "😴", "🥺"};
+        setSpinner(mood, moodOptions);
         mood.setSelection(prefs.getInt(today + "_mood", 0));
-        mood.setOnItemSelectedListener(new SimpleItemListener(pos -> prefs.edit().putInt(today + "_mood", pos).apply()));
+        final boolean[] moodTouched = {false};
+        mood.setOnTouchListener((v, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) moodTouched[0] = true;
+            return false;
+        });
+        mood.setOnItemSelectedListener(new SimpleItemListener(pos -> {
+            prefs.edit().putInt(today + "_mood", pos).apply();
+            if (moodTouched[0] && pos > 0 && pos < moodEmojis.length) showChoiceBalloonAnimation(moodEmojis[pos]);
+            moodTouched[0] = false;
+        }));
         addCard(mood);
 
         addSection("Günlük özetim ve önerilerim 🌷");
