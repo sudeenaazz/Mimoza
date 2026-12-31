@@ -422,6 +422,14 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void searchFoodCalories(String query, TextView status, LinearLayout results,
                                     TextView totalView, ProgressBar progress, TextView reference,
                                     TextView entriesView, Button searchButton) {
+        String normalizedQuery = java.text.Normalizer.normalize(query.toLowerCase(new Locale("tr", "TR")), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+        if (normalizedQuery.contains("tost") && normalizedQuery.contains("salam")
+                && (normalizedQuery.contains("kasar") || normalizedQuery.contains("peynir"))
+                && (normalizedQuery.contains("tereyag") || normalizedQuery.contains("yagli"))) {
+            showToastIngredientCalculator(query, status, results, totalView, progress, reference, entriesView, searchButton);
+            return;
+        }
         new Thread(() -> {
             java.net.HttpURLConnection connection = null;
             try {
@@ -467,7 +475,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     searchButton.setEnabled(true);
                     results.removeAllViews();
                     if (names.isEmpty()) {
-                        status.setText("Bu yemek için güvenilir bir kalori kaydı bulamadım. Başka bir adla aramayı deneyebilirsin.");
+                        status.setText("Hazır ürün veri tabanında bulamadım. Ev yapımı yemeklerde malzemeleri ayrı ayrı hesaplayabilirsin; örneğin tost için adında tost, kaşar, salam ve tereyağı geçsin.");
                         return;
                     }
                     status.setText("Porsiyonunu gramla değil, günlük ölçülerle seç. Kalori değerleri yaklaşık hesaplanır:");
@@ -519,6 +527,87 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (connection != null) connection.disconnect();
             }
         }).start();
+    }
+
+    private void showToastIngredientCalculator(String query, TextView status, LinearLayout results,
+                                               TextView totalView, ProgressBar progress, TextView reference,
+                                               TextView entriesView, Button searchButton) {
+        runOnUiThread(() -> {
+            searchButton.setEnabled(true);
+            results.removeAllViews();
+            status.setText("Ev yapımı tostunu malzemelerine ayırdım. Gramları kendi tostuna göre değiştirebilirsin; değerler yaklaşık kcal/100 g üzerinden hesaplanır.");
+            String[] ingredientNames = {"Ekmek (2 dilim)", "Kaşar peyniri", "Salam", "Tereyağı"};
+            int[] kcalPer100g = {265, 353, 330, 717};
+            int[] defaultGrams = {60, 30, 30, 10};
+            EditText[] gramsInputs = new EditText[ingredientNames.length];
+            TextView[] lineTotals = new TextView[ingredientNames.length];
+            for (int i = 0; i < ingredientNames.length; i++) {
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                TextView name = label(ingredientNames[i] + " · " + kcalPer100g[i] + " kcal/100 g");
+                row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+                EditText grams = new EditText(this);
+                grams.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+                grams.setSingleLine(true);
+                grams.setHint("gram");
+                grams.setText(String.valueOf(defaultGrams[i]));
+                grams.setEms(4);
+                row.addView(grams);
+                TextView kcal = label("≈ " + Math.round(kcalPer100g[i] * defaultGrams[i] / 100.0) + " kcal");
+                row.addView(kcal);
+                results.addView(row);
+                gramsInputs[i] = grams;
+                lineTotals[i] = kcal;
+            }
+            TextView estimate = label("Bu tost: yaklaşık 436 kcal");
+            estimate.setTextSize(18);
+            estimate.setTypeface(null, Typeface.BOLD);
+            results.addView(estimate);
+            Button calculate = button("Malzemeleri hesapla ve ekle");
+            calculate.setOnClickListener(v -> {
+                int sum = 0;
+                int[] entered = new int[ingredientNames.length];
+                try {
+                    for (int i = 0; i < ingredientNames.length; i++) {
+                        String raw = gramsInputs[i].getText().toString().trim();
+                        if (raw.isEmpty()) raw = "0";
+                        entered[i] = Integer.parseInt(raw);
+                        if (entered[i] < 0 || entered[i] > 1000) throw new NumberFormatException();
+                        int line = (int)Math.round(kcalPer100g[i] * entered[i] / 100.0);
+                        sum += line;
+                        lineTotals[i].setText("≈ " + line + " kcal");
+                    }
+                } catch (NumberFormatException ex) {
+                    Toast.makeText(this, "Gram alanlarına 0–1000 arasında sayı gir.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                estimate.setText("Bu tost: yaklaşık " + sum + " kcal");
+                int total = prefs.getInt(activeDay + "_calorie_total", 0) + sum;
+                String oldEntries = prefs.getString(activeDay + "_calorie_entries", "");
+                String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+                StringBuilder detail = new StringBuilder();
+                for (int i = 0; i < ingredientNames.length; i++) {
+                    if (entered[i] > 0) {
+                        if (detail.length() > 0) detail.append(", ");
+                        detail.append(ingredientNames[i]).append(" ").append(entered[i]).append(" g");
+                    }
+                }
+                String entry = time + " · " + query + " — " + detail + ", yaklaşık " + sum + " kcal";
+                String updated = oldEntries.isEmpty() ? entry : oldEntries + "\\n" + entry;
+                appendTimeline(activeDay, time + " — tost yedim");
+                prefs.edit().putInt(activeDay + "_calorie_total", total)
+                        .putString(activeDay + "_calorie_entries", updated).apply();
+                totalView.setText("Bugün aldığın: " + total + " kcal");
+                progress.setProgress(Math.min(2000, total));
+                reference.setText("Genel yetişkin referansı: 2000 kcal/gün. Kalan: "
+                        + Math.max(0, 2000 - total) + " kcal (kişisel hedef değildir).");
+                entriesView.setText(updated);
+                status.setText("Tostun malzemeleri ayrı ayrı toplandı ve günlüğüne eklendi 🌸");
+                results.removeAllViews();
+            });
+            results.addView(calculate);
+        });
     }
 
     private void addWaterChoice(int ml, String day, TextView totalView) {
