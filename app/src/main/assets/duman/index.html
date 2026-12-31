@@ -37,9 +37,13 @@ setTimeout(function(){
 },12000);
 </script>
 <script type="module">
-import * as THREE from './three.module.js';
-import {OrbitControls} from './OrbitControls.js';
-import {GLTFLoader} from './GLTFLoader.js';
+Promise.all([
+ import('./three.module.js'),
+ import('./OrbitControls.js'),
+ import('./GLTFLoader.js')
+]).then(([THREE,controlsModule,gltfModule])=>{
+const {OrbitControls}=controlsModule;
+const {GLTFLoader}=gltfModule;
 window.__duman3dStarted=true;
 const sceneEl=document.getElementById('scene');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0xffedf3);
@@ -277,4 +281,11 @@ function resize(){const w=sceneEl.clientWidth,h=sceneEl.clientHeight;camera.aspe
 new ResizeObserver(resize).observe(sceneEl);resize();
 function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera)}tick();
 syncFromMimoza();update();setInterval(()=>{syncFromMimoza();update();if(ready&&current===actions[defaultAction]&&Math.random()<.35){play('idle_alt',true);setStatus('Duman kendi kendine etrafı keşfediyor 😽');}},16000);
+}).catch(error=>{
+ const loading=document.getElementById('loading3d');
+ if(loading)loading.textContent='3D modül hatası: '+(error?.message||String(error));
+ const status=document.getElementById('status');
+ if(status)status.textContent='Duman 3D dosyası açılamadı: '+(error?.message||String(error));
+ console.error('Duman module import failed',error);
+});
 </script></body></html>
