@@ -99,46 +99,30 @@ public class MainActivity extends Activity implements SensorEventListener {
         calorieProgress.setProgress(Math.min(2000, prefs.getInt(today + "_calorie_total", 0)));
         addCard(calorieProgress);
         EditText foodNameInput = new EditText(this);
-        foodNameInput.setHint("Yediğin yemeğin adı");
+        foodNameInput.setHint("Yediğin yemeğin adı (örn. menemen)");
         foodNameInput.setSingleLine(true);
         addCard(foodNameInput);
-        EditText foodCalorieInput = new EditText(this);
-        foodCalorieInput.setHint("Porsiyonun kalorisi (kcal)");
-        foodCalorieInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        addCard(foodCalorieInput);
+        TextView foodSearchStatus = label("Yemeğin adını yazıp ara; kalorisini internetten bulmaya çalışacağım.");
+        addCard(foodSearchStatus);
+        LinearLayout foodResults = new LinearLayout(this);
+        foodResults.setOrientation(LinearLayout.VERTICAL);
+        addCard(foodResults);
         TextView entriesView = label(prefs.getString(today + "_calorie_entries", "Henüz yiyecek eklemedin."));
         entriesView.setTextSize(14);
         addCard(entriesView);
-        Button addFood = button("Yemeği kalori listeme ekle");
-        addFood.setOnClickListener(v -> {
-            String name = foodNameInput.getText().toString().trim();
-            String kcalText = foodCalorieInput.getText().toString().trim();
-            if (name.isEmpty() || kcalText.isEmpty()) {
-                Toast.makeText(this, "Yemek adını ve kalorisini gir.", Toast.LENGTH_SHORT).show();
+        Button searchFood = button("İnternetten kalorisini bul");
+        searchFood.setOnClickListener(v -> {
+            String query = foodNameInput.getText().toString().trim();
+            if (query.isEmpty()) {
+                Toast.makeText(this, "Önce yemeğin adını yaz.", Toast.LENGTH_SHORT).show();
                 return;
             }
-            try {
-                int kcal = Integer.parseInt(kcalText);
-                if (kcal <= 0 || kcal > 10000) {
-                    Toast.makeText(this, "1–10000 kcal arasında geçerli bir değer gir.", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                int total = prefs.getInt(today + "_calorie_total", 0) + kcal;
-                String oldEntries = prefs.getString(today + "_calorie_entries", "");
-                String entry = name + " - " + kcal + " kcal";
-                String updatedEntries = oldEntries.isEmpty() ? entry : oldEntries + "\\n" + entry;
-                prefs.edit().putInt(today + "_calorie_total", total).putString(today + "_calorie_entries", updatedEntries).apply();
-                calorieTotal.setText("Bugün aldığın: " + total + " kcal");
-                calorieProgress.setProgress(Math.min(2000, total));
-                calorieReference.setText("Genel yetişkin referansı: 2000 kcal/gün. Kalan: " + Math.max(0, 2000 - total) + " kcal (kişisel hedef değildir).");
-                entriesView.setText(updatedEntries);
-                foodNameInput.setText("");
-                foodCalorieInput.setText("");
-            } catch (NumberFormatException e) {
-                Toast.makeText(this, "Kaloriyi sayı olarak gir.", Toast.LENGTH_SHORT).show();
-            }
+            foodSearchStatus.setText("İnternette aranıyor...");
+            foodResults.removeAllViews();
+            searchFood.setEnabled(false);
+            searchFoodCalories(query, foodSearchStatus, foodResults, calorieTotal, calorieProgress, calorieReference, entriesView, searchFood);
         });
-        addCard(addFood);
+        addCard(searchFood);
 
         addSection("Su takibim 💧");
         TextView waterTotal = label("Bugün kaydedilen: " + prefs.getInt(today + "_water", 0) + " ml");
@@ -200,6 +184,88 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         addTextCard("Not: Bu uygulama tanı koymaz ve kişiye özel beslenme planı oluşturmaz. Özellikle çabuk doyma veya iştahsızlık devam ediyorsa bir doktor/diyetisyenle görüşüp planını onların önerilerine göre düzenle.");
         setContentView(root);
+    }
+
+    private void searchFoodCalories(String query, TextView status, LinearLayout results,
+                                    TextView totalView, ProgressBar progress, TextView reference,
+                                    TextView entriesView, Button searchButton) {
+        new Thread(() -> {
+            java.net.HttpURLConnection connection = null;
+            try {
+                String urlText = "https://world.openfoodfacts.org/cgi/search.pl?search_terms="
+                        + java.net.URLEncoder.encode(query, "UTF-8")
+                        + "&search_simple=1&action=process&json=1&page_size=12"
+                        + "&fields=product_name,nutriments,serving_size";
+                java.net.URL url = new java.net.URL(urlText);
+                connection = (java.net.HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(12000);
+                connection.setReadTimeout(12000);
+                connection.setRequestProperty("User-Agent", "MimozaAndroid/1.0 (food calorie lookup)");
+                org.json.JSONObject response = new org.json.JSONObject(
+                        new String(connection.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                org.json.JSONArray products = response.optJSONArray("products");
+                java.util.ArrayList<String> names = new java.util.ArrayList<>();
+                java.util.ArrayList<Integer> calories = new java.util.ArrayList<>();
+                if (products != null) {
+                    for (int i = 0; i < products.length(); i++) {
+                        org.json.JSONObject product = products.optJSONObject(i);
+                        if (product == null) continue;
+                        String name = product.optString("product_name", "").trim();
+                        org.json.JSONObject nutrients = product.optJSONObject("nutriments");
+                        if (name.isEmpty() || nutrients == null) continue;
+                        double kcal = nutrients.optDouble("energy-kcal_100g", Double.NaN);
+                        if (Double.isNaN(kcal)) {
+                            double kj = nutrients.optDouble("energy_100g", Double.NaN);
+                            if (!Double.isNaN(kj)) kcal = kj / 4.184;
+                        }
+                        if (Double.isNaN(kcal) || kcal <= 0 || kcal > 900) continue;
+                        names.add(name);
+                        calories.add((int)Math.round(kcal));
+                        if (names.size() >= 8) break;
+                    }
+                }
+                runOnUiThread(() -> {
+                    searchButton.setEnabled(true);
+                    results.removeAllViews();
+                    if (names.isEmpty()) {
+                        status.setText("Bu yemek için güvenilir bir kalori kaydı bulamadım. Başka bir adla aramayı deneyebilirsin.");
+                        return;
+                    }
+                    status.setText("Bulunan sonuçlar (değerler yaklaşık, 100 gram içindir). Sana en uygun olanı seç:");
+                    for (int i = 0; i < names.size(); i++) {
+                        final String foodName = names.get(i);
+                        final int kcalPer100g = calories.get(i);
+                        Button choice = button(foodName + " — " + kcalPer100g + " kcal / 100 g");
+                        choice.setOnClickListener(v -> {
+                            int estimatedServingGrams = 100;
+                            int kcal = (int)Math.round(kcalPer100g * estimatedServingGrams / 100.0);
+                            int total = prefs.getInt(activeDay + "_calorie_total", 0) + kcal;
+                            String oldEntries = prefs.getString(activeDay + "_calorie_entries", "");
+                            String entry = foodName + " — yaklaşık " + kcal + " kcal (100 g varsayılan porsiyon)";
+                            String updated = oldEntries.isEmpty() ? entry : oldEntries + "\\n" + entry;
+                            prefs.edit().putInt(activeDay + "_calorie_total", total)
+                                    .putString(activeDay + "_calorie_entries", updated).apply();
+                            totalView.setText("Bugün aldığın: " + total + " kcal");
+                            progress.setProgress(Math.min(2000, total));
+                            reference.setText("Genel yetişkin referansı: 2000 kcal/gün. Kalan: "
+                                    + Math.max(0, 2000 - total) + " kcal (kişisel hedef değildir).");
+                            entriesView.setText(updated);
+                            status.setText("Yemek eklendi. Kalori değeri 100 gramlık yaklaşık kayıttır.");
+                            results.removeAllViews();
+                        });
+                        results.addView(choice);
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    searchButton.setEnabled(true);
+                    status.setText("İnternet bağlantısı veya veri tabanı hatası. Bağlantını kontrol edip tekrar dene.");
+                });
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
     }
 
     private void addWaterChoice(int ml, String day, TextView totalView) {
