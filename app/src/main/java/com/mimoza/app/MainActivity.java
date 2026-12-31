@@ -475,45 +475,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                         status.setText("Hazır ürün veri tabanında bulamadım. Ev yapımı yemeklerde malzemeleri ayrı ayrı hesaplayabilirsin; örneğin tost için adında tost, kaşar, salam ve tereyağı geçsin.");
                         return;
                     }
-                    status.setText("Porsiyonunu gramla değil, günlük ölçülerle seç. Kalori değerleri yaklaşık hesaplanır:");
-                    String[] portionLabels = {
-                            "Yarım tabak (yaklaşık 125 g)", "1 tabak (yaklaşık 250 g)",
-                            "Yarım kase (yaklaşık 100 g)", "1 kase (yaklaşık 200 g)",
-                            "1 tane (yaklaşık 100 g)", "2 tane (yaklaşık 200 g)",
-                            "3 tane (yaklaşık 300 g)", "1 dilim (yaklaşık 30 g)",
-                            "2 dilim (yaklaşık 60 g)", "1 bardak (yaklaşık 200 g)",
-                            "1 kupa (yaklaşık 250 g)"
-                    };
-                    int[] portionGrams = {125, 250, 100, 200, 100, 200, 300, 30, 60, 200, 250};
-                    Spinner portionSpinner = new Spinner(this);
-                    setSpinner(portionSpinner, portionLabels);
-                    results.addView(portionSpinner);
-                    for (int i = 0; i < names.size(); i++) {
-                        final String foodName = names.get(i);
-                        final int kcalPer100g = calories.get(i);
-                        Button choice = button(foodName + " — " + kcalPer100g + " kcal / 100 g");
-                        choice.setOnClickListener(v -> {
-                            int selected = portionSpinner.getSelectedItemPosition();
-                            int servingGrams = portionGrams[selected];
-                            int kcal = (int)Math.round(kcalPer100g * servingGrams / 100.0);
-                            int total = prefs.getInt(activeDay + "_calorie_total", 0) + kcal;
-                            String oldEntries = prefs.getString(activeDay + "_calorie_entries", "");
-                            String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
-                            String entry = time + " · " + foodName + " — " + portionLabels[selected] + ", yaklaşık " + kcal + " kcal";
-                            appendTimeline(activeDay, time + " — " + foodName + " yedim");
-                            String updated = oldEntries.isEmpty() ? entry : oldEntries + "\n" + entry;
-                            prefs.edit().putInt(activeDay + "_calorie_total", total)
-                                    .putString(activeDay + "_calorie_entries", updated).apply();
-                            totalView.setText("Bugün aldığın: " + total + " kcal");
-                            progress.setProgress(Math.min(2000, total));
-                            reference.setText("Genel yetişkin referansı: 2000 kcal/gün. Kalan: "
-                                    + Math.max(0, 2000 - total) + " kcal (kişisel hedef değildir).");
-                            entriesView.setText(updated);
-                            status.setText("Porsiyon eklendi: " + portionLabels[selected] + ". Kalori yaklaşık değerdir.");
-                            results.removeAllViews();
-                        });
-                        results.addView(choice);
-                    }
+                    int servingGrams = defaultFoodGrams(query);
+                    int kcal = (int)Math.round(calories.get(0) * servingGrams / 100.0);
+                    addEstimatedMeal(query, kcal, status, results, totalView, progress, reference, entriesView, searchButton);
+                    status.setText("Veri tabanında eşleşen ürün bulundu. Yaklaşık " + kcal
+                            + " kcal günlük toplamına eklendi (varsayılan porsiyon: " + servingGrams + " g).");
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
@@ -563,6 +529,24 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         double scale = q.contains("yarim") ? 0.5 : (q.contains("buyuk") ? 1.25 : (q.contains("kucuk") ? 0.75 : 1.0));
         return Math.max(1, (int)Math.round(base * count * scale));
+    }
+
+    private int defaultFoodGrams(String query) {
+        String q = normalizeFoodText(query);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d+)").matcher(q);
+        int count = 1;
+        if (m.find()) {
+            try { count = Math.max(1, Math.min(10, Integer.parseInt(m.group(1)))); }
+            catch (Exception ignored) { count = 1; }
+        }
+        int grams = 100;
+        if (q.contains("bardak") || q.contains("kase")) grams = 200;
+        else if (q.contains("tabak") || q.contains("porsiyon")) grams = 250;
+        else if (q.contains("dilim")) grams = 30;
+        else if (q.contains("adet") || q.contains("tane")) grams = 100;
+        else if (q.contains("muz")) grams = 120;
+        else if (q.contains("elma")) grams = 180;
+        return grams * count;
     }
 
     private void addEstimatedMeal(String query, int kcal, TextView status, LinearLayout results,
