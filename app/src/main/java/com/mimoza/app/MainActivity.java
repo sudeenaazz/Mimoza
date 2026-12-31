@@ -540,8 +540,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         weight.addTextChangedListener(goalWatcher);
         target.addTextChangedListener(goalWatcher);
 
-        TextView historyView = label(buildWeightHistory(prefs.getString("weight_history", "")));
-        historyView.setTextSize(13);
+        LinearLayout historyView = new LinearLayout(this);
+        historyView.setOrientation(LinearLayout.VERTICAL);
+        populateWeightHistory(historyView, prefs.getString("weight_history", ""));
 
         Button addWeight = button("Yeni kilo ölçümü ekle");
         addWeight.setOnClickListener(v -> {
@@ -557,7 +558,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 String record = date + "|" + kg + "|" + cm + "|" + String.format(Locale.US, "%.1f", bmi);
                 String updated = oldHistory.isEmpty() ? record : record + "\n" + oldHistory;
                 prefs.edit().putString("profile_weight", String.valueOf(kg)).putString("weight_history", updated).apply();
-                historyView.setText(buildWeightHistory(updated));
+                populateWeightHistory(historyView, updated);
                 avatar.setBmi(bmi);
                 bmiInfo.setText(bmiDescription(value, hValue));
                 goalInfo.setText(buildGoalText(value, target.getText().toString()));
@@ -630,6 +631,33 @@ public class MainActivity extends Activity implements SensorEventListener {
             return "Hedefin: " + target + " kg · Hedefe kalan fark: " + String.format(Locale.getDefault(), "%.1f", diff) + " kg";
         } catch (Exception e) {
             return "İstersen bir kilo hedefi ekleyebilirsin; hedef belirlemek zorunlu değil.";
+        }
+    }
+
+    private void populateWeightHistory(LinearLayout container, String history) {
+        container.removeAllViews();
+        if (history == null || history.trim().isEmpty()) {
+            container.addView(label("Henüz ölçüm eklemedin."));
+            return;
+        }
+        for (String line : history.split("\\n")) {
+            String[] parts = line.split("\\|");
+            if (parts.length >= 4) {
+                LinearLayout row = new LinearLayout(this);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                BodyShapeView oldAvatar;
+                try { oldAvatar = new BodyShapeView(this, Double.parseDouble(parts[3].replace(',', '.'))); }
+                catch (Exception e) { oldAvatar = new BodyShapeView(this, -1); }
+                row.addView(oldAvatar, new LinearLayout.LayoutParams(dp(48), dp(66)));
+                TextView details = label(parts[0] + "\\n" + parts[1] + " kg · VKİ " + parts[3]);
+                details.setTextSize(13);
+                row.addView(details);
+                container.addView(row);
+            } else {
+                TextView legacy = label(line);
+                legacy.setTextSize(13);
+                container.addView(legacy);
+            }
         }
     }
 
