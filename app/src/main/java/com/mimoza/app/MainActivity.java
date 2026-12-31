@@ -1026,7 +1026,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         String html = "<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no'><style>"
                 + "html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#fffafd,#f6dce8);font-family:sans-serif}"
                 + "#v{width:100%;height:100%;display:block}#msg{position:absolute;left:12px;right:12px;bottom:12px;text-align:center;color:#8d6077;font-size:12px;background:#ffffffc9;padding:9px;border-radius:14px}"
-                + "</style><script type='importmap'>{\\"imports\\":{\\"three\\":\\"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js\\",\\"three/addons/\\":\\"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/\\"}}</script></head><body>"
+                + "</style><script type='importmap'>{\"imports\":{\"three\":\"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js\",\"three/addons/\":\"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/\"}}</script></head><body>"
                 + "<canvas id='v'></canvas><div id='msg'>3D karakter yükleniyor…</div><script type='module'>"
                 + "import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';"
                 + "const canvas=document.getElementById('v'),msg=document.getElementById('msg');"
