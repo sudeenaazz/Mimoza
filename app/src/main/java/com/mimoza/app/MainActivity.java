@@ -88,13 +88,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         settingsButton.setOnClickListener(v -> openSettings());
         addCard(settingsButton);
 
-        addSection("Sana uygun örnek günlük menü 🍓");
-        addTextCard("Kahvaltı: Yumurta, peynir, zeytin, ekmek ve yanında süt veya yoğurt.");
-        addTextCard("Ara öğün: Muzlu süt veya yoğurt, yanında ceviz ya da fındık.");
-        addTextCard("Öğle: Ev yemeği (kurubaklagil, tavuk veya et), pilav/bulgur ve cacık.");
-        addTextCard("Ara öğün: Peynirli tost veya meyveyle birlikte yoğurt.");
-        addTextCard("Akşam: Sebze yemeği veya protein kaynağı, yanında makarna/pilav ve yoğurt.");
-        addTextCard("Gece acıkırsan: Süt, kefir veya küçük bir sandviç. Porsiyonları iştahına göre ayarla; sevmediğin yiyecekleri başka seçeneklerle değiştirebilirsin.");
+        addDailyMenu(today);
 
         addSection("Bugünkü öğünlerim");
         String today = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
@@ -383,7 +377,99 @@ public class MainActivity extends Activity implements SensorEventListener {
         addCard(holder);
     }
 
-    private void openSettings() {
+
+    private void addDailyMenu(String today) {
+        addSection("Bugünün örnek beslenme listesi 🌷");
+        addTextCard("Miktarlar örnek porsiyonlardır; kişisel tedavi diyeti veya zorunlu hedef değildir. İştahına, alerjilerine ve sağlık durumuna göre değiştir. Doktor/diyetisyeninin verdiği liste varsa onu önceliklendir.");
+        String[][][] weekly = {
+            {{"Kahvaltı","1 haşlanmış yumurta, 1 dilim peynir, 3 zeytin, 2 dilim ekmek, 1 bardak süt"},
+             {"Ara öğün","1 orta boy muz, 1 küçük kase yoğurt"},
+             {"Öğle","1 porsiyon kuru fasulye, 5-6 yemek kaşığı pilav, 1 kase cacık"},
+             {"Ara öğün","1 peynirli tost (2 dilim ekmekle)"},
+             {"Akşam","1 porsiyon tavuk, 5-6 yemek kaşığı bulgur, 1 kase yoğurt"}},
+            {{"Kahvaltı","1 yumurtalı omlet, 1 dilim peynir, 4 zeytin, 2 dilim ekmek"},
+             {"Ara öğün","1 elma, 1 avuç ceviz içi"},
+             {"Öğle","1 porsiyon etli sebze yemeği, 5-6 kaşık makarna, 1 kase yoğurt"},
+             {"Ara öğün","1 bardak süt, 1 küçük sandviç"},
+             {"Akşam","1 porsiyon mercimek yemeği, 1 kase çorba, 2 dilim ekmek"}},
+            {{"Kahvaltı","1 yumurta, 2 dilim peynir, 3 zeytin, 2 dilim ekmek"},
+             {"Ara öğün","1 armut, 1 bardak kefir"},
+             {"Öğle","1 porsiyon tavuklu pilav, 1 kase ayran/cacık"},
+             {"Ara öğün","1 kase yoğurt, 2 yemek kaşığı yulaf"},
+             {"Akşam","1 porsiyon kıymalı makarna, 1 kase salata"}},
+            {{"Kahvaltı","1 tost (2 dilim ekmek, peynir), 1 bardak süt, 3 zeytin"},
+             {"Ara öğün","1 muz, 8-10 fındık"},
+             {"Öğle","1 porsiyon nohut, 5-6 kaşık bulgur, 1 kase yoğurt"},
+             {"Ara öğün","1 meyve, 1 dilim peynir"},
+             {"Akşam","1 porsiyon köfte (3-4 adet), 1 orta patates, salata"}},
+            {{"Kahvaltı","1 yumurta, 1 dilim peynir, 4 zeytin, 2 dilim ekmek"},
+             {"Ara öğün","1 bardak süt, 1 küçük muz"},
+             {"Öğle","1 porsiyon sebzeli/tavuklu makarna, 1 kase yoğurt"},
+             {"Ara öğün","1 küçük peynirli sandviç"},
+             {"Akşam","1 porsiyon etli bezelye, 5-6 kaşık pilav, cacık"}},
+            {{"Kahvaltı","1 menemen (2 yumurtayla), 1 dilim peynir, 2 dilim ekmek"},
+             {"Ara öğün","1 kase yoğurt, 1 avuç kuru üzüm"},
+             {"Öğle","1 porsiyon mercimek çorbası, 1 peynirli gözleme"},
+             {"Ara öğün","1 meyve, 8-10 badem"},
+             {"Akşam","1 porsiyon fırında tavuk, 1 orta kase patates/sebze, yoğurt"}},
+            {{"Kahvaltı","1 yumurta, 1 dilim peynir, 3 zeytin, 2 dilim ekmek, 1 bardak süt"},
+             {"Ara öğün","1 muz veya mevsim meyvesi, 1 avuç fındık"},
+             {"Öğle","1 porsiyon kıymalı/mercimekli yemek, 5-6 kaşık pilav, cacık"},
+             {"Ara öğün","1 bardak kefir, 1 küçük sandviç"},
+             {"Akşam","1 porsiyon balık/tavuk, 1 orta patates veya 5-6 kaşık bulgur, salata"}}
+        };
+        int dayIndex = (int)(java.util.concurrent.TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis()) % weekly.length);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < weekly[dayIndex].length; i++) {
+            String item = weekly[dayIndex][i][0] + ": " + weekly[dayIndex][i][1];
+            addPlanCheck(list, today, "sample_" + i, item);
+        }
+        addCard(list);
+        addSection("Kendi beslenme listem 💗");
+        addTextCard("Kendi listeni buraya ekleyebilirsin. Her satıra bir öğün veya yiyecek yaz; her gün tamamladıklarını ayrı ayrı işaretleyebilirsin.");
+        LinearLayout customList = new LinearLayout(this);
+        customList.setOrientation(LinearLayout.VERTICAL);
+        String savedCustom = prefs.getString("custom_diet_items", "");
+        if (!savedCustom.isEmpty()) {
+            int index = 0;
+            for (String item : savedCustom.split("\\n")) {
+                if (!item.trim().isEmpty()) addPlanCheck(customList, today, "custom_" + index++, item.trim());
+            }
+        } else {
+            customList.addView(label("Henüz kendi listeni eklemedin."));
+        }
+        addCard(customList);
+        Button addCustom = button("Kendi listemi ekle / düzenle ✨");
+        addCustom.setOnClickListener(v -> {
+            EditText input = new EditText(this);
+            input.setHint("Örn. Kahvaltı: 1 yumurta, 3 zeytin...");
+            input.setMinLines(4);
+            input.setGravity(Gravity.TOP);
+            input.setText(prefs.getString("custom_diet_items", "").replace("\\n", "\\n"));
+            new android.app.AlertDialog.Builder(this).setTitle("Kendi beslenme listem")
+                    .setMessage("Her satıra bir öğün veya yiyecek yaz.")
+                    .setView(input)
+                    .setPositiveButton("Kaydet", (dialog, which) -> {
+                        prefs.edit().putString("custom_diet_items", input.getText().toString().trim()).apply();
+                        Toast.makeText(this, "Kendi listen kaydedildi. Güncellenmesi için uygulamayı yeniden aç.", Toast.LENGTH_LONG).show();
+                    }).setNegativeButton("İptal", null).show();
+        });
+        addCard(addCustom);
+    }
+
+    private void addPlanCheck(LinearLayout parent, String day, String id, String text) {
+        CheckBox check = new CheckBox(this);
+        check.setText(text);
+        check.setTextColor(DARK);
+        check.setTextSize(14);
+        check.setButtonTintList(android.content.res.ColorStateList.valueOf(PINK));
+        String key = day + "_diet_done_" + id;
+        check.setChecked(prefs.getBoolean(key, false));
+        check.setOnCheckedChangeListener((button, checked) -> prefs.edit().putBoolean(key, checked).apply());
+        parent.addView(check);
+    }
+\n    private void openSettings() {
         LinearLayout panel = new LinearLayout(this);
         panel.setPadding(dp(12), dp(8), dp(12), dp(8));
         panel.setOrientation(LinearLayout.VERTICAL);
