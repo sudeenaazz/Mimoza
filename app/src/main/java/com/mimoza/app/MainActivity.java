@@ -1259,54 +1259,93 @@ public class MainActivity extends Activity implements SensorEventListener {
         final android.app.Dialog dialog = new android.app.Dialog(this);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(18), dp(14), dp(18), dp(16));
+        page.setPadding(dp(16), dp(12), dp(16), dp(14));
         page.setBackgroundColor(PALE);
-        LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = label("Minik dostum 🐾");
-        title.setTextSize(23); title.setTypeface(null, Typeface.BOLD); title.setTextColor(PINK);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = label("Duman ♡");
+        title.setTextSize(25); title.setTypeface(null, Typeface.BOLD); title.setTextColor(PINK);
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView breed = label("British Shorthair · Gri · Kehribar gözlü");
+        breed.setTextSize(12); breed.setTextColor(0xFF9B7185);
         TextView close = label("✕"); close.setTextSize(22); close.setGravity(Gravity.CENTER);
         close.setTextColor(PINK); close.setOnClickListener(v -> dialog.dismiss());
         top.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
         page.addView(top);
+        page.addView(breed);
+
         double userKg = 0;
         try { userKg = Double.parseDouble(prefs.getString("profile_weight", "0").replace(',', '.')); } catch (Exception ignored) {}
         if (userKg <= 0) userKg = 50;
         if (!prefs.contains("pet_user_baseline")) prefs.edit().putFloat("pet_user_baseline", (float)userKg).apply();
         double baseline = prefs.getFloat("pet_user_baseline", (float)userKg);
-        double scale = Math.max(.72, Math.min(1.35, 1.0 + (userKg - baseline) / Math.max(20.0, baseline * 2.0)));
-        String petAction = prefs.getString("pet_last_action", "");
-        String petFace = petAction.contains("su içtin") ? "🐰💧" : (petAction.contains("yedin") ? "🐰🍓" : "🐰");
-        TextView pet = label(petFace); pet.setGravity(Gravity.CENTER); pet.setTextSize((float)(112 * scale));
-        pet.setBackground(roundedBackground(0xFFFFE6F0, 28, 0xFFF0C5D7));
-        pet.setScaleX(.88f); pet.setScaleY(.88f);
-        pet.animate().scaleX(1f).scaleY(1f).setDuration(650)
-                .setInterpolator(new android.view.animation.OvershootInterpolator(1.5f)).start();
-        LinearLayout.LayoutParams petLp = new LinearLayout.LayoutParams(-1, dp(220));
-        petLp.topMargin = dp(10); petLp.bottomMargin = dp(12); page.addView(pet, petLp);
-        TextView stats = label(String.format(Locale.getDefault(),
-                "Senin kilon: %.1f kg\\nDostunun görünümü de kilo değişimine göre değişiyor.\\nBugün birlikte %d öğün ve %d ml su kaydettiniz! ♡",
-                userKg, prefs.getInt("pet_meals", 0), prefs.getInt("pet_water_ml", 0)));
-        stats.setTextSize(15); page.addView(stats);
-        TextView last = label(prefs.getString("pet_last_action", "Merhaba! Sen yemek yedikçe ben de yerim, su içtikçe ben de su içerim. 🥕"));
-        last.setTextSize(14); last.setTextColor(0xFF9B7185);
-        LinearLayout.LayoutParams lastLp = new LinearLayout.LayoutParams(-1, -2); lastLp.topMargin = dp(12); page.addView(last, lastLp);
-        TextView note = label("Sen yemek eklediğinde minik dostun da yer; su kaydettiğinde o da su içer. Kilon yükselince büyür, düştüğünde üzülür. Bildirimleri de onun ağzından alacaksın. 🩷");
-        note.setTextSize(13); LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2); noteLp.topMargin = dp(12); page.addView(note, noteLp);
-        Button care = button("Benimle ilgilen 🥕");
-        LinearLayout.LayoutParams careLp = new LinearLayout.LayoutParams(-1, dp(50)); careLp.topMargin = dp(14); page.addView(care, careLp);
-        care.setOnClickListener(v -> {
-            pet.setText("🐰🍓");
-            pet.animate().scaleX(1.1f).scaleY(1.1f).setDuration(220).withEndAction(() -> pet.animate().scaleX(1f).scaleY(1f).setDuration(220).start()).start();
-            prefs.edit().putInt("pet_manual_care", prefs.getInt("pet_manual_care", 0) + 1)
-                    .putString("pet_last_action", "Benimle ilgilendin, çok mutlu oldum! 🥰").apply();
-            last.setText("Benimle ilgilendin, çok mutlu oldum! 🥰");
+        float bodyScale = (float)Math.max(.90, Math.min(1.12, 1.0 + (userKg - baseline) / Math.max(45.0, baseline * 5.0)));
+
+        Cat3DView cat = new Cat3DView(this);
+        cat.setBodyScale(bodyScale);
+        cat.setBackgroundColor(0xFFFFEAF2);
+        cat.setOnTouchListener(new View.OnTouchListener() {
+            float lastX, lastY;
+            public boolean onTouch(View view, android.view.MotionEvent event) {
+                if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) { lastX=event.getX(); lastY=event.getY(); return true; }
+                if (event.getAction() == android.view.MotionEvent.ACTION_MOVE) {
+                    float dx=event.getX()-lastX, dy=event.getY()-lastY; lastX=event.getX(); lastY=event.getY();
+                    cat.rotateBy(dx * .65f, dy * .35f); return true;
+                }
+                return event.getAction()==android.view.MotionEvent.ACTION_UP;
+            }
         });
+        LinearLayout.LayoutParams catLp = new LinearLayout.LayoutParams(-1, 0, 1);
+        catLp.topMargin=dp(10); catLp.bottomMargin=dp(10);
+        page.addView(cat, catLp);
+
+        TextView mood = label("Duman keyifle etrafı izliyor. 🐾");
+        mood.setTextSize(15); mood.setTypeface(null, Typeface.BOLD); mood.setGravity(Gravity.CENTER);
+        page.addView(mood);
+        TextView stats = label(String.format(Locale.getDefault(),
+                "Senin kilon: %.1f kg\nBugün Duman: %d öğün · %d ml su ♡",
+                userKg, prefs.getInt("pet_meals", 0), prefs.getInt("pet_water_ml", 0)));
+        stats.setTextSize(14); stats.setGravity(Gravity.CENTER); stats.setTextColor(DARK);
+        LinearLayout.LayoutParams statsLp=new LinearLayout.LayoutParams(-1,-2); statsLp.topMargin=dp(7); page.addView(stats,statsLp);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setGravity(Gravity.CENTER);
+        Button feed=button("🍓 Besle");
+        Button water=button("💧 Su ver");
+        Button play=button("🧶 Oyna");
+        LinearLayout.LayoutParams actionLp=new LinearLayout.LayoutParams(0,dp(48),1);
+        actionLp.setMargins(dp(3),dp(12),dp(3),dp(4));
+        actions.addView(feed,actionLp); actions.addView(water,new LinearLayout.LayoutParams(actionLp)); actions.addView(play,new LinearLayout.LayoutParams(actionLp));
+        page.addView(actions);
+
+        feed.setOnClickListener(v -> {
+            cat.setMood(1);
+            mood.setText("Mır mır… Duman mamasını yiyor! 🍓");
+            prefs.edit().putInt("pet_manual_care",prefs.getInt("pet_manual_care",0)+1)
+                    .putString("pet_last_action","Duman mamasını afiyetle yedi! 🍓").apply();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->cat.setMood(0),2200);
+        });
+        water.setOnClickListener(v -> {
+            cat.setMood(2); mood.setText("Duman su içiyor, şap şap! 💧");
+            prefs.edit().putString("pet_last_action","Duman taze suyunu içti! 💧").apply();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->cat.setMood(0),2200);
+        });
+        play.setOnClickListener(v -> {
+            cat.setMood(3); mood.setText("Duman yumakla oynuyor! 🧶");
+            prefs.edit().putInt("pet_manual_care",prefs.getInt("pet_manual_care",0)+1)
+                    .putString("pet_last_action","Duman seninle oyun oynadı! 🥰").apply();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->cat.setMood(0),2600);
+        });
+
+        TextView hint=label("Parmağınla sürükleyerek Duman'ı 360° döndürebilirsin. Kilo değişimi yalnızca görünümüne hafifçe yansır.");
+        hint.setTextSize(12); hint.setTextColor(0xFF9B7185);
+        LinearLayout.LayoutParams hintLp=new LinearLayout.LayoutParams(-1,-2); hintLp.topMargin=dp(8); page.addView(hint,hintLp);
+
         dialog.setContentView(page); dialog.show();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(PALE));
-            dialog.getWindow().setLayout(-1, -1);
-        }
+        if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(PALE));dialog.getWindow().setLayout(-1,-1);}
+        dialog.setOnDismissListener(d -> cat.onPause());
+        cat.onResume();
     }
 
     private void openProgress() {
@@ -2327,4 +2366,112 @@ public class MainActivity extends Activity implements SensorEventListener {
         public void onItemSelected(AdapterView<?> p, View v, int pos, long id) { action.run(pos); }
         public void onNothingSelected(AdapterView<?> p) {}
     }
+
+    // Lightweight real-time 3D British Shorthair companion, rendered locally with OpenGL ES 2.0.
+    private static class Cat3DView extends GLSurfaceView {
+        private final CatRenderer renderer;
+        Cat3DView(Context context) {
+            super(context);
+            setEGLContextClientVersion(2);
+            renderer = new CatRenderer();
+            setRenderer(renderer);
+            setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
+        }
+        void rotateBy(float x,float y){renderer.rotateBy(x,y);}
+        void setMood(int mood){renderer.mood=mood;}
+        void setBodyScale(float scale){renderer.bodyScale=scale;}
+    }
+
+    private static class CatRenderer implements GLSurfaceView.Renderer {
+        private final float[] projection=new float[16], view=new float[16], vp=new float[16], model=new float[16], temp=new float[16];
+        private int program, positionHandle, normalHandle, mvpHandle, modelHandle, colorHandle;
+        private FloatBuffer vertices, normals;
+        private int vertexCount;
+        volatile float angle=0f, tilt=0f, bodyScale=1f;
+        volatile int mood=0;
+        private long startTime;
+        private static final String VERTEX =
+            "attribute vec3 aPosition; attribute vec3 aNormal; uniform mat4 uMVP; uniform mat4 uModel; varying vec3 vN; varying vec3 vP; void main(){ vec4 p=uModel*vec4(aPosition,1.0); vP=p.xyz; vN=mat3(uModel)*aNormal; gl_Position=uMVP*vec4(aPosition,1.0); }";
+        private static final String FRAGMENT =
+            "precision mediump float; uniform vec4 uColor; varying vec3 vN; varying vec3 vP; void main(){ vec3 n=normalize(vN); vec3 l=normalize(vec3(-0.45,0.8,0.7)); float d=max(dot(n,l),0.0); float light=0.48+0.52*d; gl_FragColor=vec4(uColor.rgb*light,uColor.a); }";
+
+        void rotateBy(float x,float y){angle+=x;tilt=Math.max(-18,Math.min(18,tilt+y));}
+        public void onSurfaceCreated(GL10 gl,EGLConfig config){
+            GLES20.glClearColor(1f,.918f,.949f,1f);
+            GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+            program=link(VERTEX,FRAGMENT);
+            positionHandle=GLES20.glGetAttribLocation(program,"aPosition");
+            normalHandle=GLES20.glGetAttribLocation(program,"aNormal");
+            mvpHandle=GLES20.glGetUniformLocation(program,"uMVP");
+            modelHandle=GLES20.glGetUniformLocation(program,"uModel");
+            colorHandle=GLES20.glGetUniformLocation(program,"uColor");
+            createSphere(); startTime=System.currentTimeMillis();
+        }
+        public void onSurfaceChanged(GL10 gl,int width,int height){
+            GLES20.glViewport(0,0,width,height);
+            Matrix.perspectiveM(projection,0,34f,Math.max(.1f,(float)width/Math.max(1,height)),.1f,30f);
+            Matrix.setLookAtM(view,0,0f,0f,7.4f,0f,0f,0f,0f,1f,0f);
+        }
+        public void onDrawFrame(GL10 gl){
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
+            GLES20.glUseProgram(program);
+            Matrix.multiplyMM(vp,0,projection,0,view,0);
+            float t=(System.currentTimeMillis()-startTime)/1000f;
+            float bob=(float)Math.sin(t*2.0)*.035f;
+            Matrix.setIdentityM(model,0);
+            Matrix.rotateM(model,0,tilt,1,0,0);
+            Matrix.rotateM(model,0,angle,0,1,0);
+            drawPart(0f,-.48f+bob,0f,1.08f*bodyScale,.74f*bodyScale,.57f,new float[]{.48f,.51f,.55f,1f});
+            drawPart(0f,.32f+bob,0f,.69f,.67f,.63f,new float[]{.58f,.61f,.65f,1f});
+            // Round ears with soft pink inner-ear insets.
+            drawPart(-.43f,.91f+bob,0f,.25f,.39f,.22f,new float[]{.53f,.56f,.60f,1f});
+            drawPart(.43f,.91f+bob,0f,.25f,.39f,.22f,new float[]{.53f,.56f,.60f,1f});
+            drawPart(-.43f,.93f+bob,.185f,.135f,.25f,.055f,new float[]{.88f,.56f,.66f,1f});
+            drawPart(.43f,.93f+bob,.185f,.135f,.25f,.055f,new float[]{.88f,.56f,.66f,1f});
+            // Paws and plush tail.
+            for(int i=0;i<4;i++){float x=(i<2?-.69f:.69f);float z=(i%2==0?.30f:-.30f);drawPart(x,-1.02f+bob,z,.24f,.40f,.24f,new float[]{.49f,.52f,.56f,1f});}
+            drawPart(.93f,-.36f+bob,-.12f,.23f,.23f,.58f,new float[]{.54f,.57f,.61f,1f});
+            // Muzzle, nose, amber eyes and pupils.
+            drawPart(-.23f,.22f+bob,.57f,.27f,.19f,.13f,new float[]{.78f,.79f,.80f,1f});
+            drawPart(.23f,.22f+bob,.57f,.27f,.19f,.13f,new float[]{.78f,.79f,.80f,1f});
+            drawPart(-.255f,.43f+bob,.565f,.145f,.115f,.085f,new float[]{.93f,.68f,.27f,1f});
+            drawPart(.255f,.43f+bob,.565f,.145f,.115f,.085f,new float[]{.93f,.68f,.27f,1f});
+            drawPart(-.255f,.43f+bob,.642f,.052f,.095f,.025f,new float[]{.12f,.10f,.09f,1f});
+            drawPart(.255f,.43f+bob,.642f,.052f,.095f,.025f,new float[]{.12f,.10f,.09f,1f});
+            drawPart(0f,.105f+bob,.715f,.09f,.065f,.045f,new float[]{.83f,.43f,.52f,1f});
+            // Whisker pads and subtle forehead stripes.
+            drawPart(-.12f,.05f+bob,.65f,.16f,.105f,.075f,new float[]{.69f,.70f,.71f,1f});
+            drawPart(.12f,.05f+bob,.65f,.16f,.105f,.075f,new float[]{.69f,.70f,.71f,1f});
+            drawPart(0f,.69f+bob,.61f,.055f,.16f,.025f,new float[]{.43f,.46f,.50f,1f});
+            if(mood==1){drawPart(0f,-.30f+bob,.59f,.18f,.12f,.10f,new float[]{.82f,.48f,.58f,1f});}
+            if(mood==2){drawPart(0f,-.25f+bob,.59f,.13f,.16f,.10f,new float[]{.45f,.72f,.86f,1f});}
+        }
+        private void drawPart(float x,float y,float z,float sx,float sy,float sz,float[] color){
+            Matrix.setIdentityM(model,0);
+            Matrix.translateM(model,0,x,y,z);
+            Matrix.scaleM(model,0,sx,sy,sz);
+            Matrix.multiplyMM(temp,0,vp,0,model,0);
+            GLES20.glUniformMatrix4fv(mvpHandle,1,false,temp,0);
+            GLES20.glUniformMatrix4fv(modelHandle,1,false,model,0);
+            GLES20.glUniform4fv(colorHandle,1,color,0);
+            vertices.position(0);normals.position(0);
+            GLES20.glEnableVertexAttribArray(positionHandle);GLES20.glVertexAttribPointer(positionHandle,3,GLES20.GL_FLOAT,false,0,vertices);
+            GLES20.glEnableVertexAttribArray(normalHandle);GLES20.glVertexAttribPointer(normalHandle,3,GLES20.GL_FLOAT,false,0,normals);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,vertexCount);
+        }
+        private void createSphere(){
+            int rings=18,sectors=24;
+            float[] p=new float[(rings+1)*(sectors+1)*3];
+            for(int r=0;r<=rings;r++){double phi=Math.PI*r/rings;for(int s=0;s<=sectors;s++){double theta=2*Math.PI*s/sectors;int i=(r*(sectors+1)+s)*3;p[i]=(float)(Math.sin(phi)*Math.cos(theta));p[i+1]=(float)Math.cos(phi);p[i+2]=(float)(Math.sin(phi)*Math.sin(theta));}}
+            java.util.ArrayList<Float> v=new java.util.ArrayList<>(),n=new java.util.ArrayList<>();
+            for(int r=0;r<rings;r++)for(int s=0;s<sectors;s++){int a=r*(sectors+1)+s,b=a+sectors+1;int[] ids={a,b,a+1,a+1,b,b+1};for(int id:ids)for(int k=0;k<3;k++){v.add(p[id*3+k]);n.add(p[id*3+k]);}}
+            float[] va=new float[v.size()],na=new float[n.size()];for(int i=0;i<va.length;i++){va[i]=v.get(i);na[i]=n.get(i);}
+            vertices=ByteBuffer.allocateDirect(va.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();vertices.put(va).position(0);
+            normals=ByteBuffer.allocateDirect(na.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();normals.put(na).position(0);
+            vertexCount=va.length/3;
+        }
+        private int compile(int type,String source){int shader=GLES20.glCreateShader(type);GLES20.glShaderSource(shader,source);GLES20.glCompileShader(shader);int[] ok=new int[1];GLES20.glGetShaderiv(shader,GLES20.GL_COMPILE_STATUS,ok,0);if(ok[0]==0)throw new RuntimeException(GLES20.glGetShaderInfoLog(shader));return shader;}
+        private int link(String vs,String fs){int p=GLES20.glCreateProgram();GLES20.glAttachShader(p,compile(GLES20.GL_VERTEX_SHADER,vs));GLES20.glAttachShader(p,compile(GLES20.GL_FRAGMENT_SHADER,fs));GLES20.glLinkProgram(p);int[] ok=new int[1];GLES20.glGetProgramiv(p,GLES20.GL_LINK_STATUS,ok,0);if(ok[0]==0)throw new RuntimeException(GLES20.glGetProgramInfoLog(p));return p;}
+    }
+
 }
