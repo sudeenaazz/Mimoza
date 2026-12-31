@@ -100,6 +100,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         splash.show();
         if (splash.getWindow() != null) splash.getWindow().setLayout(-1, -1);
         addSplashSparkles(box);
+        addHeartBalloonAnimation(box);
         if (splash.getWindow() != null) { splash.getWindow().setBackgroundDrawableResource(android.R.color.transparent); splash.getWindow().setLayout(-1, -1); }
         flower.setScaleX(.2f); flower.setScaleY(.2f); flower.setAlpha(0f);
         flower.animate().scaleX(1f).scaleY(1f).alpha(1f).rotation(360f).setDuration(5000).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();
@@ -111,6 +112,39 @@ public class MainActivity extends Activity implements SensorEventListener {
         box.postDelayed(() -> { if (!isFinishing() && splash.isShowing()) splash.dismiss(); }, 5000);
     }
 
+
+    private void addHeartBalloonAnimation(LinearLayout splashRoot) {
+        splashRoot.post(() -> {
+            if(isFinishing()||splashRoot.getWidth()==0||splashRoot.getHeight()==0)return;
+            final android.view.ViewGroupOverlay overlay=splashRoot.getOverlay();
+            final int w=splashRoot.getWidth(),h=splashRoot.getHeight();
+            final int[] colors={0xFFFF7EAD,0xFFFFB4D0,0xFFE98AB8,0xFFD9A5F0,0xFFFFD0E1,0xFFEC6F9F,0xFFFFC1D8};
+            for(int i=0;i<9;i++){
+                final TextView balloon=new TextView(this);
+                balloon.setText("♥");balloon.setTextColor(colors[i%colors.length]);
+                balloon.setTextSize(36+i%3*7);balloon.setGravity(Gravity.CENTER);
+                balloon.setShadowLayer(dp(8),0,dp(3),0x66C65B8B);
+                balloon.setAlpha(0f);
+                int size=dp(58);
+                balloon.measure(View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY));
+                balloon.layout(0,0,size,size);
+                float x=dp(8)+(w-size-dp(16))*(i/8f);
+                x=Math.max(0,Math.min(w-size,dp(8)+(i*dp(43))%(Math.max(dp(1),w-size))));
+                balloon.offsetLeftAndRight((int)x);
+                balloon.offsetTopAndBottom(h+dp(8));
+                balloon.setScaleX(.65f);balloon.setScaleY(.65f);
+                overlay.add(balloon);
+                final int index=i;
+                balloon.animate().alpha(1f).translationY(-h-dp(100))
+                    .translationX((i%2==0?1:-1)*dp(18+(i%3)*10))
+                    .rotation((i%2==0?1:-1)*(10+i%4*5))
+                    .scaleX(1f).scaleY(1f).setStartDelay(i*260L)
+                    .setDuration(4200+i%3*350L)
+                    .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
+                    .withEndAction(()->overlay.remove(balloon)).start();
+            }
+        });
+    }
 
     private void showActionAnimation(String emoji, String message) {
         if(root==null||isFinishing()||root.getWidth()==0||root.getHeight()==0)return;
