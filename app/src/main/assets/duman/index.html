@@ -13,19 +13,19 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #hint{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#a77b90;font-size:11px;pointer-events:none}
 #panel{position:absolute;left:0;right:0;bottom:0;height:185px;background:linear-gradient(180deg,#fff8fb,#fff);border-radius:25px 25px 0 0;padding:13px 14px 12px;box-shadow:0 -8px 30px #b86c871c}
 #status{font-size:13px;font-weight:700;text-align:center;color:#93637a;height:19px;margin-bottom:7px}
-.bars{display:flex;gap:8px;margin-bottom:11px}.stat{flex:1;background:#faeaf0;border-radius:14px;padding:7px 9px}.statline{display:flex;justify-content:space-between;font-size:10px;color:#956d80;margin-bottom:5px}.track{height:5px;background:#f0d7e1;border-radius:5px;overflow:hidden}.fill{height:100%;width:70%;background:linear-gradient(90deg,#e99db9,#c86f97);border-radius:5px}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px}.stat{background:#faeaf0;border-radius:12px;padding:6px 8px}.statline{display:flex;justify-content:space-between;font-size:10px;color:#956d80;margin-bottom:4px}.track{height:5px;background:#f0d7e1;border-radius:5px;overflow:hidden}.fill{height:100%;width:70%;background:linear-gradient(90deg,#e99db9,#c86f97);border-radius:5px}
 .actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.action{border:0;border-radius:16px;background:#fce8f0;color:#a8547c;font-weight:700;font-size:12px;padding:11px 3px;box-shadow:0 3px 0 #f0d0de}.action:active{transform:translateY(2px);box-shadow:none}.emoji{display:block;font-size:20px;margin-bottom:4px}
 #heart{position:absolute;font-size:24px;pointer-events:none;opacity:0;animation:heart 1.2s ease-out forwards}@keyframes heart{0%{opacity:0;transform:translateY(8px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-75px) scale(1.25)}}
 </style>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 </head>
 <body>
-<div id="scene"><div id="top"><div class="pill" id="name">Duman 🐈</div><div class="pill">British Shorthair · ♡</div></div><div id="hint">Duman'ı sevmek için üzerine dokun · Döndürmek için sürükle</div></div>
+<div id="scene"><div id="fallbackCat" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:112px;text-shadow:0 12px 20px #aa789044;pointer-events:none">🐈</div><div id="top"><div class="pill" id="name">Duman 🐈</div><div class="pill">British Shorthair · ♡</div></div><div id="hint">Duman'ı sevmek için üzerine dokun · Döndürmek için sürükle</div></div>
 <div id="panel"><div id="status">Duman seni merakla izliyor 🐾</div>
 <div class="bars">
 <div class="stat"><div class="statline"><span>🍓 Tokluk</span><b id="hungerN">72%</b></div><div class="track"><div class="fill" id="hunger" style="width:72%"></div></div></div>
 <div class="stat"><div class="statline"><span>💗 Mutluluk</span><b id="happyN">85%</b></div><div class="track"><div class="fill" id="happy" style="width:85%"></div></div></div>
-<div class="stat"><div class="statline"><span>⚡ Enerji</span><b id="energyN">90%</b></div><div class="track"><div class="fill" id="energy" style="width:90%"></div></div></div>
+<div class="stat"><div class="statline"><span>💧 Susuzluk</span><b id="thirstN">100%</b></div><div class="track"><div class="fill" id="thirst" style="width:100%"></div></div></div><div class="stat"><div class="statline"><span>⚡ Enerji</span><b id="energyN">90%</b></div><div class="track"><div class="fill" id="energy" style="width:90%"></div></div></div>
 </div>
 <div class="actions">
 <button class="action" onclick="care('pet')"><span class="emoji">🩷</span>Sev</button>
@@ -52,7 +52,7 @@ floor.rotation.x=-Math.PI/2;floor.position.y=-.03;scene.add(floor);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.75,48),new THREE.MeshBasicMaterial({color:0xb97c95,transparent:true,opacity:.12}));
 shadow.rotation.x=-Math.PI/2;shadow.position.y=-.018;scene.add(shadow);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=false;controls.minDistance=2.6;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.49;controls.target.set(0,.55,0);
-let model=null,mixer=null,actions={},current=null,defaultAction=null,ready=false,headBone=null,tailBones=[];
+let model=null,mixer=null,actions={},current=null,defaultAction=null,ready=false,headBone=null,tailBones=[],baseModelScale=1,userState={weight:0,baseWeight:50,calories:0,waterMl:0,lastMeal:0,lastWater:0};
 const clock=new THREE.Clock();
 function setStatus(s){document.getElementById('status').textContent=s}
 function play(name,once=false){
@@ -68,17 +68,28 @@ new GLTFLoader().load('./animal_cat.glb',g=>{
  model=g.scene;
  const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
  model.position.sub(center);model.position.y+=size.y*.5;
- model.scale.setScalar(1.45/Math.max(size.x,size.y,size.z));
+ baseModelScale=1.45/Math.max(size.x,size.y,size.z);model.scale.setScalar(baseModelScale);
  // Soft cool-grey British Blue coat. Keep the source textures and PBR detail.
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();if(o.material.color)o.material.color.multiply(new THREE.Color(0xb5bac4));o.material.roughness=Math.max(.68,o.material.roughness||.7);}}});
- scene.add(model);headBone=model.getObjectByName('Head');tailBones=['Tail_1','Tail_2'].map(n=>model.getObjectByName(n)).filter(Boolean);mixer=new THREE.AnimationMixer(model);
+ scene.add(model);document.getElementById("fallbackCat").style.display="none";headBone=model.getObjectByName('Head');tailBones=['Tail_1','Tail_2'].map(n=>model.getObjectByName(n)).filter(Boolean);mixer=new THREE.AnimationMixer(model);
  g.animations.forEach(c=>{actions[c.name.toLowerCase()]=mixer.clipAction(c)});
  const names=Object.keys(actions);const idle=names.find(n=>n.includes('idle'))||names[0];play(idle);
  defaultAction=idle;ready=true;setStatus('Duman seni görünce kulaklarını dikti 🐾');
-},undefined,e=>{console.error(e);setStatus('Duman yüklenemedi. İnternet bağlantını kontrol et.');});
+},undefined,e=>{console.error(e);setStatus('3D model açılamadı; Duman yine burada 🐈');});
 function heart(){const h=document.createElement('div');h.id='heart';h.textContent=['♡','💗','✨','🐾'][Math.floor(Math.random()*4)];h.style.left=(35+Math.random()*30)+'%';h.style.top=(35+Math.random()*20)+'%';sceneEl.appendChild(h);setTimeout(()=>h.remove(),1300)}
-let stats={hunger:72,happy:85,energy:90};try{stats={...stats,...JSON.parse(localStorage.getItem('dumanStats')||'{}')}}catch(e){}
-function update(){for(const k of Object.keys(stats)){document.getElementById(k).style.width=stats[k]+'%';document.getElementById(k+'N').textContent=stats[k]+'%';}try{localStorage.setItem('dumanStats',JSON.stringify(stats))}catch(e){}}
+let stats={hunger:72,happy:85,thirst:100,energy:90};try{stats={...stats,...JSON.parse(localStorage.getItem('dumanStats')||'{}')}}catch(e){}
+function syncFromMimoza(){
+ try{if(window.DumanBridge?.getUserState){
+  userState={...userState,...JSON.parse(window.DumanBridge.getUserState()||'{}')};
+  const now=Date.now(),dayStart=new Date();dayStart.setHours(0,0,0,0);
+  const mealBase=userState.lastMeal>0?userState.lastMeal:dayStart.getTime();
+  const waterBase=userState.lastWater>0?userState.lastWater:dayStart.getTime();
+  stats.hunger=Math.max(0,Math.min(100,100-Math.max(0,now-mealBase)/3600000*13));
+  stats.thirst=Math.max(0,Math.min(100,100-Math.max(0,now-waterBase)/3600000*15));
+  if(userState.weight>0&&model){const ratio=Math.sqrt(userState.weight/Math.max(1,userState.baseWeight||userState.weight));const factor=Math.max(.86,Math.min(1.18,ratio));model.scale.setScalar(baseModelScale*factor);}
+ }}catch(e){console.warn('Mimoza sync',e)}
+}
+function update(){for(const k of Object.keys(stats)){const el=document.getElementById(k),n=document.getElementById(k+'N');if(el)el.style.width=stats[k]+'%';if(n)n.textContent=Math.round(stats[k])+'%';}try{localStorage.setItem('dumanStats',JSON.stringify(stats))}catch(e){}}
 function petReaction(){
  if(!headBone)return;
  const sx=headBone.rotation.x,sz=headBone.rotation.z,base=tailBones.map(b=>b.rotation.y),t0=performance.now();
@@ -97,7 +108,7 @@ function drinkReaction(){
 function care(type){
  if(type==='pet'){play('idle_alt',true);petReaction();stats.happy=Math.min(100,stats.happy+7);setStatus('Mır mır… Duman başını eline sürtüyor!');window.DumanBridge?.onPet?.();heart();purr();}
  if(type==='eat'){play('eat',true);stats.hunger=100;stats.happy=Math.min(100,stats.happy+3);setStatus('Duman mamasını çıtır çıtır yiyor 🥣');window.DumanBridge?.onCare?.('eat');}
- if(type==='drink'){play('sit',true);drinkReaction();stats.hunger=Math.min(100,stats.hunger+1);setStatus('Duman şapır şupur suyunu içiyor 💧');window.DumanBridge?.onCare?.('drink');}
+ if(type==='drink'){play('sit',true);drinkReaction();stats.thirst=100;setStatus('Duman şapır şupur suyunu içiyor 💧');window.DumanBridge?.onCare?.('drink');}
  if(type==='play'){play('jump',true);stats.energy=Math.max(15,stats.energy-10);stats.happy=Math.min(100,stats.happy+12);setStatus('Duman yumakla heyecanla oynuyor!');window.DumanBridge?.onCare?.('play');heart();}
  update();
 }
@@ -111,5 +122,5 @@ renderer.domElement.addEventListener('pointerdown',e=>renderer.domElement._sx=e.
 function resize(){const w=sceneEl.clientWidth,h=sceneEl.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 new ResizeObserver(resize).observe(sceneEl);resize();
 function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera)}tick();
-update();setInterval(()=>{if(ready&&current===actions[defaultAction]&&Math.random()<.35){play('idle_alt',true);setStatus('Duman kendi kendine etrafı keşfediyor 😽');}},16000);
+syncFromMimoza();update();setInterval(()=>{syncFromMimoza();update();if(ready&&current===actions[defaultAction]&&Math.random()<.35){play('idle_alt',true);setStatus('Duman kendi kendine etrafı keşfediyor 😽');}},16000);
 </script></body></html>
