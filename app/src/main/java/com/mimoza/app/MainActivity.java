@@ -945,6 +945,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             prefs.edit().putInt(countKey, count[0])
                     .putInt(day + "_water", Math.max(0, prefs.getInt(day + "_water", 0) + difference * ml)).apply();
             refresh.run();
+            if (difference > 0) showFloatingHearts();
         };
         check.setOnCheckedChangeListener((button, checked) -> {
             if (updating[0]) return;
