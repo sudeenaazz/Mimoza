@@ -26,15 +26,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div id="panel"><div id="status">Duman seni bekliyor 🐾</div><div class="bars">
 <div class="stat"><div class="statline"><span>🍓 Açlık</span><b id="hungerN">20%</b></div><div class="track"><div class="fill" id="hunger" style="width:20%"></div></div></div>
 <div class="stat"><div class="statline"><span>💧 Susuzluk</span><b id="thirstN">20%</b></div><div class="track"><div class="fill" id="thirst" style="width:20%"></div></div></div>
-</div></div></div>
-<div class="stat"><div class="statline"><span>💗 Mutluluk</span><b id="happyN">85%</b></div><div class="track"><div class="fill" id="happy" style="width:85%"></div></div></div>
-<div class="stat"><div class="statline"><span>💧 Susuzluk</span><b id="thirstN">100%</b></div><div class="track"><div class="fill" id="thirst" style="width:100%"></div></div></div><div class="stat"><div class="statline"><span>⚡ Enerji</span><b id="energyN">90%</b></div><div class="track"><div class="fill" id="energy" style="width:90%"></div></div></div>
-</div>
-<div class="actions">
-<button class="action" onclick="care('pet')"><span class="emoji">🩷</span>Sev</button>
-<button class="action" onclick="care('eat')"><span class="emoji">🥣</span>Mama</button>
-<button class="action" onclick="care('drink')"><span class="emoji">💧</span>Su</button>
-<button class="action" onclick="care('play')"><span class="emoji">🧶</span>Oyna</button>
 </div></div>
 <script>
 window.addEventListener('error',function(e){const s=document.getElementById('status');if(s)s.textContent='3D motoru başlatılamadı: '+(e.message||'yükleme hatası');});
@@ -87,10 +78,13 @@ function showBritishCat(){
 function showProceduralCat(){model=showBritishCat();scene.add(model);ready=true;headBone=model;tailBones=[];baseModelScale=1;document.getElementById('loading3d')?.remove();setStatus('Duman burada! Tombik yanaklarına dokun 🐾');}
 showProceduralCat();
 function heart(){const h=document.createElement('div');h.id='heart';h.textContent=['♡','💗','✨','🐾'][Math.floor(Math.random()*4)];h.style.left=(35+Math.random()*30)+'%';h.style.top=(35+Math.random()*20)+'%';sceneEl.appendChild(h);setTimeout(()=>h.remove(),1300)}
-let stats={hunger:20,thirst:20};
+let stats={hunger:20,thirst:20},seenMeal=0,seenWater=0;
 function syncFromMimoza(){
  try{if(window.DumanBridge?.getUserState){
   userState={...userState,...JSON.parse(window.DumanBridge.getUserState()||'{}')};
+  if(userState.lastMeal>seenMeal&&seenMeal>0){setStatus('Sen yemek yedin, Duman da seninle yedi 🍓');heart();}
+  if(userState.lastWater>seenWater&&seenWater>0){setStatus('Sen su içtin, Duman da su içti 💧');}
+  seenMeal=userState.lastMeal||seenMeal;seenWater=userState.lastWater||seenWater;
   const now=Date.now(),dayStart=new Date();dayStart.setHours(0,0,0,0);
   const mealBase=userState.lastMeal>0?userState.lastMeal:dayStart.getTime();
   const waterBase=userState.lastWater>0?userState.lastWater:dayStart.getTime();
