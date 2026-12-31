@@ -24,6 +24,26 @@ jobs:
             "https://mint.gg/free-3d-models/download/british-shorthair-cat.glb" \
             -o app/src/main/assets/duman/british-shorthair-cat.glb
           python3 -c "from pathlib import Path; p=Path('app/src/main/assets/duman/british-shorthair-cat.glb'); b=p.read_bytes(); assert b[:4] == b'glTF' and len(b) > 100000, f'Invalid GLB: {len(b)} bytes'; print(f'Duman model bundled: {len(b)} bytes')"
+      - name: Download realistic rigged British Shorthair model
+        run: |
+          curl -fL --retry 3 --connect-timeout 20 --max-time 180 \\
+            "https://vinish-models.pages.dev/cats/british-shorthair.glb" \\
+            -o app/src/main/assets/duman/british-shorthair-rigged.glb
+          python3 - <<'PY'
+          import json, struct
+          from pathlib import Path
+          p=Path('app/src/main/assets/duman/british-shorthair-rigged.glb')
+          b=p.read_bytes()
+          assert b[:4] == b'glTF' and len(b) > 500000, f'Invalid rigged GLB: {len(b)} bytes'
+          n=struct.unpack_from('<I',b,12)[0]
+          doc=json.loads(b[20:20+n].decode('utf-8').rstrip('\\0 '))
+          clips=[a.get('name','unnamed') for a in doc.get('animations',[])]
+          assert doc.get('skins'), 'Rigged cat has no skeleton/skin'
+          assert len(clips) >= 6, f'Expected six animation clips, got {clips}'
+          print(f'Realistic rigged British Shorthair bundled: {len(b)} bytes')
+          print('Animation clips:', ', '.join(clips))
+          print('Skin count:',len(doc['skins']))
+          PY
       - name: Download Duman animated 3D model
         run: |
           curl -fL --retry 3 --connect-timeout 20 --max-time 180 \
