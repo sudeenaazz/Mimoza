@@ -94,12 +94,23 @@ public class MainActivity extends Activity implements SensorEventListener {
         root.setBackgroundColor(PALE);
         root.setPadding(dp(18), dp(18), dp(18), dp(18));
 
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(this);
         title.setText("Mimoza 🌸");
         title.setTextSize(27);
         title.setTypeface(null, Typeface.BOLD);
         title.setTextColor(PINK);
-        root.addView(title);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageButton settingsIcon = new ImageButton(this);
+        settingsIcon.setImageResource(android.R.drawable.ic_menu_preferences);
+        settingsIcon.setContentDescription("Ayarlar");
+        settingsIcon.setBackground(makeRounded(PALE, 0, 0));
+        settingsIcon.setColorFilter(PINK);
+        settingsIcon.setPadding(dp(10), dp(10), dp(10), dp(10));
+        settingsIcon.setOnClickListener(v -> openSettings());
+        header.addView(settingsIcon, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        root.addView(header);
         animatePop(title, 0);
 
         TextView subtitle = new TextView(this);
@@ -116,9 +127,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        Button settingsButton = button("Ayarlarım ve kilo takibim ⚙️");
-        settingsButton.setOnClickListener(v -> openSettings());
-        addCard(settingsButton);
+        LinearLayout bottomNav = new LinearLayout(this);
+        bottomNav.setGravity(Gravity.CENTER);
+        bottomNav.setOrientation(LinearLayout.HORIZONTAL);
+        bottomNav.setPadding(dp(4), dp(7), dp(4), dp(4));
+        bottomNav.setBackground(makeRounded(Color.WHITE, dp(22), dp(1)));
+        Button homeTab = button("⌂\\nAna Menü");
+        Button avatarTab = button("♡\\nAvatarım");
+        homeTab.setOnClickListener(v -> scroll.smoothScrollTo(0, 0));
+        avatarTab.setOnClickListener(v -> openSettings());
+        bottomNav.addView(homeTab, new LinearLayout.LayoutParams(0, dp(58), 1));
+        bottomNav.addView(avatarTab, new LinearLayout.LayoutParams(0, dp(58), 1));
+        root.addView(bottomNav, new LinearLayout.LayoutParams(-1, dp(66)));
 
         String today = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
         addDailyMenu(today);
