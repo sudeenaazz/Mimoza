@@ -53,6 +53,13 @@ public class MainActivity extends Activity implements SensorEventListener {
     private SensorManager sensorManager;
     private Sensor stepSensor;
     private String activeDay;
+    private final android.os.Handler waterAnimationHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private int pendingWaterAnimationMl = 0;
+    private final Runnable waterAnimationTask = () -> {
+        int amount = pendingWaterAnimationMl;
+        pendingWaterAnimationMl = 0;
+        if (amount > 0) showWaterPourAnimation(amount);
+    };
     private final String[] meals = {"Kahvaltı", "Ara öğün 1", "Öğle yemeği", "Ara öğün 2", "Akşam yemeği"};
 
     @Override public void onCreate(Bundle state) {
@@ -132,6 +139,13 @@ public class MainActivity extends Activity implements SensorEventListener {
                     .translationYBy(-dp(25)).setStartDelay(1850).setDuration(650)
                     .withEndAction(()->overlay.remove(particle)).start()).start();
         }
+    }
+
+    private void queueWaterPourAnimation(int ml) {
+        if (ml <= 0) return;
+        pendingWaterAnimationMl += ml;
+        waterAnimationHandler.removeCallbacks(waterAnimationTask);
+        waterAnimationHandler.postDelayed(waterAnimationTask, 2000);
     }
 
     private void showWaterPourAnimation(int ml) {
@@ -1639,7 +1653,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             prefs.edit().putInt(countKey, count[0])
                     .putInt(day + "_water", Math.max(0, prefs.getInt(day + "_water", 0) + difference * ml)).apply();
             refresh.run();
-            if (difference > 0) showWaterPourAnimation(difference * ml);
+            if (difference > 0) queueWaterPourAnimation(difference * ml);
             
         };
         check.setOnCheckedChangeListener((button, checked) -> {
