@@ -33,6 +33,7 @@ window.addEventListener('error',function(e){const s=document.getElementById('sta
 <script type="module">
 import * as THREE from './three.module.js';
 import {OrbitControls} from './OrbitControls.js';
+import {GLTFLoader} from './GLTFLoader.js';
 const sceneEl=document.getElementById('scene');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0xffedf3);
 const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(2.8,1.75,3.8);
@@ -107,8 +108,32 @@ function showBritishCat(){
  for(let i=0;i<9;i++){const x=(i-4)*.105;ball(fur,light,x,.91,-.20,.035,.07,.04);}
  cat.userData.eyes=eyes;cat.position.y=-.02;return cat;
 }
-function showProceduralCat(){model=showBritishCat();scene.add(model);ready=true;baseModelScale=1;document.getElementById('loading3d')?.remove();setStatus('Duman burada! Tombik yanaklarına dokun 🐾');}
-showProceduralCat();
+function loadRealCat(url){
+ return new Promise((resolve,reject)=>new GLTFLoader().load(url,g=>resolve(g),undefined,reject));
+}
+async function showProfessionalCat(){
+ const sources=[
+  'https://mint.gg/api/moving-packs/free/british-shorthair-cat',
+  'https://mint.gg/free-3d-models/download/british-shorthair-cat.glb'
+ ];
+ let gltf=null,lastError=null;
+ for(const url of sources){try{gltf=await loadRealCat(url);break;}catch(e){lastError=e;}}
+ if(!gltf){setStatus('Duman modeli yüklenemedi. İnternet bağlantını kontrol et.');console.error('Duman GLB load failed',lastError);return;}
+ model=new THREE.Group();const asset=gltf.scene;model.add(asset);
+ const box=new THREE.Box3().setFromObject(asset),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+ const targetHeight=1.52,scale=targetHeight/Math.max(size.y,.001);asset.scale.setScalar(scale);
+ asset.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
+ // Front-facing presentation; keep the entire textured model intact.
+ model.position.y=0;scene.add(model);baseModelScale=1;ready=true;
+ mixer=new THREE.AnimationMixer(asset);actions={};
+ for(const clip of (gltf.animations||[])){const key=clip.name.toLowerCase().replace(/[^a-z]/g,'');actions[key]=mixer.clipAction(clip);}
+ const idleKey=Object.keys(actions).find(k=>k.includes('idle'));
+ if(idleKey){actions.idle=actions[idleKey];play('idle');}
+ else {actions={};}
+ document.getElementById('loading3d')?.remove();
+ setStatus(gltf.animations?.length?'Duman geldi! Ona nazikçe dokun 🐾':'Duman geldi! 3D model yüklendi 🐾');
+}
+showProfessionalCat();
 function heart(){const h=document.createElement('div');h.id='heart';h.textContent=['♡','💗','✨','🐾'][Math.floor(Math.random()*4)];h.style.left=(35+Math.random()*30)+'%';h.style.top=(35+Math.random()*20)+'%';sceneEl.appendChild(h);setTimeout(()=>h.remove(),1300)}
 let stats={hunger:20,thirst:20},seenMeal=0,seenWater=0,syncInitialized=false,petBusy=false,lastStrokeAt=0;
 function syncFromMimoza(){
@@ -135,6 +160,59 @@ function petReaction(side=0){
   headBone.rotation.x=sx-.10*w;headBone.rotation.y=sy+dir*.20*w;headBone.rotation.z=sz-dir*.15*w;
   const eyes=model?.userData?.eyes||[];eyes.forEach(e=>{e.scale.y=.115*(1-.78*Math.pow(Math.sin(p*Math.PI),8));});
   if(p<1)requestAnimationFrame(frame);else{headBone.rotation.x=sx;headBone.rotation.y=sy;headBone.rotation.z=sz;eyes.forEach(e=>e.scale.y=.115);petBusy=false;}
+ }
+ requestAnimationFrame(frame);
+}
+function mealReaction(){
+ if(!model)return;
+ const sx=model.rotation.x,sz=model.rotation.z,t0=performance.now();
+ function frame(now){const p=Math.min(1,(now-t0)/1050),w=Math.sin(p*Math.PI*5)*(1-p);model.rotation.x=sx+.16*w;model.rotation.z=sz+.07*Math.sin(p*Math.PI*2)*(1-p);if(p<1)requestAnimationFrame(frame);else{model.rotation.x=sx;model.rotation.z=sz;}}
+ requestAnimationFrame(frame);
+}
+function drinkReaction(){
+ if(!model)return;
+ const sx=model.rotation.x,t0=performance.now();
+ function frame(now){const p=Math.min(1,(now-t0)/1250);model.rotation.x=sx+.12*Math.sin(p*Math.PI*4)*(1-p);if(p<1)requestAnimationFrame(frame);else model.rotation.x=sx;}
+ requestAnimationFrame(frame);
+}
+function care(type,side=0){
+ if(type!=='pet')return;
+ if(stats.hunger>52||stats.thirst>52){
+  setStatus(stats.hunger>52&&stats.thirst>52?'Duman biraz kırgın… Önce sen de bir şeyler ye ve su iç 🥺':stats.hunger>52?'Duman aç kaldığını fark etti, biraz küskün… 🍓':'Duman susadığını fark etti, biraz küskün… 💧');
+  return;
+ }
+ play('idle_alt',true);petReaction(side);setStatus('Mır mır… Gözlerini kapatıp yanağını eline sürtüyor 🩷');window.DumanBridge?.onPet?.();heart();purr();
+}
+function purr(){
+ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C();const osc=c.createOscillator(),gain=c.createGain(),lfo=c.createOscillator(),mod=c.createGain();osc.type='sawtooth';osc.frequency.value=32;gain.gain.value=.018;lfo.frequency.value=7;mod.gain.value=.009;lfo.connect(mod);mod.connect(gain.gain);osc.connect(gain);gain.connect(c.destination);osc.start();lfo.start();gain.gain.setTargetAtTime(.0001,c.currentTime+1.8,.25);osc.stop(c.currentTime+2.8);lfo.stop(c.currentTime+2.8);setTimeout(()=>c.close(),3200);}catch(e){}
+}
+window.care=care;
+const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
+let stroking=false,lastTouchSide=0;
+function hitCat(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObject(model,true);if(!hits.length)return null;const local=model.worldToLocal(hits[0].point.clone());return local;}
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!ready)return;const point=hitCat(e);
+ if(point){if(stats.hunger>52||stats.thirst>52){care('pet',point.x);return;}stroking=true;lastTouchSide=point.x;controls.enabled=false;e.preventDefault();}
+},true);
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!stroking)return;const point=hitCat(e);if(!point)return;
+ const now=performance.now();if(now-lastStrokeAt>430){lastStrokeAt=now;lastTouchSide=point.x;care('pet',point.x);e.preventDefault();}
+},true);
+function endStroke(){if(stroking){stroking=false;controls.enabled=true;}}
+renderer.domElement.addEventListener('pointerup',endStroke,true);renderer.domElement.addEventListener('pointercancel',endStroke,true);
+function resize(){const w=sceneEl.clientWidth,h=sceneEl.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+new ResizeObserver(resize).observe(sceneEl);resize();
+function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera)}tick();
+syncFromMimoza();update();setInterval(()=>{syncFromMimoza();update();if(ready&&current===actions[defaultAction]&&Math.random()<.35){play('idle_alt',true);setStatus('Duman kendi kendine etrafı keşfediyor 😽');}},16000);
+</script></body></htmlfunction petReaction(side=0){
+ if(!model||petBusy)return;petBusy=true;
+ const start=performance.now(),sx=headBone?.rotation.x||0,sy=headBone?.rotation.y||0,sz=headBone?.rotation.z||0;
+ const mx=model.rotation.x,mz=model.rotation.z,dir=side<0?-1:1;
+ function frame(now){const p=Math.min(1,(now-start)/900),w=Math.sin(p*Math.PI);
+  if(headBone){headBone.rotation.x=sx-.10*w;headBone.rotation.y=sy+dir*.20*w;headBone.rotation.z=sz-dir*.15*w;}
+  else {model.rotation.x=mx+.055*w;model.rotation.z=mz-dir*.075*w;}
+  const eyes=model.userData?.eyes||[];eyes.forEach(e=>{e.scale.y=.115*(1-.78*Math.pow(Math.sin(p*Math.PI),8));});
+  if(p<1)requestAnimationFrame(frame);else{if(headBone){headBone.rotation.x=sx;headBone.rotation.y=sy;headBone.rotation.z=sz;}model.rotation.x=mx;model.rotation.z=mz;eyes.forEach(e=>e.scale.y=.115);petBusy=false;}
  }
  requestAnimationFrame(frame);
 }
