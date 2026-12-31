@@ -443,14 +443,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         bottomNav.setPadding(dp(4), dp(7), dp(4), dp(4));
         bottomNav.setBackground(roundedBackground(Color.WHITE, 22, 0xFFF8DCE7));
         Button homeTab = button("⌂\\nAna Menü");
-        Button avatarTab = button("♡\\nAvatarım");
+        Button petTab = button("🐰\\nEvcilim");
         Button progressTab = button("↗\\nİlerlemem");
-        homeTab.setTextSize(11); avatarTab.setTextSize(11); progressTab.setTextSize(11);
+        homeTab.setTextSize(11); petTab.setTextSize(11); progressTab.setTextSize(11);
         homeTab.setOnClickListener(v -> scroll.smoothScrollTo(0, 0));
-        avatarTab.setOnClickListener(v -> openAvatar());
+        petTab.setOnClickListener(v -> openPet());
         progressTab.setOnClickListener(v -> openProgress());
         bottomNav.addView(homeTab, new LinearLayout.LayoutParams(0, dp(58), 1));
-        bottomNav.addView(avatarTab, new LinearLayout.LayoutParams(0, dp(58), 1));
+        bottomNav.addView(petTab, new LinearLayout.LayoutParams(0, dp(58), 1));
         bottomNav.addView(progressTab, new LinearLayout.LayoutParams(0, dp(58), 1));
         root.addView(bottomNav, new LinearLayout.LayoutParams(-1, dp(66)));
 
@@ -1212,6 +1212,98 @@ public class MainActivity extends Activity implements SensorEventListener {
         avatar.loadDataWithBaseURL("https://grab3d.com/", html, "text/html", "UTF-8", null);
     }
 
+
+    private void recordPetMeal(String meal) {
+        prefs.edit().putInt("pet_meals", prefs.getInt("pet_meals", 0) + 1)
+                .putString("pet_last_action", "Sen " + meal + " yedin; ben de minik bir öğün yedim! 🍓")
+                .putLong("pet_last_meal_time", System.currentTimeMillis()).apply();
+    }
+
+    private void recordPetWater(int ml) {
+        prefs.edit().putInt("pet_water_ml", prefs.getInt("pet_water_ml", 0) + ml)
+                .putString("pet_last_action", "Sen su içtin; ben de minik minik su içtim! 💧")
+                .putLong("pet_last_water_time", System.currentTimeMillis()).apply();
+    }
+
+    private void showWeightReaction(boolean gained) {
+        if (!gained) {
+            final android.view.ViewGroup host = (android.view.ViewGroup)getWindow().getDecorView();
+            final TextView sad = new TextView(this);
+            sad.setText("🥺"); sad.setTextSize(58); sad.setGravity(Gravity.CENTER);
+            sad.setBackground(roundedBackground(0xFFFFEFF5, 60, 0xFFE9A9C3));
+            host.addView(sad, new android.widget.FrameLayout.LayoutParams(dp(104), dp(104), Gravity.CENTER));
+            sad.setScaleX(.5f); sad.setScaleY(.5f); sad.setAlpha(0f);
+            sad.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(450).withEndAction(() ->
+                    sad.animate().alpha(0f).translationY(-dp(65)).setStartDelay(900).setDuration(650)
+                            .withEndAction(() -> host.removeView(sad)).start()).start();
+        } else {
+            showChoiceBalloonAnimation("🎈");
+            showPetNotification("Minik dostun çok sevindi! 🎉", "Kilon arttı; minik dostun da seninle birlikte büyüyor. 🐰");
+        }
+    }
+
+    private void showPetNotification(String title, String message) {
+        try {
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
+            android.app.NotificationManager nm = (android.app.NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+            android.app.Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                    ? new android.app.Notification.Builder(this, "mimoza_reminders")
+                    : new android.app.Notification.Builder(this);
+            b.setSmallIcon(getApplicationInfo().icon == 0 ? android.R.drawable.ic_dialog_info : getApplicationInfo().icon)
+                    .setContentTitle(title).setContentText(message).setAutoCancel(true);
+            nm.notify(731, b.build());
+        } catch (Exception ignored) {}
+    }
+
+    private void openPet() {
+        final android.app.Dialog dialog = new android.app.Dialog(this);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(18), dp(14), dp(18), dp(16));
+        page.setBackgroundColor(PALE);
+        LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = label("Minik dostum 🐾");
+        title.setTextSize(23); title.setTypeface(null, Typeface.BOLD); title.setTextColor(PINK);
+        top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView close = label("✕"); close.setTextSize(22); close.setGravity(Gravity.CENTER);
+        close.setTextColor(PINK); close.setOnClickListener(v -> dialog.dismiss());
+        top.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        page.addView(top);
+        double userKg = 0;
+        try { userKg = Double.parseDouble(prefs.getString("profile_weight", "0").replace(',', '.')); } catch (Exception ignored) {}
+        if (userKg <= 0) userKg = 50;
+        if (!prefs.contains("pet_user_baseline")) prefs.edit().putFloat("pet_user_baseline", (float)userKg).apply();
+        double baseline = prefs.getFloat("pet_user_baseline", (float)userKg);
+        double scale = Math.max(.72, Math.min(1.35, 1.0 + (userKg - baseline) / Math.max(20.0, baseline * 2.0)));
+        TextView pet = label("🐰"); pet.setGravity(Gravity.CENTER); pet.setTextSize((float)(112 * scale));
+        pet.setBackground(roundedBackground(0xFFFFE6F0, 28, 0xFFF0C5D7));
+        LinearLayout.LayoutParams petLp = new LinearLayout.LayoutParams(-1, dp(220));
+        petLp.topMargin = dp(10); petLp.bottomMargin = dp(12); page.addView(pet, petLp);
+        TextView stats = label(String.format(Locale.getDefault(),
+                "Senin kilon: %.1f kg\\nDostunun görünümü de kilo değişimine göre değişiyor.\\nBugün birlikte %d öğün ve %d ml su kaydettiniz! ♡",
+                userKg, prefs.getInt("pet_meals", 0), prefs.getInt("pet_water_ml", 0)));
+        stats.setTextSize(15); page.addView(stats);
+        TextView last = label(prefs.getString("pet_last_action", "Merhaba! Sen yemek yedikçe ben de yerim, su içtikçe ben de su içerim. 🥕"));
+        last.setTextSize(14); last.setTextColor(0xFF9B7185);
+        LinearLayout.LayoutParams lastLp = new LinearLayout.LayoutParams(-1, -2); lastLp.topMargin = dp(12); page.addView(last, lastLp);
+        TextView note = label("Sen yemek eklediğinde minik dostun da yer; su kaydettiğinde o da su içer. Kilon yükselince büyür, düştüğünde üzülür. Bildirimleri de onun ağzından alacaksın. 🩷");
+        note.setTextSize(13); LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2); noteLp.topMargin = dp(12); page.addView(note, noteLp);
+        Button care = button("Benimle ilgilen 🥕");
+        LinearLayout.LayoutParams careLp = new LinearLayout.LayoutParams(-1, dp(50)); careLp.topMargin = dp(14); page.addView(care, careLp);
+        care.setOnClickListener(v -> {
+            pet.setText("🐰🍓");
+            pet.animate().scaleX(1.1f).scaleY(1.1f).setDuration(220).withEndAction(() -> pet.animate().scaleX(1f).scaleY(1f).setDuration(220).start()).start();
+            prefs.edit().putInt("pet_manual_care", prefs.getInt("pet_manual_care", 0) + 1)
+                    .putString("pet_last_action", "Benimle ilgilendin, çok mutlu oldum! 🥰").apply();
+            last.setText("Benimle ilgilendin, çok mutlu oldum! 🥰");
+        });
+        dialog.setContentView(page); dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(PALE));
+            dialog.getWindow().setLayout(-1, -1);
+        }
+    }
+
     private void openProgress() {
         String history = prefs.getString("weight_history", "");
         java.util.ArrayList<Double> weights = new java.util.ArrayList<>();
@@ -1345,8 +1437,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                 }
                 if (updated.length() > 0) updated.append("\\n");
                 updated.append(date).append("|").append(String.format(Locale.US, "%.1f", kg));
+                double previousKg = 0;
+                try { previousKg = Double.parseDouble(prefs.getString("profile_weight", "0").replace(',', '.')); } catch (Exception ignored) {}
                 prefs.edit().putString("weight_history", updated.toString())
                         .putString("profile_weight", String.format(Locale.US, "%.1f", kg)).apply();
+                if (previousKg > 0 && Math.abs(kg - previousKg) >= 0.05) showWeightReaction(kg > previousKg);
                 Toast.makeText(this, "Yeni kilon grafiğine eklendi ♡", Toast.LENGTH_SHORT).show();
                 dialog.dismiss();
                 openProgress();
@@ -2012,6 +2107,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         prefs.edit().putInt(activeDay + "_calorie_total", total)
                 .putString(activeDay + "_calorie_entries", updated).apply();
         appendTimeline(activeDay, time + " — " + query + " yedim");
+        recordPetMeal(query);
         totalView.setText("Bugün aldığın: " + total + " kcal");
         progress.setProgress(Math.min(2000, total));
         reference.setText("Genel yetişkin referansı: 2000 kcal/gün. Kalan: "
@@ -2079,7 +2175,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             prefs.edit().putInt(countKey, count[0])
                     .putInt(day + "_water", Math.max(0, prefs.getInt(day + "_water", 0) + difference * ml)).apply();
             refresh.run();
-            if (difference > 0) queueWaterPourAnimation(difference * ml);
+            if (difference > 0) { queueWaterPourAnimation(difference * ml); recordPetWater(difference * ml); }
             
         };
         check.setOnCheckedChangeListener((button, checked) -> {
