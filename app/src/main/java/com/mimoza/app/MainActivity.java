@@ -36,6 +36,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private SharedPreferences prefs;
     private LinearLayout root, content;
     private TextView stepsValue;
+    private TextView timelineView;
     private SensorManager sensorManager;
     private Sensor stepSensor;
     private String activeDay;
@@ -212,7 +213,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             addWaterChoice(ml, today, waterTotal);
         }
         addTextCard("Su kayıtları gün bazında saklanır; yeni günün sayacı sıfırdan başlar.");
-        TextView timelineView = label(prefs.getString(today + "_timeline", "Henüz kayıt yok."));
+        timelineView = label(prefs.getString(today + "_timeline", "Henüz kayıt yok."));
         timelineView.setTextSize(13);
         addCard(timelineView);
 
@@ -287,7 +288,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void appendTimeline(String day, String entry) {
         String key = day + "_timeline";
         String old = prefs.getString(key, "");
-        prefs.edit().putString(key, old.isEmpty() ? entry : old + "\n" + entry).apply();
+        String updated = old.isEmpty() ? entry : old + "\n" + entry;
+        prefs.edit().putString(key, updated).apply();
+        if (timelineView != null && day.equals(activeDay)) timelineView.setText(updated);
     }
 
     private void addReminderRow(String title, String key, String message) {
