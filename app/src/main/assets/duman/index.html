@@ -144,6 +144,8 @@ async function showProfessionalCat(){
   console.error('Duman GLB load failed',lastError);return;
  }
  model=new THREE.Group();const asset=gltf.scene;model.add(asset);
+ // Duman'ın tüylerini daha koyu füme-gri yap; mevcut doku detaylarını koru.
+ asset.traverse(node=>{if(!node.isMesh)return;const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(material=>{if(material?.color){material.color.multiplyScalar(0.76);material.color.r*=0.94;material.color.g*=0.97;}if(material){material.roughness=Math.max(material.roughness||0.7,0.78);material.needsUpdate=true;}});});
  const box=new THREE.Box3().setFromObject(asset),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
  const targetHeight=1.52,scale=targetHeight/Math.max(size.y,.001);asset.scale.setScalar(scale);
  asset.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
@@ -227,7 +229,7 @@ function endStroke(){if(stroking){stroking=false;controls.enabled=true;}}
 renderer.domElement.addEventListener('pointerup',endStroke,true);renderer.domElement.addEventListener('pointercancel',endStroke,true);
 function resize(){const w=sceneEl.clientWidth,h=sceneEl.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 new ResizeObserver(resize).observe(sceneEl);resize();
-function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera)}tick();
+function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);if(ready&&model){const t=clock.elapsedTime;model.position.y=.008+Math.sin(t*1.55)*.009;model.rotation.y=Math.sin(t*.62)*.018;}controls.update();renderer.render(scene,camera)}tick();
 syncFromMimoza();update();setInterval(()=>{syncFromMimoza();update();if(ready&&current===actions[defaultAction]&&Math.random()<.35){play('idle_alt',true);setStatus('Duman kendi kendine etrafı keşfediyor 😽');}},16000);
 }).catch(error=>{
  const loading=document.getElementById('loading3d');
