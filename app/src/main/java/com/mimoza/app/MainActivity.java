@@ -422,12 +422,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void searchFoodCalories(String query, TextView status, LinearLayout results,
                                     TextView totalView, ProgressBar progress, TextView reference,
                                     TextView entriesView, Button searchButton) {
-        String normalizedQuery = java.text.Normalizer.normalize(query.toLowerCase(new Locale("tr", "TR")), java.text.Normalizer.Form.NFD)
-                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
-        if (normalizedQuery.contains("tost") && normalizedQuery.contains("salam")
-                && (normalizedQuery.contains("kasar") || normalizedQuery.contains("peynir"))
-                && (normalizedQuery.contains("tereyag") || normalizedQuery.contains("yagli"))) {
-            showToastIngredientCalculator(query, status, results, totalView, progress, reference, entriesView, searchButton);
+        int estimated = estimateMealCalories(query);
+        if (estimated > 0) {
+            addEstimatedMeal(query, estimated, status, results, totalView, progress, reference, entriesView, searchButton);
             return;
         }
         new Thread(() -> {
@@ -529,51 +526,71 @@ public class MainActivity extends Activity implements SensorEventListener {
         }).start();
     }
 
-    private void showToastIngredientCalculator(String query, TextView status, LinearLayout results,
-                                               TextView totalView, ProgressBar progress, TextView reference,
-                                               TextView entriesView, Button searchButton) {
-        // Kullanıcı malzemeleri tek tek girmeden, tarif ifadesinden tek porsiyon tahmini yap.
-        // Varsayılan tek tost: 2 dilim ekmek, 30 g kaşar, 30 g salam, 10 g tereyağı.
-        int breadKcal = (int)Math.round(265 * 60 / 100.0);
-        int cheeseKcal = (int)Math.round(353 * 30 / 100.0);
-        int salamiKcal = (int)Math.round(330 * 30 / 100.0);
-        int butterKcal = (int)Math.round(717 * 10 / 100.0);
-        int oneToastKcal = breadKcal + cheeseKcal + salamiKcal + butterKcal;
-        java.util.regex.Matcher quantityMatcher = java.util.regex.Pattern
-                .compile("^(\\d+)").matcher(query.trim());
-        int quantity = 1;
-        if (quantityMatcher.find()) {
-            try { quantity = Math.max(1, Math.min(5, Integer.parseInt(quantityMatcher.group(1)))); }
-            catch (Exception ignored) { quantity = 1; }
+
+    private String normalizeFoodText(String value) {
+        return java.text.Normalizer.normalize(value.toLowerCase(new Locale("tr", "TR")), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
+                .replace('ı', 'i').replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").trim();
+    }
+
+    // Yaygın yiyecekler için çevrimdışı, standart porsiyon bazlı yaklaşık kalori verileri.
+    private int estimateMealCalories(String query) {
+        String q = normalizeFoodText(query);
+        String[][] foods = {
+            {"kasarli salamli tereyagli tost","436"},{"salamli kasarli tost","400"},{"kasarli tost","360"},{"sucuklu kasarli tost","480"},{"tost","350"},
+            {"mercimek corbasi","160"},{"ezogelin corbasi","170"},{"domates corbasi","130"},{"tavuk corbasi","180"},{"yayla corbasi","150"},{"tarhana corbasi","160"},{"corba","150"},
+            {"sahanda yumurta","220"},{"haslanmis yumurta","78"},{"peynirli omlet","300"},{"omlet","250"},{"menemen","250"},
+            {"kuru fasulye","330"},{"nohut yemegi","320"},{"taze fasulye","180"},{"ispanak yemegi","170"},{"kiymali patates","300"},{"patates yemegi","230"},{"imam bayildi","220"},{"karniyarik","350"},{"yaprak sarma","250"},{"dolma","280"},{"kabak yemegi","180"},
+            {"tavuk sote","320"},{"tavuk izgara","260"},{"kizarmis tavuk","380"},{"tavuk doner","450"},{"et doner","500"},{"iskender","750"},{"izgara kofte","320"},{"kofte","330"},{"ton balikli salata","300"},{"somon","350"},{"balik","280"},
+            {"kiymali makarna","520"},{"peynirli makarna","470"},{"pirinc pilavi","330"},{"bulgur pilavi","280"},{"spagetti","380"},{"makarna","380"},{"manti","450"},{"lahmacun","280"},{"kiymali pide","550"},{"kasarli pide","520"},{"pide","450"},{"pizza","285"},{"hamburger","550"},{"patates kizartmasi","420"},{"doner","450"},
+            {"mercimek koftesi","260"},{"cig kofte","300"},{"kisir","250"},{"cacik","120"},{"haydari","180"},
+            {"sutlac","250"},{"kazandibi","280"},{"baklava","330"},{"kunefe","450"},{"revani","300"},{"kurabiye","160"},{"dondurma","210"},{"pasta","380"},{"kek","350"},
+            {"tam yagli sut","150"},{"meyveli yogurt","180"},{"yogurt","150"},{"ayran","75"},{"kefir","130"},{"sut","125"},{"beyaz peynir","100"},{"kasar peyniri","120"},{"zeytin","60"},
+            {"muz","105"},{"elma","95"},{"portakal","75"},{"mandalina","45"},{"armut","100"},{"cilek","50"},{"uzum","105"},{"avokado","240"},
+            {"simit","320"},{"pogaca","300"},{"acma","350"},{"sandvic","350"},{"ekmek","80"}
+        };
+        int base = -1;
+        for (String[] food : foods) {
+            String key = normalizeFoodText(food[0]);
+            if (q.contains(key)) { base = Integer.parseInt(food[1]); break; }
         }
-        final int kcal = oneToastKcal * quantity;
-        runOnUiThread(() -> {
-            searchButton.setEnabled(true);
-            results.removeAllViews();
-            int total = prefs.getInt(activeDay + "_calorie_total", 0) + kcal;
-            String oldEntries = prefs.getString(activeDay + "_calorie_entries", "");
-            String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
-            String entry = time + " · " + query + " — yaklaşık " + kcal + " kcal";
-            String updated = oldEntries.isEmpty() ? entry : oldEntries + "\\n" + entry;
-            prefs.edit().putInt(activeDay + "_calorie_total", total)
-                    .putString(activeDay + "_calorie_entries", updated).apply();
-            appendTimeline(activeDay, time + " — " + query + " yedim");
-            totalView.setText("Bugün aldığın: " + total + " kcal");
-            progress.setProgress(Math.min(2000, total));
-            reference.setText("Genel yetişkin referansı: 2000 kcal/gün. Kalan: "
-                    + Math.max(0, 2000 - total) + " kcal (kişisel hedef değildir).");
-            entriesView.setText(updated);
-            status.setText(quantity + " adet tost için tahmini " + kcal
-                    + " kcal hesaplandı ve günlük toplamına eklendi. 🌸");
-            TextView result = label(query + " · yaklaşık " + kcal + " kcal");
-            result.setTextSize(17);
-            result.setTypeface(null, Typeface.BOLD);
-            results.addView(result);
-            TextView note = label("Mimoza standart bir porsiyon varsaydı: ekmek, kaşar, salam ve tereyağı. "
-                    + "Marka, ekmek dilimi ve kullanılan yağ miktarına göre gerçek değer değişebilir.");
-            note.setTextSize(13);
-            results.addView(note);
-        });
+        if (base < 0) return -1;
+        int count = 1;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d+)").matcher(q);
+        if (m.find()) {
+            try { count = Math.max(1, Math.min(10, Integer.parseInt(m.group(1)))); }
+            catch (Exception ignored) { count = 1; }
+        }
+        double scale = q.contains("yarim") ? 0.5 : (q.contains("buyuk") ? 1.25 : (q.contains("kucuk") ? 0.75 : 1.0));
+        return Math.max(1, (int)Math.round(base * count * scale));
+    }
+
+    private void addEstimatedMeal(String query, int kcal, TextView status, LinearLayout results,
+                                  TextView totalView, ProgressBar progress, TextView reference,
+                                  TextView entriesView, Button searchButton) {
+        searchButton.setEnabled(true);
+        results.removeAllViews();
+        int total = prefs.getInt(activeDay + "_calorie_total", 0) + kcal;
+        String old = prefs.getString(activeDay + "_calorie_entries", "");
+        String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+        String entry = time + " · " + query + " — yaklaşık " + kcal + " kcal";
+        String updated = old.isEmpty() ? entry : old + "\n" + entry;
+        prefs.edit().putInt(activeDay + "_calorie_total", total)
+                .putString(activeDay + "_calorie_entries", updated).apply();
+        appendTimeline(activeDay, time + " — " + query + " yedim");
+        totalView.setText("Bugün aldığın: " + total + " kcal");
+        progress.setProgress(Math.min(2000, total));
+        reference.setText("Genel yetişkin referansı: 2000 kcal/gün. Kalan: "
+                + Math.max(0, 2000 - total) + " kcal (kişisel hedef değildir).");
+        entriesView.setText(updated);
+        status.setText("Yemek tanındı; standart porsiyon için yaklaşık kalori hesaplandı ve eklendi. 🌸");
+        TextView result = label(query + " · yaklaşık " + kcal + " kcal");
+        result.setTextSize(17);
+        result.setTypeface(null, Typeface.BOLD);
+        results.addView(result);
+        TextView note = label("Tarif ve standart porsiyon üzerinden tahmindir; malzeme ve porsiyon büyüklüğüne göre değişebilir.");
+        note.setTextSize(13);
+        results.addView(note);
     }
 
     private void addWaterChoice(int ml, String day, TextView totalView) {
