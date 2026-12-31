@@ -20,7 +20,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 </head>
 <body>
-<div id="scene"><div id="fallbackCat" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:112px;text-shadow:0 12px 20px #aa789044;pointer-events:none">🐈</div><div id="top"><div class="pill" id="name">Duman 🐈</div><div class="pill">British Shorthair · ♡</div></div><div id="hint">Duman'ı sevmek için üzerine dokun · Döndürmek için sürükle</div></div>
+<div id="scene"><div id="fallbackCat" style="display:none"></div><div id="top"><div class="pill" id="name">Duman 🐈</div><div class="pill">British Shorthair · ♡</div></div><div id="hint">Duman'ı sevmek için üzerine dokun · Döndürmek için sürükle</div></div>
 <div id="panel"><div id="status">Duman seni merakla izliyor 🐾</div>
 <div class="bars">
 <div class="stat"><div class="statline"><span>🍓 Tokluk</span><b id="hungerN">72%</b></div><div class="track"><div class="fill" id="hunger" style="width:72%"></div></div></div>
@@ -64,6 +64,22 @@ function play(name,once=false){
  current.fadeIn(.2).play();
  if(once&&mixer) mixer.addEventListener('finished',function back(e){if(e.action===current){mixer.removeEventListener('finished',back);play('idle');}});
 }
+function showBritishCat(){
+ const cat=new THREE.Group();
+ const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
+ const grey=mat(0x9da6b5),pale=mat(0xbac1cb),amber=mat(0xc98a28,.3),black=mat(0x211b19,.25),pink=mat(0xd98e9d),cream=mat(0xfff6ec);
+ function ball(parent,m,x,y,z,sx,sy,sz){const o=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o;}
+ ball(cat,grey,0,.56,-.08,.57,.58,.46);ball(cat,pale,0,1.19,.12,.59,.53,.5);
+ for(const x of [-.22,.22]){ball(cat,pale,x,1.02,.5,.25,.18,.15);ball(cat,cream,x*.48,1.04,.63,.13,.10,.07);}
+ for(const x of [-.39,.39]){ball(cat,grey,x,1.58,.04,.18,.24,.13);ball(cat,pink,x,1.60,.15,.10,.14,.035);}
+ for(const x of [-.22,.22]){ball(cat,cream,x,1.28,.57,.145,.17,.075);ball(cat,amber,x,1.28,.63,.105,.125,.045);ball(cat,black,x,1.28,.668,.04,.09,.02);ball(cat,cream,x-.025,1.33,.69,.02,.025,.012);}
+ ball(cat,pink,0,1.09,.70,.055,.04,.03);
+ for(const x of [-.34,.34])for(const z of [-.28,.29]){ball(cat,grey,x,.20,z,.17,.24,.17);ball(cat,pale,x,.07,z+.03,.18,.09,.18);}
+ const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,.52,-.43),new THREE.Vector3(.28,.43,-.66),new THREE.Vector3(.48,.62,-.72),new THREE.Vector3(.49,.86,-.67)]);
+ cat.add(new THREE.Mesh(new THREE.TubeGeometry(curve,24,.105,12,false),grey));
+ cat.position.y=-.02;return cat;
+}
+function showProceduralCat(){model=showBritishCat();scene.add(model);ready=true;headBone=model;tailBones=[];baseModelScale=1;document.getElementById('fallbackCat').style.display='none';setStatus('Duman burada! Tombik yanaklarına dokun 🐾');}
 new GLTFLoader().load('./animal_cat.glb',g=>{
  model=g.scene;
  const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
@@ -75,7 +91,7 @@ new GLTFLoader().load('./animal_cat.glb',g=>{
  g.animations.forEach(c=>{actions[c.name.toLowerCase()]=mixer.clipAction(c)});
  const names=Object.keys(actions);const idle=names.find(n=>n.includes('idle'))||names[0];play(idle);
  defaultAction=idle;ready=true;setStatus('Duman seni görünce kulaklarını dikti 🐾');
-},undefined,e=>{console.error(e);setStatus('3D model açılamadı; Duman yine burada 🐈');});
+},undefined,e=>{console.error('GLB load failed',e);showProceduralCat();});
 function heart(){const h=document.createElement('div');h.id='heart';h.textContent=['♡','💗','✨','🐾'][Math.floor(Math.random()*4)];h.style.left=(35+Math.random()*30)+'%';h.style.top=(35+Math.random()*20)+'%';sceneEl.appendChild(h);setTimeout(()=>h.remove(),1300)}
 let stats={hunger:72,happy:85,thirst:100,energy:90};try{stats={...stats,...JSON.parse(localStorage.getItem('dumanStats')||'{}')}}catch(e){}
 function syncFromMimoza(){
