@@ -1041,7 +1041,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 + "function makeClothes(){garmentTube(0,1.10,1.34,.205,.115,white);garmentTube(0,1.075,1.115,.208,.118,white);garmentTube(0,.89,.99,.235,.13,denim);garmentTube(-.105,.12,.96,.105,.12,denim);garmentTube(.105,.12,.96,.105,.12,denim);"
                 + "for(const side of [-1,1]){const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.105,1.57,-.015),new THREE.Vector3(side*.15,1.42,-.055),new THREE.Vector3(side*.16,1.18,-.07),new THREE.Vector3(side*.15,.98,-.055)]);const lock=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.047,12,false),hair);root.add(lock)}"
                 + "}"
-                + "new GLTFLoader().load('https://grab3d.com/dl/woman-base-character-rigged/woman-base-character-rigged.glb',g=>{model=g.scene;model.scale.setScalar(1);model.position.y=0;root.add(model);root.scale.set("+widthFactor.toFixed(4)+","+heightFactor.toFixed(4)+","+widthFactor.toFixed(4)+");makeClothes();"
+                + "new GLTFLoader().load('https://grab3d.com/dl/woman-base-character-rigged/woman-base-character-rigged.glb',g=>{model=g.scene;model.scale.setScalar(1);model.position.y=0;root.add(model);root.scale.set("+Double.toString(widthFactor)+","+Double.toString(heightFactor)+","+Double.toString(widthFactor)+");makeClothes();"
                 + "msg.textContent='Karakteri döndürmek için parmağınla sürükle';},undefined,e=>{msg.textContent='3D model yüklenemedi. İnternet bağlantını kontrol edip tekrar aç.';});"
                 + "function frame(){requestAnimationFrame(frame);renderer.render(scene,camera)}frame();"
                 + "</script></body></html>";
