@@ -1,6 +1,11 @@
 package com.mimoza.app;
 
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.app.TimePickerDialog;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -13,10 +18,12 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.content.Intent;
+import android.content.Context;
 import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import android.os.Build;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -39,7 +46,11 @@ public class MainActivity extends Activity implements SensorEventListener {
         prefs = getSharedPreferences("mimoza", MODE_PRIVATE);
         sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
         stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+        createNotificationChannel();
         buildScreen();
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 42);
+        }
         if (android.os.Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION}, 41);
         }
@@ -131,13 +142,25 @@ public class MainActivity extends Activity implements SensorEventListener {
         activeDay = today;
         for (int i = 0; i < meals.length; i++) {
             final String key = today + "_meal_" + i;
+            final String mealName = meals[i];
             CheckBox cb = new CheckBox(this);
-            cb.setText(meals[i]);
+            String savedMealTime = prefs.getString(key + "_time", "");
+            cb.setText(savedMealTime.isEmpty() ? mealName : mealName + " · " + savedMealTime);
             cb.setTextColor(DARK);
             cb.setTextSize(16);
             cb.setButtonTintList(android.content.res.ColorStateList.valueOf(PINK));
             cb.setChecked(prefs.getBoolean(key, false));
-            cb.setOnCheckedChangeListener((button, checked) -> prefs.edit().putBoolean(key, checked).apply());
+            cb.setOnCheckedChangeListener((button, checked) -> {
+                if (checked) {
+                    String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+                    prefs.edit().putBoolean(key, true).putString(key + "_time", time).apply();
+                    button.setText(mealName + " · " + time);
+                    appendTimeline(today, time + " — " + mealName + " yedim");
+                } else {
+                    prefs.edit().putBoolean(key, false).remove(key + "_time").apply();
+                    button.setText(mealName);
+                }
+            });
             addCard(cb);
         }
 
@@ -189,6 +212,25 @@ public class MainActivity extends Activity implements SensorEventListener {
             addWaterChoice(ml, today, waterTotal);
         }
         addTextCard("Su kayıtları gün bazında saklanır; yeni günün sayacı sıfırdan başlar.");
+        TextView timelineView = label(prefs.getString(today + "_timeline", "Henüz kayıt yok."));
+        timelineView.setTextSize(13);
+        addCard(timelineView);
+
+        addSection("Hatırlatıcılar 🔔");
+        addTextCard("Yemek, su ve ilaç saatlerini kendin belirle. Mimoza seçtiğin saatlerde bildirim gönderir.");
+        addReminderRow("Yemek hatırlatıcısı", "meal_reminder", "Yemek zamanı 🌸");
+        addReminderRow("Su hatırlatıcısı", "water_reminder", "Biraz su içme zamanı 💧");
+        addReminderRow("İlaç hatırlatıcısı", "medicine_reminder", "İlaç saatini hatırla 💊");
+        EditText medicineName = new EditText(this);
+        medicineName.setHint("İlaç adı (isteğe bağlı)");
+        medicineName.setText(prefs.getString("medicine_name", ""));
+        medicineName.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
+            public void onTextChanged(CharSequence s, int st, int before, int count) { prefs.edit().putString("medicine_name", s.toString()).apply(); }
+            public void afterTextChanged(android.text.Editable e) {}
+        });
+        addCard(medicineName);
+        addTextCard("İlaç hatırlatıcısı yalnızca senin belirlediğin saati hatırlatır; ilaç adı, dozu veya kullanım sıklığı konusunda öneri vermez. Doktorunun/eczacının tarifine uy.");
 
         addSection("Adım sayacım 👟");
         stepsValue = label(stepSensor == null ? "Bu cihazda adım sensörü bulunamadı." : "Bugünkü adım: " + prefs.getInt(today + "_steps", 0));
@@ -239,6 +281,76 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         addTextCard("Not: Bu uygulama tanı koymaz ve kişiye özel beslenme planı oluşturmaz. Özellikle çabuk doyma veya iştahsızlık devam ediyorsa bir doktor/diyetisyenle görüşüp planını onların önerilerine göre düzenle.");
         setContentView(root);
+    }
+
+
+    private void appendTimeline(String day, String entry) {
+        String key = day + "_timeline";
+        String old = prefs.getString(key, "");
+        prefs.edit().putString(key, old.isEmpty() ? entry : old + "\n" + entry).apply();
+    }
+
+    private void addReminderRow(String title, String key, String message) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView timeLabel = label(title + ": " + prefs.getString(key, "Kapalı"));
+        row.addView(timeLabel, new LinearLayout.LayoutParams(0, -2, 1));
+        Button set = button("Saat seç");
+        set.setOnClickListener(v -> {
+            java.util.Calendar now = java.util.Calendar.getInstance();
+            new TimePickerDialog(this, (picker, hour, minute) -> {
+                String time = String.format(Locale.getDefault(), "%02d:%02d", hour, minute);
+                prefs.edit().putString(key, time).apply();
+                scheduleDailyReminder(key, hour, minute, message);
+                timeLabel.setText(title + ": " + time);
+                Toast.makeText(this, "Hatırlatıcı " + time + " olarak ayarlandı.", Toast.LENGTH_SHORT).show();
+            }, now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE), true).show();
+        });
+        Button off = button("Kapat");
+        off.setOnClickListener(v -> {
+            cancelReminder(key);
+            prefs.edit().remove(key).apply();
+            timeLabel.setText(title + ": Kapalı");
+        });
+        row.addView(set);
+        row.addView(off);
+        addCard(row);
+    }
+
+    private void scheduleDailyReminder(String key, int hour, int minute, String message) {
+        java.util.Calendar when = java.util.Calendar.getInstance();
+        when.set(java.util.Calendar.HOUR_OF_DAY, hour);
+        when.set(java.util.Calendar.MINUTE, minute);
+        when.set(java.util.Calendar.SECOND, 0);
+        when.set(java.util.Calendar.MILLISECOND, 0);
+        if (when.getTimeInMillis() <= System.currentTimeMillis()) when.add(java.util.Calendar.DAY_OF_YEAR, 1);
+        Intent intent = new Intent(this, ReminderReceiver.class);
+        intent.putExtra("message", message);
+        intent.putExtra("key", key);
+        int request = key.hashCode();
+        PendingIntent pi = PendingIntent.getBroadcast(this, request, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+        AlarmManager alarm = (AlarmManager) getSystemService(ALARM_SERVICE);
+        if (alarm != null) alarm.setInexactRepeating(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pi);
+    }
+
+    private void cancelReminder(String key) {
+        Intent intent = new Intent(this, ReminderReceiver.class);
+        PendingIntent pi = PendingIntent.getBroadcast(this, key.hashCode(), intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+        AlarmManager alarm = (AlarmManager) getSystemService(ALARM_SERVICE);
+        if (alarm != null) alarm.cancel(pi);
+        pi.cancel();
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel("mimoza_reminders", "Mimoza hatırlatıcıları", NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription("Yemek, su ve ilaç hatırlatmaları");
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.createNotificationChannel(channel);
+        }
     }
 
     private void searchFoodCalories(String query, TextView status, LinearLayout results,
@@ -315,7 +427,9 @@ public class MainActivity extends Activity implements SensorEventListener {
                             int kcal = (int)Math.round(kcalPer100g * servingGrams / 100.0);
                             int total = prefs.getInt(activeDay + "_calorie_total", 0) + kcal;
                             String oldEntries = prefs.getString(activeDay + "_calorie_entries", "");
-                            String entry = foodName + " — " + portionLabels[selected] + ", yaklaşık " + kcal + " kcal";
+                            String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+                            String entry = time + " · " + foodName + " — " + portionLabels[selected] + ", yaklaşık " + kcal + " kcal";
+                            appendTimeline(activeDay, time + " — " + foodName + " yedim");
                             String updated = oldEntries.isEmpty() ? entry : oldEntries + "\\n" + entry;
                             prefs.edit().putInt(activeDay + "_calorie_total", total)
                                     .putString(activeDay + "_calorie_entries", updated).apply();
@@ -382,6 +496,10 @@ public class MainActivity extends Activity implements SensorEventListener {
             int next = Math.max(0, count[0] + amount);
             int difference = next - count[0];
             count[0] = next;
+            if (difference > 0) {
+                String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+                for (int j = 0; j < difference; j++) appendTimeline(day, time + " — " + ml + " ml su içtim");
+            }
             prefs.edit().putInt(countKey, count[0])
                     .putInt(day + "_water", Math.max(0, prefs.getInt(day + "_water", 0) + difference * ml)).apply();
             refresh.run();
