@@ -471,7 +471,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         check.setOnCheckedChangeListener((button, checked) -> prefs.edit().putBoolean(key, checked).apply());
         parent.addView(check);
     }
-\n    private void openSettings() {
+
+    private void openSettings() {
         LinearLayout panel = new LinearLayout(this);
         panel.setPadding(dp(12), dp(8), dp(12), dp(8));
         panel.setOrientation(LinearLayout.VERTICAL);
