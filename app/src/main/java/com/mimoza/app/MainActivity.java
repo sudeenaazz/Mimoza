@@ -202,8 +202,13 @@ public class MainActivity extends Activity implements SensorEventListener {
                 connection.setConnectTimeout(12000);
                 connection.setReadTimeout(12000);
                 connection.setRequestProperty("User-Agent", "MimozaAndroid/1.0 (food calorie lookup)");
-                org.json.JSONObject response = new org.json.JSONObject(
-                        new String(connection.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                java.io.BufferedReader reader = new java.io.BufferedReader(
+                        new java.io.InputStreamReader(connection.getInputStream(), "UTF-8"));
+                StringBuilder responseText = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) responseText.append(line);
+                reader.close();
+                org.json.JSONObject response = new org.json.JSONObject(responseText.toString());
                 org.json.JSONArray products = response.optJSONArray("products");
                 java.util.ArrayList<String> names = new java.util.ArrayList<>();
                 java.util.ArrayList<Integer> calories = new java.util.ArrayList<>();
