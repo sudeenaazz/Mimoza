@@ -338,7 +338,15 @@ function tick(){
  }
  controls.update();renderer.render(scene,camera);
 }tick();
-syncFromMimoza();update();\nlet nextNaturalMove=performance.now()+18000;\nsetInterval(()=>{\n syncFromMimoza();update();\n if(ready&&!petBusy&&performance.now()>nextNaturalMove){\n  if(actions.walk){play('walk',true);setStatus('Duman biraz dolaşıyor 🐾');}\n  nextNaturalMove=performance.now()+22000+Math.random()*12000;\n }\n},1000);
+syncFromMimoza();update();
+let nextNaturalMove=performance.now()+18000;
+setInterval(()=>{
+ syncFromMimoza();update();
+ if(ready&&!petBusy&&performance.now()>nextNaturalMove){
+  if(actions.walk){play('walk',true);setStatus('Duman biraz dolaşıyor 🐾');}
+  nextNaturalMove=performance.now()+22000+Math.random()*12000;
+ }
+},1000);
 }).catch(error=>{
  const loading=document.getElementById('loading3d');
  if(loading)loading.textContent='3D modül hatası: '+(error?.message||String(error));
