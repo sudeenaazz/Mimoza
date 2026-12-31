@@ -795,6 +795,17 @@ public class MainActivity extends Activity implements SensorEventListener {
         addAvatarChoice(panel,"Saç rengim",new String[]{"Kahverengi","Siyah","Sarı","Kızıl","Pembe"},"avatar_hair",avatar,1);
         addAvatarChoice(panel,"Saç modelim",new String[]{"Uzun saç","Kısa saç","At kuyruğu","Kıvırcık"},"avatar_style",avatar,2);
         addAvatarChoice(panel,"Kıyafet rengim",new String[]{"Pembe","Lila","Mavi","Yeşil","Siyah"},"avatar_outfit",avatar,3);
+        TextView faceTitle=label("YÜZÜMÜ DETAYLI ŞEKİLLENDİR");
+        faceTitle.setTextSize(13);faceTitle.setTypeface(null,Typeface.BOLD);faceTitle.setTextColor(0xFFAD7891);
+        LinearLayout.LayoutParams faceTitleP=new LinearLayout.LayoutParams(-1,-2);faceTitleP.topMargin=dp(20);panel.addView(faceTitle,faceTitleP);
+        addAvatarSlider(panel,"Yüz genişliği","avatar_face_width",avatar,0);
+        addAvatarSlider(panel,"Yüz uzunluğu","avatar_face_height",avatar,1);
+        addAvatarSlider(panel,"Çene genişliği","avatar_jaw",avatar,2);
+        addAvatarSlider(panel,"Göz büyüklüğü","avatar_eye_size",avatar,3);
+        addAvatarSlider(panel,"Gözlerin aralığı","avatar_eye_gap",avatar,4);
+        addAvatarSlider(panel,"Burun büyüklüğü","avatar_nose",avatar,5);
+        addAvatarSlider(panel,"Dudak dolgunluğu","avatar_lips",avatar,6);
+        addAvatarSlider(panel,"Kaş eğimi","avatar_brows",avatar,7);
 
         TextView goalTitle=label("Kilo hedefim 🎯");goalTitle.setTextSize(17);goalTitle.setTypeface(null,Typeface.BOLD);
         LinearLayout.LayoutParams gt=new LinearLayout.LayoutParams(-1,-2);gt.topMargin=dp(18);panel.addView(goalTitle,gt);
@@ -1209,6 +1220,15 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
+    private void addAvatarSlider(LinearLayout panel,String title,String key,GLAvatarView avatar,int feature) {
+        TextView caption=label(title);caption.setTextSize(14);caption.setTextColor(0xFF654B59);panel.addView(caption);
+        SeekBar seek=new SeekBar(this);seek.setMax(100);int saved=prefs.getInt(key,50);seek.setProgress(saved);avatar.setFeature(feature,(saved-50)/50f);
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar bar,int value,boolean fromUser){avatar.setFeature(feature,(value-50)/50f);if(fromUser)prefs.edit().putInt(key,value).apply();}
+            public void onStartTrackingTouch(SeekBar bar){} public void onStopTrackingTouch(SeekBar bar){}
+        });
+        panel.addView(seek,new LinearLayout.LayoutParams(-1,dp(38)));
+    }
     private void addAvatarChoice(LinearLayout panel, String title, String[] options, String key, GLAvatarView avatar, int which) {
         TextView caption = label(title);
         caption.setTypeface(null, Typeface.BOLD);
