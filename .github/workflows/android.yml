@@ -24,16 +24,26 @@ jobs:
             "https://mint.gg/free-3d-models/download/british-shorthair-cat.glb" \
             -o app/src/main/assets/duman/british-shorthair-cat.glb
           python3 -c "from pathlib import Path; p=Path('app/src/main/assets/duman/british-shorthair-cat.glb'); b=p.read_bytes(); assert b[:4] == b'glTF' and len(b) > 100000, f'Invalid GLB: {len(b)} bytes'; print(f'Duman model bundled: {len(b)} bytes')"
-      - name: Inspect Duman animated model package
+      - name: Download Duman animated 3D model
         run: |
-          curl -fL --retry 2 --connect-timeout 20 --max-time 120 \
+          curl -fL --retry 3 --connect-timeout 20 --max-time 180 \
             "https://mint.gg/api/moving-packs/free/british-shorthair-cat" \
-            -o /tmp/duman-moving-response
-          echo "Animated endpoint response type:"
-          file /tmp/duman-moving-response
-          echo "Animated endpoint response preview:"
-          head -c 2500 /tmp/duman-moving-response || true
-          echo
+            -o app/src/main/assets/duman/british-shorthair-cat-animated.glb
+          python3 - <<'PY'
+          import json, struct
+          from pathlib import Path
+          p=Path('app/src/main/assets/duman/british-shorthair-cat-animated.glb')
+          b=p.read_bytes()
+          assert b[:4] == b'glTF' and len(b) > 100000, f'Invalid animated GLB: {len(b)} bytes'
+          n=struct.unpack_from('<I',b,12)[0]
+          doc=json.loads(b[20:20+n].decode('utf-8').rstrip('\\0 '))
+          animations=doc.get('animations',[])
+          assert animations, 'Animated GLB has no animation clips'
+          assert doc.get('skins'), 'Animated GLB has no skeleton/skin'
+          print(f'Animated Duman model bundled: {len(b)} bytes')
+          print('Skeleton skins:',len(doc['skins']))
+          print('Animation clips:',', '.join(a.get('name','unnamed') for a in animations))
+          PY
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Upload APK
