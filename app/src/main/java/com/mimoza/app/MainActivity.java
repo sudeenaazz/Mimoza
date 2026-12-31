@@ -906,101 +906,11 @@ public class MainActivity extends Activity implements SensorEventListener {
 
 
     private void openAvatar() {
-        final android.app.Dialog dialog = new android.app.Dialog(this);
-        LinearLayout shell = new LinearLayout(this);
-        shell.setOrientation(LinearLayout.VERTICAL);
-        shell.setBackgroundColor(0xFFFFF6FA);
+        openLegacyAvatar();
+    }
 
-        LinearLayout bar = new LinearLayout(this);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(16), dp(10), dp(12), dp(10));
-        bar.setBackgroundColor(0xFFFFEAF2);
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        TextView title = label("Mimoza · Avatar Atölyem ♡");
-        title.setTextSize(19); title.setTypeface(null, Typeface.BOLD); title.setTextColor(PINK);
-        TextView subtitle = label("Karakterini oluştur, tarzını keşfet");
-        subtitle.setTextSize(11); subtitle.setTextColor(0xFF946C80);
-        titles.addView(title); titles.addView(subtitle);
-        bar.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView close = label("✕");
-        close.setTextSize(21); close.setTextColor(PINK); close.setGravity(Gravity.CENTER);
-        bar.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
-        shell.addView(bar);
-
-        LinearLayout nav = new LinearLayout(this);
-        nav.setGravity(Gravity.CENTER);
-        nav.setPadding(dp(8), dp(6), dp(8), dp(6));
-        nav.setBackgroundColor(0xFFFFF6FA);
-        Button builder = button("♡ Karakterim");
-        Button style = button("♧ Stilim");
-        nav.addView(builder, new LinearLayout.LayoutParams(0, dp(44), 1));
-        nav.addView(style, new LinearLayout.LayoutParams(0, dp(44), 1));
-        shell.addView(nav);
-
-        final FrameLayout frame = new FrameLayout(this);
-        final WebView web = new WebView(this);
-        web.setBackgroundColor(0xFFFFF6FA);
-        WebSettings settings = web.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        settings.setLoadWithOverviewMode(true);
-        settings.setUseWideViewPort(true);
-        settings.setAllowFileAccess(false);
-        settings.setMediaPlaybackRequiresUserGesture(true);
-        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        frame.addView(web, new FrameLayout.LayoutParams(-1, -1));
-
-        LinearLayout offline = new LinearLayout(this);
-        offline.setOrientation(LinearLayout.VERTICAL);
-        offline.setGravity(Gravity.CENTER);
-        offline.setPadding(dp(24), dp(24), dp(24), dp(24));
-        offline.setBackgroundColor(0xFFFFF6FA);
-        TextView offlineTitle = label("3D atölyeye bağlanılamadı 🌸");
-        offlineTitle.setTextSize(19); offlineTitle.setTypeface(null, Typeface.BOLD);
-        offlineTitle.setGravity(Gravity.CENTER);
-        TextView offlineInfo = label("İnternetini kontrol edip tekrar deneyebilir veya çevrimdışı avatarını açabilirsin.");
-        offlineInfo.setGravity(Gravity.CENTER); offlineInfo.setTextSize(13);
-        Button retry = button("Tekrar dene");
-        Button basic = button("Çevrimdışı avatarı aç");
-        offline.addView(offlineTitle); offline.addView(offlineInfo);
-        offline.addView(retry); offline.addView(basic);
-        offline.setVisibility(View.GONE);
-        frame.addView(offline, new FrameLayout.LayoutParams(-1, -1));
-        shell.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1));
-
-        final String builderUrl = "https://ara3dgen.com/app/";
-        final String styleUrl = "https://ara3dgen.com/style/";
-        close.setOnClickListener(v -> { web.onPause(); web.destroy(); dialog.dismiss(); });
-        builder.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(builderUrl); });
-        style.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(styleUrl); });
-        retry.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(builderUrl); });
-        basic.setOnClickListener(v -> { web.onPause(); web.destroy(); dialog.dismiss(); openLegacyAvatar(); });
-
-        web.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView view, String url) {
-                super.onPageFinished(view, url);
-                if (url != null && (url.startsWith("https://ara3dgen.com/app/") || url.startsWith("https://ara3dgen.com/style/"))) {
-                    view.evaluateJavascript(mimozaAraStudioScript(), null);
-                }
-            }
-            @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
-                super.onReceivedError(view, request, error);
-                if (request != null && request.isForMainFrame()) {
-                    view.setVisibility(View.GONE);
-                    offline.setVisibility(View.VISIBLE);
-                }
-            }
-        });
-        dialog.setContentView(shell);
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFFFFF6FA));
-            dialog.getWindow().setLayout(-1, -1);
-        }
-        web.loadUrl(builderUrl);
-        dialog.setOnDismissListener(d -> { web.onPause(); web.destroy(); });
+    private String mimozaAraStudioScript() {
+        return "";
     }
 
     private String mimozaAraStudioScript() {
@@ -1064,121 +974,45 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void openLegacyAvatar() {
-        android.app.Dialog dialog = new android.app.Dialog(this);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFFFFF7FA);
+        final android.app.Dialog dialog = new android.app.Dialog(this);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(14), dp(12), dp(14), dp(12));
+        page.setBackgroundColor(0xFFFFF6FA);
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(18), dp(12), dp(16), dp(12));
-        top.setBackground(roundedBackground(0xFFFFFFFF, 0, 0xFFF5DCE6));
-        LinearLayout heading = new LinearLayout(this);
-        heading.setOrientation(LinearLayout.VERTICAL);
-        TextView title = label("Sim karakterim ✨");
+        TextView title = label("Avatarım ♡");
         title.setTextSize(22); title.setTypeface(null, Typeface.BOLD); title.setTextColor(PINK);
-        TextView sub = label("Tarzını oluştur · Dokun ve döndür");
-        sub.setTextSize(12); sub.setTextColor(0xFF987487);
-        heading.addView(title); heading.addView(sub);
-        top.addView(heading, new LinearLayout.LayoutParams(0,-2,1));
-        TextView close = label("✕"); close.setTextSize(20); close.setTextColor(PINK);
-        close.setGravity(Gravity.CENTER); close.setBackground(roundedBackground(0xFFFFEDF3, 30, 0));
-        top.addView(close,new LinearLayout.LayoutParams(dp(42),dp(42)));
-        close.setOnClickListener(v->dialog.dismiss());
-        root.addView(top);
+        top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView close = label("✕");
+        close.setTextSize(21); close.setTextColor(PINK); close.setGravity(Gravity.CENTER);
+        close.setOnClickListener(v -> dialog.dismiss());
+        top.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        page.addView(top);
 
-        ScrollView scroller = new ScrollView(this);
-        scroller.setFillViewport(false);
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(16),dp(12),dp(16),dp(24));
-        scroller.addView(panel);
-        String currentWeight=prefs.getString("profile_weight","");
-        String heightValue=prefs.getString("profile_height","");
-        LinearLayout stage = new LinearLayout(this);
-        stage.setGravity(Gravity.CENTER);
-        stage.setBackground(roundedBackground(0xFFFFEAF2,26,0xFFF6D5E2));
-        GLAvatarView avatar = new GLAvatarView(this,bmiFor(currentWeight,heightValue));
-        stage.addView(avatar,new LinearLayout.LayoutParams(-1,dp(390)));
-        LinearLayout.LayoutParams stageP=new LinearLayout.LayoutParams(-1,-2);
-        stageP.bottomMargin=dp(16);panel.addView(stage,stageP);
+        String weight = prefs.getString("profile_weight", "");
+        String height = prefs.getString("profile_height", "");
+        double bmi = bmiFor(weight, height);
+        TextView caption = label("Boyuna ve kilona göre görünümün otomatik güncellenir.");
+        caption.setTextSize(12); caption.setTextColor(0xFF987487);
+        page.addView(caption);
 
-        TextView customize=label("GÖRÜNÜŞÜNÜ ÖZELLEŞTİR");
-        customize.setTextSize(12);customize.setTypeface(null,Typeface.BOLD);customize.setTextColor(0xFFAD7891);
-        panel.addView(customize);
-        addAvatarChoice(panel,"Ten rengim",new String[]{"Açık ten","Buğday ten","Esmer ten","Koyu ten"},"avatar_skin",avatar,0);
-        addAvatarChoice(panel,"Saç rengim",new String[]{"Kahverengi","Siyah","Sarı","Kızıl","Pembe"},"avatar_hair",avatar,1);
-        addAvatarChoice(panel,"Saç modelim",new String[]{"Uzun saç","Kısa saç","At kuyruğu","Kıvırcık"},"avatar_style",avatar,2);
-        addAvatarChoice(panel,"Kıyafet rengim",new String[]{"Pembe","Lila","Mavi","Yeşil","Siyah"},"avatar_outfit",avatar,3);
-        TextView faceTitle=label("YÜZÜMÜ DETAYLI ŞEKİLLENDİR");
-        faceTitle.setTextSize(13);faceTitle.setTypeface(null,Typeface.BOLD);faceTitle.setTextColor(0xFFAD7891);
-        LinearLayout.LayoutParams faceTitleP=new LinearLayout.LayoutParams(-1,-2);faceTitleP.topMargin=dp(20);panel.addView(faceTitle,faceTitleP);
-        addAvatarSlider(panel,"Yüz genişliği","avatar_face_width",avatar,0);
-        addAvatarSlider(panel,"Yüz uzunluğu","avatar_face_height",avatar,1);
-        addAvatarSlider(panel,"Çene genişliği","avatar_jaw",avatar,2);
-        addAvatarSlider(panel,"Göz büyüklüğü","avatar_eye_size",avatar,3);
-        addAvatarSlider(panel,"Gözlerin aralığı","avatar_eye_gap",avatar,4);
-        addAvatarSlider(panel,"Burun büyüklüğü","avatar_nose",avatar,5);
-        addAvatarSlider(panel,"Dudak dolgunluğu","avatar_lips",avatar,6);
-        addAvatarSlider(panel,"Kaş eğimi","avatar_brows",avatar,7);
+        GLAvatarView avatar = new GLAvatarView(this, bmi);
+        LinearLayout.LayoutParams stage = new LinearLayout.LayoutParams(-1, 0, 1);
+        stage.topMargin = dp(8); stage.bottomMargin = dp(8);
+        page.addView(avatar, stage);
 
-        TextView goalTitle=label("Kilo hedefim 🎯");goalTitle.setTextSize(17);goalTitle.setTypeface(null,Typeface.BOLD);
-        LinearLayout.LayoutParams gt=new LinearLayout.LayoutParams(-1,-2);gt.topMargin=dp(18);panel.addView(goalTitle,gt);
-        EditText target=new EditText(this);target.setHint("Hedef kilom (kg)");
-        target.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        target.setText(prefs.getString("profile_target_weight",""));
-        target.setPadding(dp(12),0,dp(12),0);target.setBackground(roundedBackground(Color.WHITE,14,0xFFF0D6E1));
-        panel.addView(target,new LinearLayout.LayoutParams(-1,dp(50)));
-        TextView goalInfo=label(buildGoalText(currentWeight,target.getText().toString()));panel.addView(goalInfo);
-        target.addTextChangedListener(new android.text.TextWatcher(){
-            public void beforeTextChanged(CharSequence x,int st,int c,int a){}
-            public void onTextChanged(CharSequence x,int st,int before,int count){goalInfo.setText(buildGoalText(prefs.getString("profile_weight",""),target.getText().toString()));}
-            public void afterTextChanged(android.text.Editable e){}
-        });
-        TextView historyTitle=label("Kilo geçmişim 📈");historyTitle.setTextSize(17);historyTitle.setTypeface(null,Typeface.BOLD);
-        LinearLayout.LayoutParams ht=new LinearLayout.LayoutParams(-1,-2);ht.topMargin=dp(18);panel.addView(historyTitle,ht);
-        TextView explanation=label("Kaydettiğin eski ölçümleri burada karşılaştırabilirsin.");explanation.setTextSize(12);panel.addView(explanation);
-        LinearLayout table=new LinearLayout(this);table.setOrientation(LinearLayout.VERTICAL);panel.addView(table);
-        populateWeightTable(table,prefs.getString("weight_history",""));
-
-        Button addWeight=button("Bugünkü kilomu kaydet");
-        addWeight.setOnClickListener(v->{
-            String value=prefs.getString("profile_weight","").trim().replace(',','.');
-            String hv=prefs.getString("profile_height","").trim();
-            try{
-                double kg=Double.parseDouble(value);int cm=Integer.parseInt(hv);
-                if(kg<25||kg>300||cm<100||cm>230)throw new NumberFormatException();
-                String date=new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(new Date());
-                double bmi=kg/Math.pow(cm/100.0,2);
-                String old=prefs.getString("weight_history","");
-                String record=date+"|"+kg+"|"+cm+"|"+String.format(Locale.US,"%.1f",bmi);
-                String updated=old.isEmpty()?record:record+"\\n"+old;
-                prefs.edit().putString("weight_history",updated).apply();
-                populateWeightTable(table,updated);avatar.setBmi(bmi);
-                Toast.makeText(this,"Kilon geçmiş tablosuna eklendi 🌷",Toast.LENGTH_SHORT).show();
-            }catch(Exception ex){Toast.makeText(this,"Önce Ayarlar bölümünden boyunu ve güncel kilonu kaydet.",Toast.LENGTH_SHORT).show();}
-        });
-        panel.addView(addWeight);
-        Button saveGoal=button("Hedefimi kaydet");
-        saveGoal.setOnClickListener(v->{
-            String t=target.getText().toString().trim().replace(',','.');
-            try{
-                if(!t.isEmpty()){double val=Double.parseDouble(t);if(val<25||val>300)throw new NumberFormatException();
-                    if(!prefs.contains("goal_start_weight"))prefs.edit().putString("goal_start_weight",prefs.getString("profile_weight","")).apply();
-                }else prefs.edit().remove("goal_start_weight").apply();
-                prefs.edit().putString("profile_target_weight",t).apply();
-                goalInfo.setText(buildGoalText(prefs.getString("profile_weight",""),t));
-                Toast.makeText(this,"Kilo hedefin kaydedildi 💗",Toast.LENGTH_SHORT).show();
-            }catch(Exception ex){Toast.makeText(this,"Hedef kilonu kontrol et.",Toast.LENGTH_SHORT).show();}
-        });
-        panel.addView(saveGoal);
-        TextView note=label("Karakter 3D olarak çizilir. Parmağınla sürükleyerek çevresinde döndürebilirsin.");note.setTextSize(12);panel.addView(note);
-        root.addView(scroller,new LinearLayout.LayoutParams(-1,0,1));
-        dialog.setContentView(root);
+        TextView info = label((weight.isEmpty() || height.isEmpty())
+                ? "Görünümün için Ayarlar bölümüne boyunu ve kilonu gir."
+                : String.format(Locale.getDefault(), "Boy: %s cm  ·  Kilo: %s kg", height, weight));
+        info.setGravity(Gravity.CENTER); info.setTextSize(13); info.setTextColor(DARK);
+        page.addView(info);
+        dialog.setContentView(page);
         dialog.show();
-        if(dialog.getWindow()!=null){
-            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFFFFF7FA));
-            dialog.getWindow().setLayout(-1,-1);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFFFFF6FA));
+            dialog.getWindow().setLayout(-1, -1);
         }
     }
 
@@ -1468,10 +1302,10 @@ public class MainActivity extends Activity implements SensorEventListener {
                 outfit=prefs.getInt("avatar_outfit",0),style=prefs.getInt("avatar_style",0);
         private final int[] skins={0xFFFFDCCB,0xFFE8B58F,0xFFB97850,0xFF75452F};
         private final int[] hairs={0xFF684331,0xFF292126,0xFFE7BD55,0xFFB94F37,0xFFD77DA6};
-        private final int[] clothes={0xFFC66C94,0xFF9A83C7,0xFF76A9D2,0xFF78A98A,0xFF514653};
+        private final int[] clothes={0xFFC66C94,0xFF9A83C7,0xFF76A9D2,0xFF78A98A,0xFF514653,0xFFFDFBFC};
         AvatarRenderer(double bmi){setBmi(bmi);}
         void rotate(float x,float y){angleY+=x;angleX=Math.max(-18,Math.min(18,angleX+y));}
-        void setBmi(double bmi){bodyWidth=bmi<0?1f:(bmi<18.5?.94f:(bmi<25?1f:(bmi<30?1.07f:1.13f)));}
+        void setBmi(double bmi){bodyWidth=bmi<0?1f:(float)Math.max(.82,Math.min(1.24,Math.sqrt(bmi/21.75)));}
         void setLook(int which,int value){if(which==0)skin=value;else if(which==1)hair=value;else if(which==2)style=value;else outfit=value;}
         void setFeature(int which,float value){float v=Math.max(-1f,Math.min(1f,value));if(which==0)faceWidth=1f+v*.20f;else if(which==1)faceHeight=1f+v*.17f;else if(which==2)jawWidth=1f+v*.30f;else if(which==3)eyeSize=1f+v*.35f;else if(which==4)eyeGap=1f+v*.22f;else if(which==5)noseSize=1f+v*.35f;else if(which==6)lipSize=1f+v*.45f;else if(which==7)browTilt=v*12f;}
         @Override public void onSurfaceCreated(GL10 gl,EGLConfig config){
@@ -1504,23 +1338,23 @@ public class MainActivity extends Activity implements SensorEventListener {
             int sk=skins[Math.max(0,Math.min(3,skin))],hc=hairs[Math.max(0,Math.min(4,hair))],cl=clothes[Math.max(0,Math.min(4,outfit))];
             int skinShadow=shadeColor(sk,.82f),hairLight=shadeColor(hc,1.16f),clothShadow=shadeColor(cl,.72f);
 
-            // Legs, shoes and natural waist-to-hip silhouette
-            drawPart(-.29f,-1.00f,0f,.205f,.73f,.205f,sk);
-            drawPart(.29f,-1.00f,0f,.205f,.73f,.205f,sk);
+            // White crop top and loose baggy trousers.
+            int pants=0xFF34313A;
+            drawPart(-.30f,-1.00f,0f,.27f*bodyWidth,.73f,.23f,pants);
+            drawPart(.30f,-1.00f,0f,.27f*bodyWidth,.73f,.23f,pants);
             drawPart(-.30f,-1.68f,.10f,.245f,.17f,.36f,0xFF554452);
             drawPart(.30f,-1.68f,.10f,.245f,.17f,.36f,0xFF554452);
             drawPart(-.30f,-1.64f,.31f,.15f,.035f,.025f,0xFFFFD9E5);
             drawPart(.30f,-1.64f,.31f,.15f,.035f,.025f,0xFFFFD9E5);
 
-            // Neck, shoulders, torso and fitted outfit
+            // Neck, shoulders, white cropped shirt and visible waist.
             drawPart(0f,.79f,0f,.19f,.35f,.19f,sk);
-            drawPart(0f,.10f,0f,.53f,.78f*bodyWidth,.30f,cl);
-            drawPart(0f,-.38f,.015f,.58f,.31f*bodyWidth,.32f,cl);
+            drawPart(0f,.22f,0f,.53f,.53f*bodyWidth,.30f,cl);
+            drawPart(0f,-.18f,.015f,.48f,.12f*bodyWidth,.29f,sk);
             drawPart(-.43f,.48f,0f,.27f,.28f,.30f,cl);
             drawPart(.43f,.48f,0f,.27f,.28f,.30f,cl);
-            drawPart(0f,.59f,.275f,.25f,.10f,.035f,0xFFFFEAF2);
-            drawPart(0f,.06f,.307f,.018f,.38f,.012f,clothShadow);
-            drawPart(0f,-.28f,.32f,.40f,.018f,.012f,clothShadow);
+            drawPart(0f,.59f,.275f,.25f,.10f,.035f,0xFFFFFFFF);
+            drawPart(0f,-.28f,.32f,.40f,.018f,.012f,0xFF25232B);
 
             // Arms with shoulders, forearms and hands
             drawRotatedPart(-.72f,.30f,0f,.17f,.43f,.18f,sk,-17f);
