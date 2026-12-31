@@ -83,52 +83,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        addSection("Kişisel profilim 🌷");
-        EditText ageInput = new EditText(this);
-        ageInput.setHint("Yaşın");
-        ageInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        ageInput.setText(prefs.getString("profile_age", ""));
-        addCard(ageInput);
-        EditText heightInput = new EditText(this);
-        heightInput.setHint("Boyun (cm) — örn. 170");
-        heightInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        heightInput.setText(prefs.getString("profile_height", ""));
-        addCard(heightInput);
-        EditText weightInput = new EditText(this);
-        weightInput.setHint("Kilon (kg) — örn. 55 veya 55,5");
-        weightInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        weightInput.setText(prefs.getString("profile_weight", ""));
-        addCard(weightInput);
-        TextView profileStatus = label("Boy, kilo ve yaş bilgilerini girip kaydet. İstediğinde güncelleyebilirsin.");
-        addCard(profileStatus);
-        Button saveProfile = button("Bilgilerimi kaydet");
-        saveProfile.setOnClickListener(v -> {
-            String age = ageInput.getText().toString().trim();
-            String height = heightInput.getText().toString().trim();
-            String weight = weightInput.getText().toString().trim().replace(',', '.');
-            if (age.isEmpty() || height.isEmpty() || weight.isEmpty()) {
-                profileStatus.setText("Lütfen yaş, boy ve kilo alanlarının üçünü de doldur.");
-                return;
-            }
-            try {
-                int ageValue = Integer.parseInt(age);
-                int heightValue = Integer.parseInt(height);
-                double weightValue = Double.parseDouble(weight);
-                if (ageValue < 13 || ageValue > 100 || heightValue < 100 || heightValue > 230 || weightValue < 25 || weightValue > 300) {
-                    profileStatus.setText("Bilgileri kontrol et. Yaş, boy veya kilo aralık dışında görünüyor.");
-                    return;
-                }
-                prefs.edit().putString("profile_age", age)
-                        .putString("profile_height", height)
-                        .putString("profile_weight", weight).apply();
-                profileStatus.setText("Kaydedildi 🌸 Yaş: " + age + ", boy: " + height + " cm, kilo: " + weight + " kg");
-                Toast.makeText(this, "Profilin kaydedildi.", Toast.LENGTH_SHORT).show();
-            } catch (NumberFormatException ex) {
-                profileStatus.setText("Lütfen sayısal ve geçerli değerler gir.");
-            }
-        });
-        addCard(saveProfile);
-        addTextCard("Bilgilerin yalnızca uygulamadaki önerileri düzenlemek için kullanılır. Kilo alma planı sağlık durumuna ve kişisel ihtiyaçlara göre değişebileceğinden Mimoza'nın menüsü genel öneridir; kesin diyet reçetesi değildir.");
+        Button settingsButton = button("Ayarlarım ve kilo takibim ⚙️");
+        settingsButton.setOnClickListener(v -> openSettings());
+        addCard(settingsButton);
 
         addSection("Sana uygun örnek günlük menü 🍓");
         addTextCard("Kahvaltı: Yumurta, peynir, zeytin, ekmek ve yanında süt veya yoğurt.");
@@ -357,31 +314,129 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void addReminderRow(String title, String key, String message) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView timeLabel = label(title + ": " + prefs.getString(key, "Kapalı"));
-        row.addView(timeLabel, new LinearLayout.LayoutParams(0, -2, 1));
-        Button set = button("Saat seç");
-        set.setOnClickListener(v -> {
+        LinearLayout holder = new LinearLayout(this);
+        holder.setOrientation(LinearLayout.VERTICAL);
+        TextView heading = label(title + " — eklediğin saatler:");
+        heading.setTypeface(null, Typeface.BOLD);
+        holder.addView(heading);
+        LinearLayout timesBox = new LinearLayout(this);
+        timesBox.setOrientation(LinearLayout.VERTICAL);
+        holder.addView(timesBox);
+        Runnable refresh = () -> {
+            timesBox.removeAllViews();
+            String saved = prefs.getString(key + "_times", "");
+            if (saved.isEmpty()) {
+                String legacy = prefs.getString(key, "");
+                if (!legacy.isEmpty()) {
+                    saved = legacy;
+                    prefs.edit().putString(key + "_times", legacy).apply();
+                }
+            }
+            if (saved.isEmpty()) {
+                timesBox.addView(label("Henüz saat eklemedin."));
+            } else {
+                for (String time : saved.split(",")) {
+                    if (time.trim().isEmpty()) continue;
+                    LinearLayout line = new LinearLayout(this);
+                    line.setGravity(Gravity.CENTER_VERTICAL);
+                    TextView timeText = label("🔔 " + time);
+                    line.addView(timeText, new LinearLayout.LayoutParams(0, -2, 1));
+                    Button remove = button("Sil");
+                    remove.setOnClickListener(v -> {
+                        cancelReminder(key + "_" + time.replace(":", ""));
+                        java.util.ArrayList<String> list = new java.util.ArrayList<>(java.util.Arrays.asList(prefs.getString(key + "_times", "").split(",")));
+                        list.remove(time);
+                        String updated = android.text.TextUtils.join(",", list);
+                        prefs.edit().putString(key + "_times", updated).apply();
+                        refresh.run();
+                    });
+                    line.addView(remove);
+                    timesBox.addView(line);
+                }
+            }
+        };
+        Button add = button("+ Saat ekle");
+        add.setOnClickListener(v -> {
             java.util.Calendar now = java.util.Calendar.getInstance();
             new TimePickerDialog(this, (picker, hour, minute) -> {
                 String time = String.format(Locale.getDefault(), "%02d:%02d", hour, minute);
-                prefs.edit().putString(key, time).apply();
-                scheduleDailyReminder(key, hour, minute, message);
-                timeLabel.setText(title + ": " + time);
-                Toast.makeText(this, "Hatırlatıcı " + time + " olarak ayarlandı.", Toast.LENGTH_SHORT).show();
+                java.util.ArrayList<String> list = new java.util.ArrayList<>();
+                String current = prefs.getString(key + "_times", "");
+                if (!current.isEmpty()) list.addAll(java.util.Arrays.asList(current.split(",")));
+                if (list.contains(time)) {
+                    Toast.makeText(this, "Bu saat zaten ekli.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                list.add(time);
+                java.util.Collections.sort(list);
+                prefs.edit().putString(key + "_times", android.text.TextUtils.join(",", list)).apply();
+                String alarmKey = key + "_" + time.replace(":", "");
+                scheduleDailyReminder(alarmKey, hour, minute, message);
+                refresh.run();
+                Toast.makeText(this, time + " eklendi 🌸", Toast.LENGTH_SHORT).show();
             }, now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE), true).show();
         });
-        Button off = button("Kapat");
-        off.setOnClickListener(v -> {
-            cancelReminder(key);
-            prefs.edit().remove(key).apply();
-            timeLabel.setText(title + ": Kapalı");
+        holder.addView(add);
+        refresh.run();
+        addCard(holder);
+    }
+
+    private void openSettings() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setPadding(dp(12), dp(8), dp(12), dp(8));
+        panel.setOrientation(LinearLayout.VERTICAL);
+        EditText age = new EditText(this);
+        age.setHint("Yaş");
+        age.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        age.setText(prefs.getString("profile_age", ""));
+        panel.addView(age);
+        EditText height = new EditText(this);
+        height.setHint("Boy (cm)");
+        height.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        height.setText(prefs.getString("profile_height", ""));
+        panel.addView(height);
+        EditText weight = new EditText(this);
+        weight.setHint("Güncel kilo (kg)");
+        weight.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        weight.setText(prefs.getString("profile_weight", ""));
+        panel.addView(weight);
+        TextView history = label("Kilo geçmişim:\\n" + prefs.getString("weight_history", "Henüz ölçüm eklemedin."));
+        history.setTextSize(13);
+        panel.addView(history);
+        Button addWeight = button("Yeni kilo ölçümü ekle");
+        addWeight.setOnClickListener(v -> {
+            String value = weight.getText().toString().trim().replace(',', '.');
+            try {
+                double kg = Double.parseDouble(value);
+                if (kg < 25 || kg > 300) throw new NumberFormatException();
+                String date = new SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(new Date());
+                String oldHistory = prefs.getString("weight_history", "");
+                String record = date + " — " + kg + " kg";
+                String updated = oldHistory.isEmpty() ? record : record + "\\n" + oldHistory;
+                prefs.edit().putString("profile_weight", String.valueOf(kg)).putString("weight_history", updated).apply();
+                history.setText("Kilo geçmişim:\\n" + updated);
+                Toast.makeText(this, "Kilo ölçümün kaydedildi 🌷", Toast.LENGTH_SHORT).show();
+            } catch (Exception ex) {
+                Toast.makeText(this, "Geçerli bir kilo gir (kg).", Toast.LENGTH_SHORT).show();
+            }
         });
-        row.addView(set);
-        row.addView(off);
-        addCard(row);
+        panel.addView(addWeight);
+        new android.app.AlertDialog.Builder(this).setTitle("Ayarlarım ⚙️")
+                .setView(panel)
+                .setPositiveButton("Bilgileri kaydet", (dialog, which) -> {
+                    String a = age.getText().toString().trim();
+                    String h = height.getText().toString().trim();
+                    String w = weight.getText().toString().trim().replace(',', '.');
+                    try {
+                        int av = Integer.parseInt(a), hv = Integer.parseInt(h);
+                        double wv = Double.parseDouble(w);
+                        if (av < 13 || av > 100 || hv < 100 || hv > 230 || wv < 25 || wv > 300) throw new NumberFormatException();
+                        prefs.edit().putString("profile_age", a).putString("profile_height", h).putString("profile_weight", w).apply();
+                        Toast.makeText(this, "Ayarların kaydedildi 🌸", Toast.LENGTH_SHORT).show();
+                    } catch (Exception ex) {
+                        Toast.makeText(this, "Yaş, boy ve kilo bilgilerini kontrol et.", Toast.LENGTH_SHORT).show();
+                    }
+                }).setNegativeButton("Kapat", null).show();
     }
 
     private void scheduleDailyReminder(String key, int hour, int minute, String message) {
