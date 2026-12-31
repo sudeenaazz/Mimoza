@@ -256,6 +256,15 @@ public class MainActivity extends Activity implements SensorEventListener {
         mood.setOnItemSelectedListener(new SimpleItemListener(pos -> prefs.edit().putInt(today + "_mood", pos).apply()));
         addCard(mood);
 
+        addSection("Günlük özetim ve önerilerim 🌷");
+        addTextCard("Gün sonunda butona basarak yediklerini, su tüketimini, öğünlerini ve gün içindeki durumunu özetleyebilirsin. Öneriler genel bilgilendirmedir.");
+        TextView dailySummary = label("Henüz özet oluşturmadın. Gün içindeki kayıtlarını tamamladıktan sonra özetini oluşturabilirsin.");
+        dailySummary.setTextSize(14);
+        addCard(dailySummary);
+        Button createSummary = button("Bugünün özetini oluştur ✨");
+        createSummary.setOnClickListener(v -> dailySummary.setText(buildDailySummary(today)));
+        addCard(createSummary);
+
         addSection("Sevdiğin yiyeceklere göre tarif fikirleri");
         addTextCard("Örnek fikirler: peynirli tost, yoğurt ve meyve, yumurtalı sandviç, ev yapımı poğaça, kuru yemişli yoğurt. Bunlar genel fikirlerdir; sana özel diyet veya porsiyon reçetesi değildir.");
         Button recipes = button("İnternette tarif ara");
@@ -284,6 +293,60 @@ public class MainActivity extends Activity implements SensorEventListener {
         setContentView(root);
     }
 
+
+
+    private String buildDailySummary(String day) {
+        StringBuilder out = new StringBuilder();
+        int calories = prefs.getInt(day + "_calorie_total", 0);
+        int water = prefs.getInt(day + "_water", 0);
+        int steps = prefs.getInt(day + "_steps", 0);
+        int eatenMeals = 0;
+        StringBuilder missing = new StringBuilder();
+        for (int i = 0; i < meals.length; i++) {
+            if (prefs.getBoolean(day + "_meal_" + i, false)) eatenMeals++;
+            else {
+                if (missing.length() > 0) missing.append(", ");
+                missing.append(meals[i]);
+            }
+        }
+        out.append("🌸 BUGÜNÜN ÖZETİ\\n");
+        out.append("İşaretlenen öğün: ").append(eatenMeals).append("/").append(meals.length).append("\\n");
+        out.append("Kaydedilen enerji: yaklaşık ").append(calories).append(" kcal\\n");
+        out.append("İçilen su: ").append(water).append(" ml\\n");
+        out.append("Adım: ").append(steps).append("\\n");
+        String foodLog = prefs.getString(day + "_calorie_entries", "");
+        if (!foodLog.isEmpty()) out.append("\\nYemek kayıtların:\\n").append(foodLog).append("\\n");
+        String timeline = prefs.getString(day + "_timeline", "");
+        if (!timeline.isEmpty()) out.append("\\nSaatli kayıtların:\\n").append(timeline).append("\\n");
+        int appetite = prefs.getInt(day + "_appetite", 0);
+        int mood = prefs.getInt(day + "_mood", 0);
+        String[] appetiteLabels = {"Belirtilmedi", "İyiydi", "Orta düzeydeydi", "Azdı", "Değişkendi"};
+        String[] moodLabels = {"Belirtilmedi", "İyiydi", "Normaldi", "Yorgundum", "Zor bir gündü"};
+        out.append("\\nİştah: ").append(appetiteLabels[Math.max(0, Math.min(appetite, appetiteLabels.length - 1))]);
+        out.append("\\nEnerji/ruh hâli: ").append(moodLabels[Math.max(0, Math.min(mood, moodLabels.length - 1))]);
+        out.append("\\n\\n🌼 BUGÜN NE YAPABİLİRSİN?");
+        if (eatenMeals < meals.length) {
+            out.append("\\n• Henüz işaretlemediğin öğünler var (").append(missing).append("). Açsan bir sonraki öğününü veya ara öğününü atlamamaya çalış; işaretlemeyi unuttuysan kaydını güncelleyebilirsin.");
+        } else {
+            out.append("\\n• Tüm öğünleri işaretlemişsin. Düzenli öğün alışkanlığını sürdür.");
+        }
+        if (calories == 0) {
+            out.append("\\n• Kalori kaydı yok. Yediklerini eklemeyi unutmuş olabilirsin; kayıt tutmak zorunlu değil.");
+        } else {
+            out.append("\\n• Kalori sayacı yalnızca eklediğin yiyecekleri toplar. 2000 kcal uygulamadaki genel yetişkin referansıdır, kişisel hedefin veya zorunlu alt sınırın değildir.");
+        }
+        if (water == 0) {
+            out.append("\\n• Su kaydı görünmüyor. Gün boyunca susuzluk hissine, hava sıcaklığına ve hareketine göre düzenli su içmeyi hatırla.");
+        } else {
+            out.append("\\n• Su miktarını gün içine yay. Tek seferde çok içmek yerine aralıklarla iç; ihtiyacın kişiye ve koşullara göre değişir.");
+        }
+        if (appetite == 3 || appetite == 4) out.append("\\n• İştahın az/değişkense küçük ve sık öğünler daha kolay gelebilir. Bu durum sürerse doktor veya diyetisyenle görüş.");
+        if (mood == 3 || mood == 4) out.append("\\n• Bugün yorucu geçmiş olabilir. Dinlenmeye, uykuya ve kendine nazik davranmaya zaman ayır.");
+        if (steps == 0) out.append("\\n• Adım sayısı kaydedilmemiş. Telefonun adım sensörü desteklemiyor veya izin kapalı olabilir; hareketini sayıya göre değerlendirmek zorunda değilsin.");
+        out.append("\\n• İlaç hatırlatıcını doktorunun belirlediği saat ve talimata göre ayarla. Kaçırdığın doz için kendi kendine çift doz alma; doktor/eczacı talimatını izle.");
+        out.append("\\n\\nNot: Bu özet uygulamaya girdiğin kayıtlara dayanır; eksik kayıtlar olabilir. Tıbbi değerlendirme veya kişiye özel diyet planı değildir.");
+        return out.toString();
+    }
 
     private void appendTimeline(String day, String entry) {
         String key = day + "_timeline";
