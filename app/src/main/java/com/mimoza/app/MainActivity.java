@@ -616,14 +616,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         TextView section = label("Kişisel bilgiler");
         section.setTextSize(15); section.setTypeface(null, Typeface.BOLD);
         card.addView(section);
-        EditText age = settingsInput("Yaş", "Örn. 18", android.text.InputType.TYPE_CLASS_NUMBER,
+        EditText age = settingsInput(card, "Yaş", "Örn. 18", android.text.InputType.TYPE_CLASS_NUMBER,
                 prefs.getString("profile_age", ""));
-        EditText height = settingsInput("Boy (cm)", "Örn. 170", android.text.InputType.TYPE_CLASS_NUMBER,
+        EditText height = settingsInput(card, "Boy (cm)", "Örn. 170", android.text.InputType.TYPE_CLASS_NUMBER,
                 prefs.getString("profile_height", ""));
-        EditText weight = settingsInput("Güncel kilo (kg)", "Örn. 50,5",
+        EditText weight = settingsInput(card, "Güncel kilo (kg)", "Örn. 50,5",
                 android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL,
                 prefs.getString("profile_weight", ""));
-        card.addView(age); card.addView(height); card.addView(weight);
 
         TextView hint = label("Bilgilerin yalnızca uygulamadaki profil ve takip ekranlarında kullanılır.");
         hint.setTextSize(11); hint.setTextColor(0xFF9B7889);
@@ -664,7 +663,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
-    private EditText settingsInput(String labelText, String hintText, int inputType, String value) {
+    private EditText settingsInput(LinearLayout parent, String labelText, String hintText, int inputType, String value) {
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
         TextView caption = label(labelText);
@@ -679,8 +678,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, dp(48));
         fp.topMargin = dp(5); wrap.addView(field, fp);
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, -2);
-        wp.topMargin = dp(10);
-        field.setTag(wrap);
+        wp.topMargin = dp(10); parent.addView(wrap, wp);
         return field;
     }
 
