@@ -279,7 +279,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             c.drawLine(gx+dp(7),waterY,gx+gw-dp(7),waterY,p);
             c.restore();
             p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(3));p.setColor(0xFFB6D9E8);c.drawPath(glass,p);
-            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(1.5f));p.setColor(0xFF80BBD3);
+            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(2));p.setColor(0xFF80BBD3);
             for(int mark=50;mark<=500;mark+=50){float yy=gb-inner-(gh-dp(18))*(mark/capacity);c.drawLine(gx+gw-dp(17),yy,gx+gw-dp(7),yy,p);}
             p.setStyle(android.graphics.Paint.Style.FILL);p.setTextAlign(android.graphics.Paint.Align.LEFT);p.setTextSize(dp(10));p.setColor(0xFF648DA1);
             c.drawText("500 ml",gx+gw+dp(5),gy+dp(5),p);
