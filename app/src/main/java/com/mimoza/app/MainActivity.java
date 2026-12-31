@@ -1259,6 +1259,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         final android.app.Dialog dialog = new android.app.Dialog(this);
         WebView petView = new WebView(this);
         petView.setBackgroundColor(0xFFFFF1F6);
+        petView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         WebSettings settings = petView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -1270,7 +1271,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         settings.setLoadsImagesAutomatically(true);
         settings.setSupportZoom(false);
         petView.setWebViewClient(new WebViewClient());
-        petView.setWebChromeClient(new android.webkit.WebChromeClient());
+        petView.setWebChromeClient(new android.webkit.WebChromeClient() {
+            @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage message) {
+                android.util.Log.e("MimozaDuman", message.message() + " (" + message.lineNumber() + ")");
+                return true;
+            }
+        });
         petView.addJavascriptInterface(new DumanBridge(), "DumanBridge");
         dialog.setContentView(petView);
         dialog.show();
@@ -1288,6 +1294,23 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private class DumanBridge {
+        @android.webkit.JavascriptInterface
+        public String getUserState() {
+            try {
+                String day = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
+                double weight = 0;
+                try { weight = Double.parseDouble(prefs.getString("profile_weight", "0").replace(',', '.')); } catch (Exception ignored) {}
+                if (weight > 0 && !prefs.contains("duman_base_user_weight")) prefs.edit().putFloat("duman_base_user_weight", (float)weight).apply();
+                org.json.JSONObject state = new org.json.JSONObject();
+                state.put("weight", weight);
+                state.put("baseWeight", prefs.getFloat("duman_base_user_weight", (float)(weight > 0 ? weight : 50)));
+                state.put("calories", prefs.getInt(day + "_calorie_total", 0));
+                state.put("waterMl", prefs.getInt(day + "_water", 0));
+                state.put("lastMeal", prefs.getLong("pet_last_meal_time", 0));
+                state.put("lastWater", prefs.getLong("pet_last_water_time", 0));
+                return state.toString();
+            } catch (Exception e) { return "{}"; }
+        }
         @android.webkit.JavascriptInterface
         public void onPet() {
             prefs.edit().putInt("pet_affection", prefs.getInt("pet_affection", 0) + 1)
