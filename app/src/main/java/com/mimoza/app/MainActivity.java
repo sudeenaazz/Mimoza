@@ -644,9 +644,6 @@ public class MainActivity extends Activity implements SensorEventListener {
         LinearLayout wheels=new LinearLayout(this);wheels.setGravity(Gravity.CENTER);
         NumberPicker hours=new NumberPicker(this);hours.setMinValue(0);hours.setMaxValue(23);hours.setFormatter(v->String.format(Locale.getDefault(),"%02d",v));hours.setValue(initial.get(java.util.Calendar.HOUR_OF_DAY));hours.setWrapSelectorWheel(true);
         NumberPicker minutes=new NumberPicker(this);minutes.setMinValue(0);minutes.setMaxValue(59);minutes.setFormatter(v->String.format(Locale.getDefault(),"%02d",v));minutes.setValue(initial.get(java.util.Calendar.MINUTE));minutes.setWrapSelectorWheel(true);
-        int tint=0xFFBE698F;
-        hours.setOnValueChangedListener((p,o,n)->p.setSelectedTextColor(tint));
-        minutes.setOnValueChangedListener((p,o,n)->p.setSelectedTextColor(tint));
         wheels.addView(hours,new LinearLayout.LayoutParams(dp(90),dp(150)));
         TextView colon=label(":");colon.setTextSize(26);colon.setTextColor(PINK);wheels.addView(colon);
         wheels.addView(minutes,new LinearLayout.LayoutParams(dp(90),dp(150)));
