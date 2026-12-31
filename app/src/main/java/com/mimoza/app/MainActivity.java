@@ -540,6 +540,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         weight.addTextChangedListener(goalWatcher);
         target.addTextChangedListener(goalWatcher);
 
+        TextView historyView = label(buildWeightHistory(prefs.getString("weight_history", "")));
+        historyView.setTextSize(13);
+
         Button addWeight = button("Yeni kilo ölçümü ekle");
         addWeight.setOnClickListener(v -> {
             String value = weight.getText().toString().trim().replace(',', '.');
@@ -552,7 +555,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 double bmi = kg / Math.pow(cm / 100.0, 2);
                 String oldHistory = prefs.getString("weight_history", "");
                 String record = date + "|" + kg + "|" + cm + "|" + String.format(Locale.US, "%.1f", bmi);
-                String updated = oldHistory.isEmpty() ? record : record + "\\n" + oldHistory;
+                String updated = oldHistory.isEmpty() ? record : record + "\n" + oldHistory;
                 prefs.edit().putString("profile_weight", String.valueOf(kg)).putString("weight_history", updated).apply();
                 historyView.setText(buildWeightHistory(updated));
                 avatar.setBmi(bmi);
@@ -568,8 +571,6 @@ public class MainActivity extends Activity implements SensorEventListener {
         TextView historyTitle = label("Geçmiş ölçümlerim 🌸");
         historyTitle.setTypeface(null, Typeface.BOLD);
         panel.addView(historyTitle);
-        TextView historyView = label(buildWeightHistory(prefs.getString("weight_history", "")));
-        historyView.setTextSize(13);
         panel.addView(historyView);
 
         TextView note = label("Vücut çizimi yalnızca VKİ aralığına göre değişen temsili bir illüstrasyondur; gerçek vücut şeklini veya sağlığı göstermez. VKİ tek başına sağlık değerlendirmesi değildir. Geçmiş çizimler, ölçüm sırasında kaydedilen boy ve kiloya göre hesaplanır.");
@@ -635,12 +636,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     private String buildWeightHistory(String history) {
         if (history == null || history.trim().isEmpty()) return "Henüz ölçüm eklemedin.";
         StringBuilder out = new StringBuilder();
-        for (String line : history.split("\\n")) {
+        for (String line : history.split("\n")) {
             String[] parts = line.split("\\|");
             if (parts.length >= 4) {
-                out.append(parts[0]).append(" — ").append(parts[1]).append(" kg · VKİ ").append(parts[3]).append("\\n");
+                out.append(parts[0]).append(" — ").append(parts[1]).append(" kg · VKİ ").append(parts[3]).append("\n");
             } else {
-                out.append(line).append("\\n");
+                out.append(line).append("\n");
             }
         }
         return out.toString().trim();
