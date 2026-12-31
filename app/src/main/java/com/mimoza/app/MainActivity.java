@@ -1313,7 +1313,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFFFFF1F6));
             dialog.getWindow().setLayout(-1, -1);
         }
-        petView.loadUrl("https://appassets.androidplatform.net/assets/duman/index.html");
+        petView.loadUrl("https://appassets.androidplatform.net/assets/duman/diagnostic.html");
         petView.onResume();
         dialog.setOnDismissListener(d -> {
             petView.onPause();
