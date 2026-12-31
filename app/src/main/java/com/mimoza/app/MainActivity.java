@@ -94,50 +94,47 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void showActionAnimation(String emoji, String message) {
         if (root == null || isFinishing()) return;
-        final TextView bubble = new TextView(this);
-        bubble.setText(emoji + "  " + message + "  ✨");
-        bubble.setTextColor(0xFF713B56);
-        bubble.setTextSize(17);
-        bubble.setTypeface(null, Typeface.BOLD);
-        bubble.setGravity(Gravity.CENTER);
-        bubble.setPadding(dp(18), dp(12), dp(18), dp(12));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFFFFF0F6);
-        bg.setCornerRadius(dp(28));
-        bg.setStroke(dp(1), 0xFFF0BBD0);
-        bubble.setBackground(bg);
-        bubble.setElevation(dp(12));
-        bubble.setAlpha(0f);
-        bubble.setScaleX(.55f);
-        bubble.setScaleY(.55f);
-        int width = Math.min(getResources().getDisplayMetrics().widthPixels - dp(32), dp(340));
-        android.view.ViewGroupOverlay overlay = root.getOverlay();
-        overlay.add(bubble);
-        bubble.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.AT_MOST),
-                View.MeasureSpec.makeMeasureSpec(dp(70), View.MeasureSpec.AT_MOST));
-        int bw = bubble.getMeasuredWidth(), bh = bubble.getMeasuredHeight();
-        bubble.layout(0, 0, bw, bh);
-        bubble.setX((root.getWidth() - bw) / 2f);
-        bubble.setY(Math.max(dp(90), root.getHeight() * .38f));
-        bubble.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(-dp(18))
-                .setDuration(360).setInterpolator(new android.view.animation.OvershootInterpolator(1.5f))
-                .withEndAction(() -> bubble.animate().alpha(0f).translationY(-dp(78))
-                        .setStartDelay(650).setDuration(420)
-                        .withEndAction(() -> overlay.remove(bubble)).start()).start();
-        final TextView spark = new TextView(this);
-        spark.setText("✦  ♡  ✧");
-        spark.setTextColor(PINK);
-        spark.setTextSize(25);
-        spark.setAlpha(0f);
-        overlay.add(spark);
-        spark.measure(View.MeasureSpec.makeMeasureSpec(dp(140), View.MeasureSpec.AT_MOST),
-                View.MeasureSpec.makeMeasureSpec(dp(40), View.MeasureSpec.AT_MOST));
-        spark.layout(0, 0, spark.getMeasuredWidth(), spark.getMeasuredHeight());
-        spark.setX(Math.max(0, (root.getWidth() - spark.getMeasuredWidth()) / 2f));
-        spark.setY(bubble.getY() + dp(55));
-        spark.animate().alpha(1f).rotation(12f).translationY(dp(22)).setDuration(500)
-                .withEndAction(() -> spark.animate().alpha(0f).translationY(dp(60)).setDuration(350)
-                        .withEndAction(() -> overlay.remove(spark)).start()).start();
+        final android.view.ViewGroupOverlay overlay = root.getOverlay();
+        final String[] decorations = {"✦", "♡", "✧", "✨", "⋆", "♥"};
+        final int[] colors = {0xFFE58BAE, 0xFFBE698F, 0xFFF2B7CF, 0xFFD9A1C0, 0xFFFFC9DC, 0xFFCB82A5};
+        final int centerX = root.getWidth() / 2;
+        final int centerY = Math.max(dp(110), (int)(root.getHeight() * .40f));
+        for (int i = 0; i < 7; i++) {
+            final TextView particle = new TextView(this);
+            particle.setText(i == 0 ? emoji : decorations[(i - 1) % decorations.length]);
+            particle.setTextColor(i == 0 ? Color.WHITE : colors[(i - 1) % colors.length]);
+            particle.setTextSize(i == 0 ? 34 : 23 + (i % 3) * 4);
+            particle.setGravity(Gravity.CENTER);
+            if (i == 0) {
+                GradientDrawable circle = new GradientDrawable();
+                circle.setShape(GradientDrawable.OVAL);
+                circle.setColor(PINK);
+                circle.setStroke(dp(2), 0xFFFFE3ED);
+                particle.setBackground(circle);
+                particle.setElevation(dp(8));
+            }
+            particle.setAlpha(0f);
+            overlay.add(particle);
+            int size = dp(i == 0 ? 62 : 42);
+            particle.measure(View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
+            particle.layout(0, 0, size, size);
+            double angle = (Math.PI * 2 * i / 7.0) - Math.PI / 2;
+            float distance = dp(i == 0 ? 0 : 48 + (i % 2) * 24);
+            particle.setX(centerX - size / 2f);
+            particle.setY(centerY - size / 2f);
+            particle.setScaleX(.25f);
+            particle.setScaleY(.25f);
+            particle.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                    .translationX((float)Math.cos(angle) * distance)
+                    .translationY((float)Math.sin(angle) * distance - dp(24))
+                    .rotation((i % 2 == 0 ? 1 : -1) * (18 + i * 7))
+                    .setStartDelay(i * 35L).setDuration(420)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.4f))
+                    .withEndAction(() -> particle.animate().alpha(0f).translationY(particle.getTranslationY() - dp(28))
+                            .setStartDelay(260).setDuration(420)
+                            .withEndAction(() -> overlay.remove(particle)).start()).start();
+        }
     }
 
     private void addSplashSparkles(LinearLayout box) {
