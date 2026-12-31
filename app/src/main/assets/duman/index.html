@@ -28,12 +28,19 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div class="stat"><div class="statline"><span>💧 Susuzluk</span><b id="thirstN">20%</b></div><div class="track"><div class="fill" id="thirst" style="width:20%"></div></div></div>
 </div></div>
 <script>
-window.addEventListener('error',function(e){const s=document.getElementById('status');if(s)s.textContent='3D motoru başlatılamadı: '+(e.message||'yükleme hatası');});
+window.__duman3dStarted=false;
+window.addEventListener('error',function(e){const s=document.getElementById('status');if(s)s.textContent='Duman 3D hatası: '+(e.message||'motor başlatılamadı');});
+window.addEventListener('unhandledrejection',function(e){const s=document.getElementById('status');if(s)s.textContent='Duman 3D yükleme hatası: '+(e.reason?.message||e.reason||'bilinmeyen hata');});
+setTimeout(function(){
+ const loading=document.getElementById('loading3d');
+ if(loading && !window.__duman3dStarted){loading.textContent='3D motoru başlatılamadı. Uygulamayı güncellemen gerekiyor.';const s=document.getElementById('status');if(s)s.textContent='3D dosyaları başlatılamadı.';}
+},12000);
 </script>
 <script type="module">
 import * as THREE from './three.module.js';
 import {OrbitControls} from './OrbitControls.js';
 import {GLTFLoader} from './GLTFLoader.js';
+window.__duman3dStarted=true;
 const sceneEl=document.getElementById('scene');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0xffedf3);
 const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(2.8,1.75,3.8);
