@@ -149,7 +149,7 @@ async function showProfessionalCat(){
  // Duman'ın tüylerini daha koyu füme-gri yap; mevcut doku detaylarını koru.
  asset.traverse(node=>{if(!node.isMesh)return;const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(material=>{if(material?.color){if(!/eye|iris|pupil|nose|mouth|tongue|tooth/i.test(material.name||'')){material.color.multiplyScalar(0.58);material.color.r*=0.92;material.color.g*=0.96;}}if(material){material.roughness=Math.max(material.roughness||0.7,0.82);material.needsUpdate=true;}});});
  const box=new THREE.Box3().setFromObject(asset),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
- const targetHeight=0.62,scale=targetHeight/Math.max(size.y,.001);asset.scale.setScalar(scale);
+ const targetHeight=0.62,scale=targetHeight/Math.max(size.y,.001);asset.scale.set(scale*1.17,scale,scale*1.17);
  asset.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
  // Ölçekleme ve modelin kendi pivotundan sonra gerçek en alt noktayı yeniden ölç.
  const groundedBox=new THREE.Box3().setFromObject(asset);
@@ -169,6 +169,7 @@ async function showProfessionalCat(){
   }
  });
  headBone=bones.find(b=>/head|skull/i.test(b.name))||null;
+ if(headBone){headBone.scale.x*=.91;headBone.scale.y*=.94;headBone.scale.z*=.94;}
  neckBone=bones.find(b=>/neck/i.test(b.name))||null;
  bodyBone=bones.find(b=>/spine|chest|torso/i.test(b.name))||null;
  tailBones=bones.filter(b=>/tail/i.test(b.name));
@@ -274,8 +275,8 @@ function petReaction(side=0){
  function frame(now){
   const p=Math.min(1,(now-start)/duration),ease=p*p*(3-2*p);
   const rub=Math.sin(p*Math.PI*2.2)*(1-Math.pow(p,2))*.5+.5*Math.sin(p*Math.PI);
-  if(headBone){headBone.rotation.x=sx-.055*rub;headBone.rotation.y=sy+dir*.13*rub;headBone.rotation.z=sz-dir*.045*rub;}
-  if(neckBone){neckBone.rotation.x=nx-.025*rub;neckBone.rotation.y=ny+dir*.055*rub;}
+  if(headBone){headBone.rotation.x=sx-.055*rub;headBone.rotation.y=sy+dir*.24*rub;headBone.rotation.z=sz-dir*.075*rub;}
+  if(neckBone){neckBone.rotation.x=nx-.025*rub;neckBone.rotation.y=ny+dir*.10*rub;}
   if(bodyBone)bodyBone.rotation.x=bx-.035*rub;
   tailStart.forEach((o,i)=>{o.b.rotation.z=o.z+Math.sin(p*Math.PI*3+i*.45)*.055*(1-p*.35);});
   if(!headBone){model.rotation.x=mx+.045*rub;model.rotation.z=mz-dir*.06*rub;}
@@ -331,14 +332,14 @@ function purr(){
 window.care=care;
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 let stroking=false,lastTouchSide=0;
-function hitCat(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObject(model,true);if(!hits.length)return null;const local=model.worldToLocal(hits[0].point.clone());return local;}
+function hitCat(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObject(model,true);if(!hits.length)return null;const local=model.worldToLocal(hits[0].point.clone());const bounds=new THREE.Box3().setFromObject(model);const h=Math.max(.001,bounds.max.y-bounds.min.y);return {point:local,isFace:local.y>bounds.min.y+h*.60};}
 renderer.domElement.addEventListener('pointerdown',e=>{
- if(!ready)return;const point=hitCat(e);
- if(point){if(stats.hunger<35||stats.thirst<35){care('pet',point.x);return;}stroking=true;lastTouchSide=point.x;controls.enabled=false;e.preventDefault();}
+ if(!ready)return;const hit=hitCat(e);
+ if(hit){if(hit.isFace){petReaction(hit.point.x);setStatus('Duman yanağını eline sürtüyor 🩷');window.DumanBridge?.onPet?.();heart();stroking=true;lastTouchSide=hit.point.x;controls.enabled=false;e.preventDefault();return;}if(stats.hunger<35||stats.thirst<35){care('pet',hit.point.x);return;}stroking=true;lastTouchSide=hit.point.x;controls.enabled=false;e.preventDefault();}
 },true);
 renderer.domElement.addEventListener('pointermove',e=>{
- if(!stroking)return;const point=hitCat(e);if(!point)return;
- const now=performance.now();if(now-lastStrokeAt>430){lastStrokeAt=now;lastTouchSide=point.x;care('pet',point.x);e.preventDefault();}
+ if(!stroking)return;const hit=hitCat(e);if(!hit)return;
+ const now=performance.now();if(now-lastStrokeAt>430){lastStrokeAt=now;lastTouchSide=hit.point.x;if(hit.isFace){petReaction(hit.point.x);setStatus('Duman yanağını eline sürtüyor 🩷');window.DumanBridge?.onPet?.();heart();}else care('pet',hit.point.x);e.preventDefault();}
 },true);
 function endStroke(){if(stroking){stroking=false;controls.enabled=true;}}
 renderer.domElement.addEventListener('pointerup',endStroke,true);renderer.domElement.addEventListener('pointercancel',endStroke,true);
