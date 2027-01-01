@@ -231,16 +231,32 @@ function syncFromMimoza(){
  }}catch(e){console.warn('Mimoza sync',e)}
 }
 function update(){for(const k of ['hunger','thirst']){const el=document.getElementById(k),n=document.getElementById(k+'N');if(el)el.style.width=stats[k]+'%';if(n)n.textContent=Math.round(stats[k])+'%';}}
+let blinkRunning=false;
 function blink(){
- const start=performance.now(),duration=190;
+ if(blinkRunning)return;
+ blinkRunning=true;
+ const start=performance.now(),duration=230;
  const old=blinkTargets.map(x=>x.mesh.morphTargetInfluences?.[x.index]||0);
- const eyeOld=[];
+ const eyeOld=eyeMeshes.map(mesh=>({mesh,scaleY:mesh.scale.y}));
+ const lidBones=(model?(()=>{const found=[];model.traverse(n=>{if(n.isBone&&/eyelid|eye.?lid|lid.?eye/i.test(n.name))found.push(n);});return found;})():[]);
+ const lidOld=lidBones.map(b=>({b,x:b.rotation.x,z:b.rotation.z}));
  function frame(now){
-  const p=Math.min(1,(now-start)/duration),close=p<.48?p/.48:(1-p)/.52,v=Math.max(0,Math.min(1,close));
+  const p=Math.min(1,(now-start)/duration);
+  const close=p<.42?p/.42:(1-p)/.58;
+  const v=Math.max(0,Math.min(1,close));
   blinkTargets.forEach(x=>{if(x.mesh.morphTargetInfluences)x.mesh.morphTargetInfluences[x.index]=v;});
-  // Modelde gerçek göz kapağı morph hedefi yoksa göz küresini küçültme; sahte göz kırpma yapma.
+  // GLB'de göz kapağı morph'u yoksa göz küresini çok kısa süre dikey kapatıp geri aç.
+  if(!blinkTargets.length){
+   eyeOld.forEach(o=>{o.mesh.scale.y=o.scaleY*(1-.91*v);});
+   lidOld.forEach(o=>{o.b.rotation.x=o.x+.42*v;o.b.rotation.z=o.z;});
+  }
   if(p<1)requestAnimationFrame(frame);
-  else{blinkTargets.forEach((x,i)=>{if(x.mesh.morphTargetInfluences)x.mesh.morphTargetInfluences[x.index]=old[i];}); /* Göz meshlerinin ölçeği değiştirilmedi. */}
+  else{
+   blinkTargets.forEach((x,i)=>{if(x.mesh.morphTargetInfluences)x.mesh.morphTargetInfluences[x.index]=old[i];});
+   eyeOld.forEach(o=>{o.mesh.scale.y=o.scaleY;});
+   lidOld.forEach(o=>{o.b.rotation.x=o.x;o.b.rotation.z=o.z;});
+   blinkRunning=false;
+  }
  }
  requestAnimationFrame(frame);
 }
@@ -326,7 +342,7 @@ function endStroke(){if(stroking){stroking=false;controls.enabled=true;}}
 renderer.domElement.addEventListener('pointerup',endStroke,true);renderer.domElement.addEventListener('pointercancel',endStroke,true);
 function resize(){const w=sceneEl.clientWidth,h=sceneEl.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 new ResizeObserver(resize).observe(sceneEl);resize();
-let nextBlink=performance.now()+2600+Math.random()*3200;
+let nextBlink=performance.now()+1800+Math.random()*1200;
 function tick(){
  requestAnimationFrame(tick);
  const dt=Math.min(clock.getDelta(),.05);
@@ -335,11 +351,11 @@ function tick(){
   const t=clock.elapsedTime;
   // Animasyon klipleri kök/gövdeyi yukarı taşıyabiliyor. Her karede
   // güncel deforme olmuş modelin en alt noktasını zeminin y=0 düzlemine oturt.
-  const liveBounds=new THREE.Box3().setFromObject(model);
+  const liveBounds=new THREE.Box3().setFromObject(model,true);
   if(Number.isFinite(liveBounds.min.y))model.position.y-=liveBounds.min.y;
   model.rotation.y=Math.sin(t*.34)*.008;
   // Gövde kemiğine her kare açı ekleme: bu birikerek modeli bozuyordu.
-  if(performance.now()>nextBlink){blink();nextBlink=performance.now()+2600+Math.random()*4200;}
+  if(performance.now()>nextBlink){blink();nextBlink=performance.now()+2200+Math.random()*1800;}
  }
  controls.update();renderer.render(scene,camera);
 }tick();
