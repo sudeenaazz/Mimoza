@@ -47,7 +47,7 @@ const {GLTFLoader}=gltfModule;
 window.__duman3dStarted=true;
 const sceneEl=document.getElementById('scene');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0xffedf3);
-const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(2.15,1.18,2.95);
+const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(2.45,1.28,3.35);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
@@ -59,7 +59,7 @@ const floor=new THREE.Mesh(new THREE.CircleGeometry(2.3,64),new THREE.MeshStanda
 floor.rotation.x=-Math.PI/2;floor.position.y=0;scene.add(floor);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.75,48),new THREE.MeshBasicMaterial({color:0xb97c95,transparent:true,opacity:.12}));
 shadow.rotation.x=-Math.PI/2;shadow.position.y=.002;scene.add(shadow);
-const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=false;controls.minDistance=1.9;controls.maxDistance=4.5;controls.maxPolarAngle=Math.PI*.49;controls.target.set(0,.39,0);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=false;controls.minDistance=1.9;controls.maxDistance=4.5;controls.maxPolarAngle=Math.PI*.49;controls.target.set(0,.27,0);
 let model=null,mixer=null,actions={},current=null,defaultAction='idle',ready=false,headBone=null,neckBone=null,tailBones=[],blinkTargets=[],eyeMeshes=[],bodyBone=null,headIdleBase=null,tailIdleBases=[],baseModelScale=1,userState={weight:0,baseWeight:50,calories:0,waterMl:0,lastMeal:0,lastWater:0};
 const clock=new THREE.Clock();
 function setStatus(s){document.getElementById('status').textContent=s}
@@ -149,7 +149,7 @@ async function showProfessionalCat(){
  // Duman'ın tüylerini daha koyu füme-gri yap; mevcut doku detaylarını koru.
  asset.traverse(node=>{if(!node.isMesh)return;const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(material=>{if(material?.color){if(!/eye|iris|pupil|nose|mouth|tongue|tooth/i.test(material.name||'')){material.color.multiplyScalar(0.58);material.color.r*=0.92;material.color.g*=0.96;}}if(material){material.roughness=Math.max(material.roughness||0.7,0.82);material.needsUpdate=true;}});});
  const box=new THREE.Box3().setFromObject(asset),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
- const targetHeight=0.98,scale=targetHeight/Math.max(size.y,.001);asset.scale.setScalar(scale);
+ const targetHeight=0.62,scale=targetHeight/Math.max(size.y,.001);asset.scale.setScalar(scale);
  asset.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
  // Ölçekleme ve modelin kendi pivotundan sonra gerçek en alt noktayı yeniden ölç.
  const groundedBox=new THREE.Box3().setFromObject(asset);
@@ -370,11 +370,10 @@ let nextNaturalMove=performance.now()+6500;
 setInterval(()=>{
  syncFromMimoza();update();
  if(ready&&!petBusy&&performance.now()>nextNaturalMove){
-  if(naturalCycle%3===0&&actions.sit){play('sit',true);setStatus('Duman oturup etrafı izliyor 🐾');}
-  else if(naturalCycle%3===1&&actions.walk){play('walk',true);setStatus('Duman odada dolaşıyor 🐾');}
+  if(naturalCycle%2===0&&actions.walk){play('walk',true);setStatus('Duman odada dolaşıyor 🐾');}
   else if(actions.meow){play('meow',true);setStatus('Duman sana sesleniyor miyav 🐈');}
   else if(actions.walk){play('walk',true);setStatus('Duman biraz dolaşıyor 🐾');}
-  naturalCycle++;nextNaturalMove=performance.now()+8500+Math.random()*3500;
+  naturalCycle++;nextNaturalMove=performance.now()+10000+Math.random()*5000;
  }
 },1000);
 }).catch(error=>{
