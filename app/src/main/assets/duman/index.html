@@ -331,7 +331,10 @@ function tick(){
  if(mixer)mixer.update(dt);
  if(ready&&model){
   const t=clock.elapsedTime;
-  model.position.y=0;
+  // Animasyon klipleri kök/gövdeyi yukarı taşıyabiliyor. Her karede
+  // güncel deforme olmuş modelin en alt noktasını zeminin y=0 düzlemine oturt.
+  const liveBounds=new THREE.Box3().setFromObject(model);
+  if(Number.isFinite(liveBounds.min.y))model.position.y-=liveBounds.min.y;
   model.rotation.y=Math.sin(t*.34)*.008;
   // Gövde kemiğine her kare açı ekleme: bu birikerek modeli bozuyordu.
   if(performance.now()>nextBlink){blink();nextBlink=performance.now()+2600+Math.random()*4200;}
