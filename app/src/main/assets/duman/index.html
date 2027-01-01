@@ -171,7 +171,9 @@ async function showProfessionalCat(){
  headBone=bones.find(b=>/head|skull/i.test(b.name))||null;
  neckBone=bones.find(b=>/neck/i.test(b.name))||null;
  bodyBone=bones.find(b=>/spine|chest|torso/i.test(b.name))||null;
- tailBones=bones.filter(b=>/tail/i.test(b.name));\n headIdleBase=headBone?{x:headBone.rotation.x,y:headBone.rotation.y,z:headBone.rotation.z}:null;\n tailIdleBases=tailBones.map(b=>({x:b.rotation.x,y:b.rotation.y,z:b.rotation.z}));
+ tailBones=bones.filter(b=>/tail/i.test(b.name));
+ headIdleBase=headBone?{x:headBone.rotation.x,y:headBone.rotation.y,z:headBone.rotation.z}:null;
+ tailIdleBases=tailBones.map(b=>({x:b.rotation.x,y:b.rotation.y,z:b.rotation.z}));
  console.log('Duman rig bones:',bones.map(b=>b.name).join(', '));
  console.log('Duman face targets:',blinkTargets.map(x=>x.name).join(', '),'eye meshes:',eyeMeshes.map(x=>x.name).join(', '));
  console.log('Duman nodes:',nodeNames.join(', '));
@@ -342,7 +344,8 @@ function endStroke(){if(stroking){stroking=false;controls.enabled=true;}}
 renderer.domElement.addEventListener('pointerup',endStroke,true);renderer.domElement.addEventListener('pointercancel',endStroke,true);
 function resize(){const w=sceneEl.clientWidth,h=sceneEl.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 new ResizeObserver(resize).observe(sceneEl);resize();
-let nextBlink=performance.now()+1800+Math.random()*1200;\nlet naturalCycle=0;
+let nextBlink=performance.now()+1800+Math.random()*1200;
+let naturalCycle=0;
 function tick(){
  requestAnimationFrame(tick);
  const dt=Math.min(clock.getDelta(),.05);
@@ -353,7 +356,10 @@ function tick(){
   // güncel deforme olmuş modelin en alt noktasını zeminin y=0 düzlemine oturt.
   const liveBounds=new THREE.Box3().setFromObject(model,true);
   if(Number.isFinite(liveBounds.min.y))model.position.y-=liveBounds.min.y;
-  model.rotation.y=Math.sin(t*.34)*.008;
+  model.rotation.y=Math.sin(t*.34)*.012;
+  // Idle klibi çok hafifse bile Duman'ın nefesini, başını ve kuyruğunu canlı tut.
+  if(headBone&&headIdleBase){headBone.rotation.x=headIdleBase.x+Math.sin(t*1.45)*.025;headBone.rotation.z=headIdleBase.z+Math.sin(t*1.05)*.035;}
+  tailBones.forEach((b,i)=>{const base=tailIdleBases[i];if(base)b.rotation.z=base.z+Math.sin(t*2.15+i*.65)*.095;});
   // Gövde kemiğine her kare açı ekleme: bu birikerek modeli bozuyordu.
   if(performance.now()>nextBlink){blink();nextBlink=performance.now()+2200+Math.random()*1800;}
  }
@@ -364,8 +370,11 @@ let nextNaturalMove=performance.now()+6500;
 setInterval(()=>{
  syncFromMimoza();update();
  if(ready&&!petBusy&&performance.now()>nextNaturalMove){
-  if(actions.walk){play('walk',true);setStatus('Duman biraz dolaşıyor 🐾');}
-  nextNaturalMove=performance.now()+22000+Math.random()*12000;
+  if(naturalCycle%3===0&&actions.sit){play('sit',true);setStatus('Duman oturup etrafı izliyor 🐾');}
+  else if(naturalCycle%3===1&&actions.walk){play('walk',true);setStatus('Duman odada dolaşıyor 🐾');}
+  else if(actions.meow){play('meow',true);setStatus('Duman sana sesleniyor miyav 🐈');}
+  else if(actions.walk){play('walk',true);setStatus('Duman biraz dolaşıyor 🐾');}
+  naturalCycle++;nextNaturalMove=performance.now()+8500+Math.random()*3500;
  }
 },1000);
 }).catch(error=>{
