@@ -1148,7 +1148,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         frame.addView(offline, new FrameLayout.LayoutParams(-1, -1));
         shell.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        final String builderUrl = "https://ara3dgen.com/app/";
+        final String builderUrl = "https://ara3dgen.com/app/#preset=The%20Female%20Executive";
         final String styleUrl = "https://ara3dgen.com/style/";
         close.setOnClickListener(v -> { web.onPause(); web.destroy(); dialog.dismiss(); });
         builder.setVisibility(View.GONE);
@@ -1209,7 +1209,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             + "document.documentElement.style.colorScheme='light';"
             + "const css=document.createElement('style');css.textContent='html,body{margin:0!important;width:100%!important;height:100%!important;overflow:hidden!important;background:#fff6fa!important}.layout{display:block!important;width:100%!important;height:100%!important}.viewport{width:100%!important;height:100%!important;min-height:100%!important;border:0!important;border-radius:0!important;background:radial-gradient(circle at 50% 38%,#fffafd,#f2d5e3)!important}.panel,.topbar,header,nav,aside,#options,#presets,#random,#share,.hint,.menu-note,.group-label,[class*=sidebar],[class*=panel]{display:none!important}button,input,select{display:none!important}canvas{touch-action:pan-y!important}';document.head.appendChild(css);"
             + "document.title='Mimoza · Avatarım';"
-            + "function chooseOne(){const p=document.querySelector('#presets');if(!p)return false;const one=p.querySelector('.preset');if(one&&!one.classList.contains('active'))one.click();p.style.display='none';return true;}"
+            + "function chooseOne(){const p=document.querySelector('#presets');if(p)p.style.display='none';return true;}"
             + "const original=new WeakMap();"
             + "function recolor(m,color){const mats=Array.isArray(m.material)?m.material:[m.material];mats.forEach(x=>{if(x&&x.color){x.color.set(color);x.needsUpdate=true;}});}"
             + "function applyFixedLook(st){if(!st||!st.character)return;st.character.traverse(o=>{if(!o.isMesh)return;const n=((o.name||'')+' '+(o.parent&&o.parent.name||'')).toLowerCase();if(/hair|hairstyle|brow/.test(n))recolor(o,'#30201c');else if(/skin|body|face|arm|leg|hand|neck/.test(n))recolor(o,'#f2d5c6');else if(/iris|pupil/.test(n))recolor(o,'#342017');});}"
