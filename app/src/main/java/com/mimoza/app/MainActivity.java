@@ -444,14 +444,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         bottomNav.setPadding(dp(4), dp(7), dp(4), dp(4));
         bottomNav.setBackground(roundedBackground(Color.WHITE, 22, 0xFFF8DCE7));
         Button homeTab = button("⌂\\nAna Menü");
-        Button petTab = button("🐈\\nDuman");
+        Button avatarTab = button("♡\\nAvatarım");
         Button progressTab = button("↗\\nİlerlemem");
-        homeTab.setTextSize(11); petTab.setTextSize(11); progressTab.setTextSize(11);
+        homeTab.setTextSize(11); avatarTab.setTextSize(11); progressTab.setTextSize(11);
         homeTab.setOnClickListener(v -> scroll.smoothScrollTo(0, 0));
-        petTab.setOnClickListener(v -> openPet());
+        avatarTab.setOnClickListener(v -> openAvatar());
         progressTab.setOnClickListener(v -> openProgress());
         bottomNav.addView(homeTab, new LinearLayout.LayoutParams(0, dp(58), 1));
-        bottomNav.addView(petTab, new LinearLayout.LayoutParams(0, dp(58), 1));
+        bottomNav.addView(avatarTab, new LinearLayout.LayoutParams(0, dp(58), 1));
         bottomNav.addView(progressTab, new LinearLayout.LayoutParams(0, dp(58), 1));
         root.addView(bottomNav, new LinearLayout.LayoutParams(-1, dp(66)));
 
@@ -844,14 +844,29 @@ public class MainActivity extends Activity implements SensorEventListener {
              {"Ara öğün","1 bardak kefir, 1 küçük sandviç"},
              {"Akşam","1 porsiyon balık/tavuk, 1 orta patates veya 5-6 kaşık bulgur, salata"}}
         };
-        int dayIndex = (int)(java.util.concurrent.TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis()) % weekly.length);
+        final int[] menuVariant = {Math.floorMod(prefs.getInt(today + "_menu_variant", 0), weekly.length)};
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        for (int i = 0; i < weekly[dayIndex].length; i++) {
-            String item = weekly[dayIndex][i][0] + ": " + weekly[dayIndex][i][1];
-            addPlanCheck(list, today, "sample_" + i, item);
-        }
+        Runnable renderDailyMenu = () -> {
+            list.removeAllViews();
+            int dayIndex = (int)(java.util.concurrent.TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis()) % weekly.length);
+            dayIndex = (dayIndex + menuVariant[0]) % weekly.length;
+            for (int i = 0; i < weekly[dayIndex].length; i++) {
+                String item = weekly[dayIndex][i][0] + ": " + weekly[dayIndex][i][1];
+                addPlanCheck(list, today, "sample_v" + menuVariant[0] + "_" + i, item);
+            }
+        };
+        renderDailyMenu.run();
         addCard(list);
+        Button refreshMenu = button("↻ Diyet listesini yenile");
+        refreshMenu.setOnClickListener(v -> {
+            menuVariant[0] = (menuVariant[0] + 1) % weekly.length;
+            prefs.edit().putInt(today + "_menu_variant", menuVariant[0]).apply();
+            renderDailyMenu.run();
+            animatePop(list, 0);
+            Toast.makeText(this, "Yeni örnek liste hazır 🌷", Toast.LENGTH_SHORT).show();
+        });
+        addCard(refreshMenu);
 
         addSection("Evdeki malzemelerimle menü 🍓");
         addTextCard("Evde bulunan malzemeleri virgülle ayırarak yaz. Mimoza, elindeki malzemelere uyan kahvaltı, öğle, akşam ve ara öğün fikirleri oluştursun. İnternetsiz de çalışır.");
@@ -1076,7 +1091,101 @@ public class MainActivity extends Activity implements SensorEventListener {
 
 
     private void openAvatar() {
-        openLegacyAvatar();
+        final android.app.Dialog dialog = new android.app.Dialog(this);
+        LinearLayout shell = new LinearLayout(this);
+        shell.setOrientation(LinearLayout.VERTICAL);
+        shell.setBackgroundColor(0xFFFFF6FA);
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(16), dp(10), dp(12), dp(10));
+        bar.setBackgroundColor(0xFFFFEAF2);
+        LinearLayout titles = new LinearLayout(this);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        TextView title = label("Mimoza · Avatar Atölyem ♡");
+        title.setTextSize(19); title.setTypeface(null, Typeface.BOLD); title.setTextColor(PINK);
+        TextView subtitle = label("Karakterini oluştur, tarzını keşfet");
+        subtitle.setTextSize(11); subtitle.setTextColor(0xFF946C80);
+        titles.addView(title); titles.addView(subtitle);
+        bar.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView close = label("✕");
+        close.setTextSize(21); close.setTextColor(PINK); close.setGravity(Gravity.CENTER);
+        bar.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        shell.addView(bar);
+
+        LinearLayout nav = new LinearLayout(this);
+        nav.setGravity(Gravity.CENTER);
+        nav.setPadding(dp(8), dp(6), dp(8), dp(6));
+        nav.setBackgroundColor(0xFFFFF6FA);
+        Button builder = button("♡ Karakterim");
+        Button style = button("♧ Stilim");
+        nav.addView(builder, new LinearLayout.LayoutParams(0, dp(44), 1));
+        nav.addView(style, new LinearLayout.LayoutParams(0, dp(44), 1));
+        shell.addView(nav);
+
+        final FrameLayout frame = new FrameLayout(this);
+        final WebView web = new WebView(this);
+        web.setBackgroundColor(0xFFFFF6FA);
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setUseWideViewPort(true);
+        settings.setAllowFileAccess(false);
+        settings.setMediaPlaybackRequiresUserGesture(true);
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        frame.addView(web, new FrameLayout.LayoutParams(-1, -1));
+
+        LinearLayout offline = new LinearLayout(this);
+        offline.setOrientation(LinearLayout.VERTICAL);
+        offline.setGravity(Gravity.CENTER);
+        offline.setPadding(dp(24), dp(24), dp(24), dp(24));
+        offline.setBackgroundColor(0xFFFFF6FA);
+        TextView offlineTitle = label("3D atölyeye bağlanılamadı 🌸");
+        offlineTitle.setTextSize(19); offlineTitle.setTypeface(null, Typeface.BOLD);
+        offlineTitle.setGravity(Gravity.CENTER);
+        TextView offlineInfo = label("İnternetini kontrol edip tekrar deneyebilir veya çevrimdışı avatarını açabilirsin.");
+        offlineInfo.setGravity(Gravity.CENTER); offlineInfo.setTextSize(13);
+        Button retry = button("Tekrar dene");
+        Button basic = button("Çevrimdışı avatarı aç");
+        offline.addView(offlineTitle); offline.addView(offlineInfo);
+        offline.addView(retry); offline.addView(basic);
+        offline.setVisibility(View.GONE);
+        frame.addView(offline, new FrameLayout.LayoutParams(-1, -1));
+        shell.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        final String builderUrl = "https://ara3dgen.com/app/";
+        final String styleUrl = "https://ara3dgen.com/style/";
+        close.setOnClickListener(v -> { web.onPause(); web.destroy(); dialog.dismiss(); });
+        builder.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(builderUrl); });
+        style.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(styleUrl); });
+        retry.setOnClickListener(v -> { offline.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(builderUrl); });
+        basic.setOnClickListener(v -> { web.onPause(); web.destroy(); dialog.dismiss(); openLegacyAvatar(); });
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (url != null && (url.startsWith("https://ara3dgen.com/app/") || url.startsWith("https://ara3dgen.com/style/"))) {
+                    view.evaluateJavascript(avatarStudioEnhancementScript(), null);
+                }
+            }
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request != null && request.isForMainFrame()) {
+                    view.setVisibility(View.GONE);
+                    offline.setVisibility(View.VISIBLE);
+                }
+            }
+        });
+        dialog.setContentView(shell);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFFFFF6FA));
+            dialog.getWindow().setLayout(-1, -1);
+        }
+        web.loadUrl(builderUrl);
+        dialog.setOnDismissListener(d -> { web.onPause(); web.destroy(); });
     }
 
     private String mimozaAraStudioScript() {
