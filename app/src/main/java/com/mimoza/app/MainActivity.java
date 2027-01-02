@@ -83,6 +83,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         createNotificationChannel();
         cancelSavedReminderGroup("meal_reminder");
         cancelSavedReminderGroup("water_reminder");
+        cancelSavedReminderGroup("journal_reminder");
         scheduleRandomJournalReminderIfMissing();
         buildScreen();
         showWelcomeAnimation();
