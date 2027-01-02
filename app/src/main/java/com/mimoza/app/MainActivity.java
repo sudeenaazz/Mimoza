@@ -2288,7 +2288,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         AlarmManager alarm = (AlarmManager)getSystemService(ALARM_SERVICE);
         PendingIntent pi = PendingIntent.getBroadcast(this, "journal_reminder".hashCode(), intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
-        if (alarm != null) alarm.setInexact(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pi);
+        if (alarm != null) alarm.set(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pi);
     }
 
     private void cancelSavedReminderGroup(String key) {
