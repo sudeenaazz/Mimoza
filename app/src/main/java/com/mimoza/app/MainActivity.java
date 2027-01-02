@@ -83,7 +83,6 @@ public class MainActivity extends Activity implements SensorEventListener {
         createNotificationChannel();
         cancelSavedReminderGroup("meal_reminder");
         cancelSavedReminderGroup("water_reminder");
-        cancelSavedReminderGroup("journal_reminder");
         buildScreen();
         showWelcomeAnimation();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -2826,6 +2825,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         Button refresh=button("↻ Başka yemek öner");
         refresh.setOnClickListener(v->{ideaIndex[0]=(ideaIndex[0]+1)%ideas.length;prefs.edit().putInt("smart_idea_index",ideaIndex[0]).apply();suggestion.setText("Bugünün fikri 🌷\n"+ideas[ideaIndex[0]]+"\n\nİştahına, alerjilerine ve evdeki malzemelere göre uyarlayabilirsin.");});
         addCard(refresh);
+
+        addSection("Günlük kayıt hatırlatıcısı 🌸");
+        addTextCard("Günlük yemek, su ve not kayıtlarını eklemeyi hatırlatan bildirim. İstediğin saati belirleyebilirsin.");
+        addReminderRow("Günlük kayıt hatırlatıcısı", "journal_reminder", "Bugünkü kayıtlarını Mimoza'ya eklemeyi unutma 🌸");
 
     }
 
