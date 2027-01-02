@@ -352,7 +352,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             c.drawLine(gx+dp(7),waterY,gx+gw-dp(7),waterY,p);c.restore();
             p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(3));p.setColor(0xFF8FC7DB);c.drawPath(glass,p);
             p.setStrokeWidth(dp(2));p.setColor(0xAAFFFFFF);c.drawLine(gx+dp(9),gy+dp(12),gx+dp(13),gb-dp(18),p);
-            p.setStrokeWidth(dp(1.5f));p.setColor(0xFF9CCFE0);
+            p.setStrokeWidth(dp(2));p.setColor(0xFF9CCFE0);
             for(int mark=100;mark<=500;mark+=100){float yy=gb-inner-(gh-dp(14))*(mark/500f);c.drawLine(gx+gw-dp(15),yy,gx+gw-dp(8),yy,p);}
 
             // A curved stream and small droplets visibly travel from pitcher to glass.
@@ -367,7 +367,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 for(int i=0;i<3;i++){
                     float t=(progress*2.8f+i*.31f)%1f,dx=sx+(ex-sx)*t;
                     float dy=sy+(ey-sy)*t+dp(12)*(float)Math.sin(t*Math.PI);
-                    paint(0xFF79CDEB);c.drawCircle(dx,dy,dp(2.2f),p);
+                    paint(0xFF79CDEB);c.drawCircle(dx,dy,dp(2),p);
                 }
             }
             p.setStyle(android.graphics.Paint.Style.FILL);p.setTextAlign(android.graphics.Paint.Align.CENTER);
@@ -1522,12 +1522,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void openProgress() {
-        String history = prefs.getString("weight_history", "");
+        String history = prefs.getString("weight_history", "").replace("\\n", "\n");
         java.util.ArrayList<Double> weights = new java.util.ArrayList<>();
         java.util.ArrayList<String> dates = new java.util.ArrayList<>();
         if (!history.trim().isEmpty()) {
             String[] records = history.split("\\n");
-            for (int i = records.length - 1; i >= 0; i--) {
+            for (int i = 0; i < records.length; i++) {
                 String[] parts = records[i].split("\\|");
                 if (parts.length < 2) continue;
                 try {
@@ -1641,13 +1641,13 @@ public class MainActivity extends Activity implements SensorEventListener {
                 double kg = Double.parseDouble(value);
                 if (kg < 25 || kg > 300) throw new NumberFormatException();
                 String date = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
-                String oldHistory = prefs.getString("weight_history", "");
+                String oldHistory = prefs.getString("weight_history", "").replace("\\n", "\n");
                 StringBuilder updated = new StringBuilder();
                 if (!oldHistory.trim().isEmpty()) {
                     String[] oldRecords = oldHistory.split("\\n");
                     for (String record : oldRecords) {
                         if (!record.trim().isEmpty() && !record.startsWith(date + "|")) {
-                            if (updated.length() > 0) updated.append("\\n");
+                            if (updated.length() > 0) updated.append("\n");
                             updated.append(record);
                         }
                     }
@@ -1670,7 +1670,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         addProgressCard(body, "Kilo değişim grafiğim");
         if (weights.size() >= 1) {
             WeightChartView chart = new WeightChartView(this, weights, dates);
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, dp(250));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, dp(275));
             cp.topMargin = dp(8); cp.bottomMargin = dp(12);
             body.addView(chart, cp);
             double first = weights.get(0), latest = weights.get(weights.size()-1);
@@ -1681,6 +1681,37 @@ public class MainActivity extends Activity implements SensorEventListener {
             addProgressCard(body, summary);
             TextView count = label(weights.size() + " kilo kaydı grafiğe eklendi.");
             count.setTextSize(12); addProgressCard(body, count);
+            LinearLayout historyTable = new LinearLayout(this);
+            historyTable.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout tableHeader = new LinearLayout(this);
+            tableHeader.setPadding(dp(10), dp(9), dp(10), dp(9));
+            tableHeader.setBackground(roundedBackground(0xFFFFE6EF, 12, 0));
+            TextView dateHead = label("Tarih");
+            dateHead.setTypeface(null, Typeface.BOLD);
+            TextView kgHead = label("Kilo");
+            kgHead.setTypeface(null, Typeface.BOLD);
+            tableHeader.addView(dateHead, new LinearLayout.LayoutParams(0, -2, 1));
+            tableHeader.addView(kgHead, new LinearLayout.LayoutParams(dp(90), -2));
+            historyTable.addView(tableHeader);
+            for (int i = 0; i < weights.size(); i++) {
+                LinearLayout row = new LinearLayout(this);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(10), dp(9), dp(10), dp(9));
+                TextView dateCell = label(dates.get(i));
+                dateCell.setTextSize(13);
+                TextView kgCell = label(String.format(Locale.getDefault(), "%.1f kg", weights.get(i)));
+                kgCell.setTextSize(13);
+                kgCell.setTypeface(null, Typeface.BOLD);
+                row.addView(dateCell, new LinearLayout.LayoutParams(0, -2, 1));
+                row.addView(kgCell, new LinearLayout.LayoutParams(dp(90), -2));
+                historyTable.addView(row);
+                if (i < weights.size() - 1) {
+                    View separator = new View(this);
+                    separator.setBackgroundColor(0xFFF7E5ED);
+                    historyTable.addView(separator, new LinearLayout.LayoutParams(-1, dp(1)));
+                }
+            }
+            addProgressCard(body, historyTable);
         } else {
             TextView empty = label("Grafiğini oluşturmak için henüz kilo kaydın yok. Ayarlar > Avatarım bölümünden “Bugünkü kilomu kaydet” düğmesine dokunarak ilk ölçümünü ekleyebilirsin. Sonraki kayıtların burada çizgi grafiğinde görünecek. ♡");
             empty.setTextSize(14); addProgressCard(body, empty);
@@ -1772,7 +1803,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         @Override protected void onDraw(android.graphics.Canvas canvas) {
             super.onDraw(canvas);
-            float w = getWidth(), h = getHeight(), padL = dp(42), padR = dp(14), padT = dp(24), padB = dp(38);
+            float w = getWidth(), h = getHeight(), padL = dp(42), padR = dp(14), padT = dp(24), padB = dp(62);
             paint.setStyle(android.graphics.Paint.Style.FILL);
             paint.setColor(Color.WHITE);
             canvas.drawRoundRect(0, 0, w, h, dp(18), dp(18), paint);
@@ -1809,15 +1840,19 @@ public class MainActivity extends Activity implements SensorEventListener {
                     canvas.drawText(String.format(Locale.getDefault(),"%.1f",values.get(i)),x-dp(12),y-dp(11),paint);
                 }
             }
-            paint.setColor(0xFF9B7889); paint.setTextSize(dp(9));
-            if(!labels.isEmpty()) {
-                canvas.drawText(labels.get(0),padL,padT+graphH+dp(22),paint);
-                if(labels.size()>1) {
-                    String last=labels.get(labels.size()-1);
-                    float tw=paint.measureText(last);
-                    canvas.drawText(last,w-padR-tw,padT+graphH+dp(22),paint);
-                }
+            paint.setColor(0xFF9B7889);
+            paint.setTextSize(dp(values.size() > 7 ? 8 : 9));
+            paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+            for (int i = 0; i < labels.size() && i < values.size(); i++) {
+                float x = values.size() == 1 ? padL + graphW / 2 : padL + graphW * i / (values.size() - 1f);
+                String dateLabel = labels.get(i);
+                if (dateLabel.length() >= 10) dateLabel = dateLabel.substring(5, 10);
+                canvas.save();
+                canvas.rotate(-35, x, padT + graphH + dp(35));
+                canvas.drawText(dateLabel, x, padT + graphH + dp(35), paint);
+                canvas.restore();
             }
+            paint.setTextAlign(android.graphics.Paint.Align.LEFT);
         }
     }
 
