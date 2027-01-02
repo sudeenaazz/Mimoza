@@ -628,6 +628,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         addCard(note);
 
         addTextCard("Not: Bu uygulama tanı koymaz ve kişiye özel beslenme planı oluşturmaz. Özellikle çabuk doyma veya iştahsızlık devam ediyorsa bir doktor/diyetisyenle görüşüp planını onların önerilerine göre düzenle.");
+        addMimozaPlusFeatures(today);
         setContentView(root);
     }
 
@@ -2321,6 +2322,109 @@ public class MainActivity extends Activity implements SensorEventListener {
         minus.setOnClickListener(v -> changeCount.accept(-1));
         twice.setOnClickListener(v -> { animatePop(countView, 0); changeCount.accept(2); });
         thrice.setOnClickListener(v -> { animatePop(countView, 0); changeCount.accept(3); });
+    }
+
+
+    private static final int REQUEST_MEAL_PHOTO = 731;
+    private String pendingPhotoDay = "";
+
+    private void addMimozaPlusFeatures(String today) {
+        addSection("Haftalık gelişim raporum 🌷");
+        TextView report = label("Son 7 günün kayıtlarını görmek için raporu oluştur.");
+        addCard(report);
+        Button reportButton = button("Haftalık raporu oluştur");
+        reportButton.setOnClickListener(v -> {
+            java.util.Calendar c=java.util.Calendar.getInstance();
+            int mealsDone=0, water=0, kcal=0, days=0;
+            for(int i=0;i<7;i++){
+                String day=new SimpleDateFormat("yyyyMMdd",Locale.getDefault()).format(c.getTime());
+                int count=0;for(int m=0;m<5;m++)if(prefs.getBoolean(day+"_meal_"+m,false))count++;
+                if(count>0||prefs.getInt(day+"_water",0)>0||prefs.getInt(day+"_calorie_total",0)>0)days++;
+                mealsDone+=count;water+=prefs.getInt(day+"_water",0);kcal+=prefs.getInt(day+"_calorie_total",0);
+                c.add(java.util.Calendar.DAY_OF_YEAR,-1);
+            }
+            report.setText("Son 7 gün 🌸\nKayıt tutulan gün: "+days+"/7\nİşaretlenen öğün: "+mealsDone+"\nToplam su kaydı: "+water+" ml\nKaydedilen enerji: "+kcal+" kcal\n\nKüçük ve sürdürülebilir adımlarına devam et. Bu rapor yalnızca kaydettiğin verileri özetler.");
+        });
+        addCard(reportButton);
+
+        addSection("Başarı takvimim 🗓️");
+        TextView calendar=label("Günlük kayıt yaptığın tarihler işaretlenir.");
+        addCard(calendar);
+        Button calendarButton=button("Bu ayın başarı takvimini göster");
+        calendarButton.setOnClickListener(v->{
+            java.util.Calendar c=java.util.Calendar.getInstance();int max=c.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+            StringBuilder b=new StringBuilder("Bu ay\n");
+            for(int d=1;d<=max;d++){c.set(java.util.Calendar.DAY_OF_MONTH,d);String key=new SimpleDateFormat("yyyyMMdd",Locale.getDefault()).format(c.getTime());boolean done=prefs.getInt(key+"_water",0)>0||prefs.getInt(key+"_calorie_total",0)>0;for(int m=0;m<5;m++)done|=prefs.getBoolean(key+"_meal_"+m,false);b.append(String.format(Locale.getDefault(),"%02d %s   ",d,done?"🌸":"·"));if(d%4==0)b.append("\n");}
+            calendar.setText(b.toString());
+        });
+        addCard(calendarButton);
+
+        addSection("Fotoğraflı yemek günlüğüm 📸");
+        TextView photoStatus=label(prefs.getString(today+"_meal_photo_label","Henüz fotoğraf eklemedin."));
+        addCard(photoStatus);
+        Button photo=button("Yemek fotoğrafı ekle");
+        photo.setOnClickListener(v->{pendingPhotoDay=today;Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");startActivityForResult(pick,REQUEST_MEAL_PHOTO);});
+        addCard(photo);
+
+        addSection("Akıllı yemek önerileri 🍓");
+        TextView suggestion=label("Sana fikirler hazırlayayım.");
+        addCard(suggestion);
+        String[] ideas={"Peynirli-yumurtalı tost ve ayran","Yoğurt, yulaf, muz ve ceviz","Mercimek çorbası, pilav ve cacık","Tavuklu sandviç ve meyve","Menemen, tam buğday ekmeği ve peynir","Fırında patates, yoğurt ve köfte"};
+        final int[] ideaIndex={prefs.getInt("smart_idea_index",0)};
+        Button refresh=button("↻ Başka yemek öner");
+        refresh.setOnClickListener(v->{ideaIndex[0]=(ideaIndex[0]+1)%ideas.length;prefs.edit().putInt("smart_idea_index",ideaIndex[0]).apply();suggestion.setText("Bugünün fikri 🌷\n"+ideas[ideaIndex[0]]+"\n\nİştahına, alerjilerine ve evdeki malzemelere göre uyarlayabilirsin.");});
+        addCard(refresh);
+
+        addSection("Akıllı hatırlatıcılar 🔔");
+        addTextCard("Var olan yemek, su ve ilaç hatırlatıcılarına ek olarak günlük kayıt hatırlatıcısı.");
+        addReminderRow("Günlük kayıt hatırlatıcısı","journal_reminder","Mimoza'ya bugünkü kayıtlarını eklemeyi unutma 🌸");
+
+        addSection("Vücut ölçülerim 📏");
+        addTextCard("Ölçüleri istersen kaydet; boş bırakabilirsin. Değişimler tarihleriyle saklanır.");
+        String[] measureNames={"Bel (cm)","Kalça (cm)","Göğüs (cm)","Kol (cm)","Uyluk (cm)"};
+        String[] measureKeys={"waist","hip","chest","arm","thigh"};
+        LinearLayout measures=new LinearLayout(this);measures.setOrientation(LinearLayout.VERTICAL);
+        for(int i=0;i<measureNames.length;i++){
+            final String key="measure_"+measureKeys[i];
+            EditText input=new EditText(this);input.setSingleLine(true);input.setInputType( android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);input.setHint(measureNames[i]);input.setText(prefs.getString(key,""));measures.addView(input);
+            input.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){prefs.edit().putString(key,s.toString()).apply();}public void afterTextChanged(android.text.Editable e){}});
+        }
+        addCard(measures);
+        Button saveMeasures=button("Ölçülerimi bugüne kaydet");
+        saveMeasures.setOnClickListener(v->{StringBuilder b=new StringBuilder(prefs.getString("measure_history",""));b.append(today);for(String key:measureKeys)b.append(" | ").append(prefs.getString("measure_"+key,"—"));b.append("\n");prefs.edit().putString("measure_history",b.toString()).apply();Toast.makeText(this,"Ölçülerin kaydedildi 🌷",Toast.LENGTH_SHORT).show();});
+        addCard(saveMeasures);
+
+        addSection("Rozetlerim ve ödüllerim 🏅");
+        int logged=0;for(int m=0;m<5;m++)if(prefs.getBoolean(today+"_meal_"+m,false))logged++;
+        int waters=prefs.getInt(today+"_water",0);
+        String badges=(logged>=1?"🌸 İlk öğün kaydı\n":"")+(logged>=3?"🥉 Üç öğün kaydı\n":"")+(waters>=500?"💧 500 ml su kaydı\n":"")+(prefs.getInt(today+"_steps",0)>=3000?"👟 3000 adım\n":"");
+        addTextCard(badges.isEmpty()?"İlk rozetlerini kazanmak için öğün, su veya adım kayıtlarını ekle.":badges);
+
+        addSection("Akıllı Mimoza asistanı ✨");
+        EditText question=new EditText(this);question.setHint("Örn. Bugün ne yiyebilirim?");question.setMinLines(2);addCard(question);
+        TextView answer=label("Sorunu yaz; kayıtlarına göre genel ve güvenli öneriler sunayım.");addCard(answer);
+        Button ask=button("Mimoza'ya sor 💗");
+        ask.setOnClickListener(v->{
+            String q=question.getText().toString().toLowerCase(Locale.ROOT);
+            String response;
+            if(q.trim().isEmpty())response="Önce merak ettiğin şeyi yaz 🌸";
+            else if(q.contains("bugün")||q.contains("yemek")||q.contains("ne yiy"))response="Bugün kaydettiğin öğün sayısı: "+logged+". Bir sonraki öğününde sevdiğin bir protein kaynağı, tahıl ve sebze/meyveyi birlikte düşün. Öneriler genel fikirlerdir; kişisel diyet değildir.";
+            else if(q.contains("su"))response="Bugün kaydettiğin su: "+waters+" ml. Susuzluk hissini dikkate al ve gün içine yayarak iç; herkes için tek bir miktar hedefi uygun değildir.";
+            else if(q.contains("kilo")||q.contains("zayıf")||q.contains("al"))response="Kilo değişimini tek güne göre değerlendirme. Düzenli öğün, yeterli beslenme ve sağlık uzmanının önerisi daha önemlidir. Hızlı kilo değişimi veya iştahsızlık varsa doktor/diyetisyenle görüş.";
+            else response="Seni duyuyorum 🌷 Bugünkü kayıtlarını düzenli tutman, yeterli ve çeşitli beslenmen iyi bir başlangıç. Sağlıkla ilgili kişisel kararlar için doktor veya diyetisyeninin önerisini esas al.";
+            answer.setText(response);
+        });
+        addCard(ask);
+    }
+
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==REQUEST_MEAL_PHOTO&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+            Uri uri=data.getData();
+            try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+            prefs.edit().putString(pendingPhotoDay+"_meal_photo",uri.toString()).putString(pendingPhotoDay+"_meal_photo_label","Yemek fotoğrafı kaydedildi 📸").apply();
+            Toast.makeText(this,"Yemek fotoğrafı günlüğüne eklendi 🌸",Toast.LENGTH_SHORT).show();
+        }
     }
 
     private GradientDrawable roundedBackground(int color, int radiusDp, int strokeColor) {
