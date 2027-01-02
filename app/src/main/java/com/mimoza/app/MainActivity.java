@@ -629,6 +629,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         addTextCard("Not: Bu uygulama tanı koymaz ve kişiye özel beslenme planı oluşturmaz. Özellikle çabuk doyma veya iştahsızlık devam ediyorsa bir doktor/diyetisyenle görüşüp planını onların önerilerine göre düzenle.");
         addMimozaPlusFeatures(today);
+        addAssistantBubble();
         setContentView(root);
     }
 
@@ -2328,6 +2329,81 @@ public class MainActivity extends Activity implements SensorEventListener {
     private static final int REQUEST_MEAL_PHOTO = 731;
     private String pendingPhotoDay = "";
 
+
+    private void addAssistantBubble() {
+        root.post(() -> {
+            TextView bubble = new TextView(this);
+            bubble.setText("✦");
+            bubble.setTextColor(Color.WHITE);
+            bubble.setTextSize(27);
+            bubble.setGravity(Gravity.CENTER);
+            bubble.setElevation(dp(14));
+            GradientDrawable shape = new GradientDrawable();
+            shape.setShape(GradientDrawable.OVAL);
+            shape.setColor(PINK);
+            shape.setStroke(dp(2), Color.WHITE);
+            bubble.setBackground(shape);
+            int size=dp(58);
+            bubble.measure(View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY));
+            bubble.layout(0,0,size,size);
+            bubble.offsetLeftAndRight(dp(14));
+            bubble.offsetTopAndBottom(root.getHeight()-dp(150));
+            root.getOverlay().add(bubble);
+            bubble.setOnClickListener(v -> openMimozaAssistant());
+            bubble.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260).start();
+        });
+    }
+
+    private void openMimozaAssistant() {
+        final android.app.Dialog dialog=new android.app.Dialog(this);
+        LinearLayout page=new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(18),dp(18),dp(18),dp(12));
+        page.setBackgroundColor(PALE);
+        LinearLayout header=new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title=label("Mimoza Asistan ✨");
+        title.setTextSize(23);title.setTypeface(null,Typeface.BOLD);title.setTextColor(PINK);
+        header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        Button close=button("Kapat");close.setOnClickListener(v->dialog.dismiss());header.addView(close);
+        page.addView(header);
+        TextView intro=label("Günlük kayıtların, yemek fikirleri ve Mimoza özellikleri hakkında sorabilirsin. 🌸");
+        LinearLayout.LayoutParams introP=new LinearLayout.LayoutParams(-1,-2);introP.topMargin=dp(10);page.addView(intro,introP);
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout chat=new LinearLayout(this);chat.setOrientation(LinearLayout.VERTICAL);chat.setPadding(0,dp(14),0,dp(12));scroll.addView(chat);
+        page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        addAssistantMessage(chat,"Merhaba! Ben Mimoza 🌷 Nasıl yardımcı olayım?");
+        LinearLayout composer=new LinearLayout(this);composer.setGravity(Gravity.CENTER_VERTICAL);
+        EditText input=new EditText(this);input.setHint("Mesajını yaz...");input.setMaxLines(4);
+        composer.addView(input,new LinearLayout.LayoutParams(0,-2,1));
+        Button send=button("Gönder");composer.addView(send);page.addView(composer);
+        send.setOnClickListener(v->{String q=input.getText().toString().trim();if(q.isEmpty())return;addAssistantMessage(chat,"Sen: "+q);input.setText("");addAssistantMessage(chat,"Mimoza: "+buildAssistantReply(q));scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));});
+        dialog.setContentView(page);dialog.show();
+        if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);dialog.getWindow().setLayout(-1,-1);}
+    }
+
+    private void addAssistantMessage(LinearLayout chat,String message) {
+        TextView line=label(message);line.setTextSize(15);line.setPadding(dp(14),dp(12),dp(14),dp(12));
+        line.setBackground(roundedBackground(Color.WHITE,18,0xFFF1D0DF));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(9);chat.addView(line,p);
+    }
+
+    private String buildAssistantReply(String question) {
+        String q=question.toLowerCase(Locale.ROOT);
+        String day=new SimpleDateFormat("yyyyMMdd",Locale.getDefault()).format(new Date());
+        int mealsDone=0;for(int i=0;i<meals.length;i++)if(prefs.getBoolean(day+"_meal_"+i,false))mealsDone++;
+        int water=prefs.getInt(day+"_water",0),steps=prefs.getInt(day+"_steps",0),kcal=prefs.getInt(day+"_calorie_total",0);
+        if(q.contains("özet")||q.contains("bugün"))return "Bugünkü kayıtların 🌸\\nÖğün: "+mealsDone+"/"+meals.length+"\\nSu: "+water+" ml\\nAdım: "+steps+"\\nKaydedilen enerji: "+kcal+" kcal. Eksik kayıtların olabilir.";
+        if(q.contains("öner")||q.contains("ne yiy")||q.contains("yemek"))return "Yemek fikirleri: yumurtalı-peynirli tost ve meyve, yoğurt-yulaf-muz-ceviz veya mercimek çorbası yanında pilav ve cacık. Bunlar genel fikirlerdir, kişisel diyet reçetesi değildir.";
+        if(q.contains("su"))return "Bugün uygulamaya "+water+" ml su kaydetmişsin. Susadığında içmeyi ve gün içine yaymayı deneyebilirsin; ihtiyaç kişiden kişiye değişir.";
+        if(q.contains("adım")||q.contains("yürü"))return "Bugünkü adım kaydın "+steps+". Kendini iyi hissettiğin ölçüde hareket et; dinlenmek de önemli.";
+        if(q.contains("hatırlat"))return "Hatırlatıcılar alanından saat ekleyebilir veya istemediğin hatırlatıcıları silebilirsin.";
+        if(q.contains("rozet")||q.contains("başarı"))return "Rozetler alanı öğün, su ve adım kayıtlarına göre küçük başarılarını gösterir. Bu bir yarış değil. 💗";
+        if(q.contains("foto")||q.contains("günlük"))return "Fotoğraflı yemek günlüğü alanından galerinden fotoğraf seçebilirsin.";
+        if(q.contains("kilo")||q.contains("ölçü"))return "Değişimleri tek güne göre yorumlama. Sağlıkla ilgili kişisel kararları doktor veya diyetisyenle değerlendir.";
+        return "Biraz daha ayrıntı verir misin? Günlük özet, yemek fikirleri, su, adım, hatırlatıcı, fotoğraflı günlük ve rozetler hakkında yardımcı olabilirim. Şu an uygulama içindeki kayıtlarına göre çalışan temel bir asistanım; gelişmiş internet bağlantılı yapay zekâ değilim.";
+    }
+
     private void addMimozaPlusFeatures(String today) {
         addSection("Haftalık gelişim raporum 🌷");
         TextView report = label("Son 7 günün kayıtlarını görmek için raporu oluştur.");
@@ -2400,22 +2476,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         String badges=(logged>=1?"🌸 İlk öğün kaydı\n":"")+(logged>=3?"🥉 Üç öğün kaydı\n":"")+(waters>=500?"💧 500 ml su kaydı\n":"")+(prefs.getInt(today+"_steps",0)>=3000?"👟 3000 adım\n":"");
         addTextCard(badges.isEmpty()?"İlk rozetlerini kazanmak için öğün, su veya adım kayıtlarını ekle.":badges);
 
-        addSection("Akıllı Mimoza asistanı ✨");
-        EditText question=new EditText(this);question.setHint("Örn. Bugün ne yiyebilirim?");question.setMinLines(2);addCard(question);
-        TextView answer=label("Sorunu yaz; kayıtlarına göre genel ve güvenli öneriler sunayım.");addCard(answer);
-        final int loggedMeals=logged;
-        Button ask=button("Mimoza'ya sor 💗");
-        ask.setOnClickListener(v->{
-            String q=question.getText().toString().toLowerCase(Locale.ROOT);
-            String response;
-            if(q.trim().isEmpty())response="Önce merak ettiğin şeyi yaz 🌸";
-            else if(q.contains("bugün")||q.contains("yemek")||q.contains("ne yiy"))response="Bugün kaydettiğin öğün sayısı: "+loggedMeals+". Bir sonraki öğününde sevdiğin bir protein kaynağı, tahıl ve sebze/meyveyi birlikte düşün. Öneriler genel fikirlerdir; kişisel diyet değildir.";
-            else if(q.contains("su"))response="Bugün kaydettiğin su: "+waters+" ml. Susuzluk hissini dikkate al ve gün içine yayarak iç; herkes için tek bir miktar hedefi uygun değildir.";
-            else if(q.contains("kilo")||q.contains("zayıf")||q.contains("al"))response="Kilo değişimini tek güne göre değerlendirme. Düzenli öğün, yeterli beslenme ve sağlık uzmanının önerisi daha önemlidir. Hızlı kilo değişimi veya iştahsızlık varsa doktor/diyetisyenle görüş.";
-            else response="Seni duyuyorum 🌷 Bugünkü kayıtlarını düzenli tutman, yeterli ve çeşitli beslenmen iyi bir başlangıç. Sağlıkla ilgili kişisel kararlar için doktor veya diyetisyeninin önerisini esas al.";
-            answer.setText(response);
-        });
-        addCard(ask);
+
     }
 
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
