@@ -1386,9 +1386,37 @@ public class MainActivity extends Activity implements SensorEventListener {
                 .putLong("pet_last_water_time", System.currentTimeMillis()).apply();
     }
 
+    private void showWeightGainCelebration() {
+        final android.view.ViewGroup host = (android.view.ViewGroup)getWindow().getDecorView();
+        final LinearLayout celebration = new LinearLayout(this);
+        celebration.setGravity(Gravity.CENTER);
+        celebration.setOrientation(LinearLayout.HORIZONTAL);
+        celebration.setPadding(dp(18), dp(12), dp(18), dp(12));
+        celebration.setBackground(roundedBackground(0xFFFFEFF6, 36, 0xFFEBAAC5));
+        TextView party = new TextView(this);
+        party.setText("🥳");
+        party.setTextSize(58);
+        TextView starry = new TextView(this);
+        starry.setText("🤩");
+        starry.setTextSize(58);
+        celebration.addView(party);
+        celebration.addView(starry);
+        android.widget.FrameLayout.LayoutParams params =
+                new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER);
+        host.addView(celebration, params);
+        celebration.setScaleX(.45f);
+        celebration.setScaleY(.45f);
+        celebration.setAlpha(0f);
+        celebration.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(450)
+                .withEndAction(() -> celebration.animate().scaleX(1.12f).scaleY(1.12f)
+                        .setDuration(250).withEndAction(() -> celebration.animate()
+                                .alpha(0f).translationY(-dp(55)).setStartDelay(850)
+                                .setDuration(600).withEndAction(() -> host.removeView(celebration)).start()).start()).start();
+    }
+
     private void showWeightChangeEmoji(boolean gained) {
         if (gained) {
-            showChoiceBalloonAnimation("🎈");
+            showWeightGainCelebration();
             return;
         }
         final android.view.ViewGroup host = (android.view.ViewGroup)getWindow().getDecorView();
