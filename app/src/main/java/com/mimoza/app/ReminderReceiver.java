@@ -22,10 +22,10 @@ public class ReminderReceiver extends BroadcastReceiver {
                 ? new Notification.Builder(context, "mimoza_reminders")
                 : new Notification.Builder(context);
         String key = intent.getStringExtra("key");
-        String title = "Duman 🐈";
+        String title = "Mimoza 🌸";
         if (key != null && key.contains("meal")) message = "Acıktım! Seninle yemek molası verelim mi? 🍓";
         else if (key != null && key.contains("water")) message = "Birlikte biraz su içelim mi? Benim de su molam geldi. 💧";
-        else if (key != null && key.contains("medicine")) message = "Kendine iyi bakmayı unutma; Duman seni bekliyor. 💗";
+        else if (key != null && key.contains("medicine")) message = "İlaç saatini unutma; kendine iyi bak. 💗";
         builder.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title)
                 .setContentText(message).setAutoCancel(true).setPriority(Notification.PRIORITY_DEFAULT);
         manager.notify(key == null ? 1 : key.hashCode(), builder.build());
@@ -46,7 +46,7 @@ public class ReminderReceiver extends BroadcastReceiver {
             android.app.PendingIntent pending = android.app.PendingIntent.getBroadcast(
                     context, "journal_reminder".hashCode(), nextIntent, flags);
             android.app.AlarmManager alarm = (android.app.AlarmManager)context.getSystemService(Context.ALARM_SERVICE);
-            if (alarm != null) alarm.setInexact(android.app.AlarmManager.RTC_WAKEUP, next.getTimeInMillis(), pending);
+            if (alarm != null) alarm.set(android.app.AlarmManager.RTC_WAKEUP, next.getTimeInMillis(), pending);
         }
     }
 }
