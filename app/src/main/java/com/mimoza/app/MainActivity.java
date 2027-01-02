@@ -83,6 +83,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         createNotificationChannel();
         cancelSavedReminderGroup("meal_reminder");
         cancelSavedReminderGroup("water_reminder");
+        scheduleRandomJournalReminderIfMissing();
         buildScreen();
         showWelcomeAnimation();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -2269,6 +2270,26 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (alarm != null) alarm.setInexactRepeating(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pi);
     }
 
+    private void scheduleRandomJournalReminderIfMissing() {
+        Intent intent = new Intent(this, ReminderReceiver.class);
+        intent.putExtra("message", "Bugünkü yemek, su ve günlük notlarını eklemeyi unutma 🌸");
+        intent.putExtra("key", "journal_reminder");
+        int flags = PendingIntent.FLAG_NO_CREATE | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        PendingIntent existing = PendingIntent.getBroadcast(this, "journal_reminder".hashCode(), intent, flags);
+        if (existing != null) return;
+        java.util.Calendar when = java.util.Calendar.getInstance();
+        java.util.Random random = new java.util.Random();
+        when.set(java.util.Calendar.HOUR_OF_DAY, 9 + random.nextInt(12));
+        when.set(java.util.Calendar.MINUTE, random.nextInt(60));
+        when.set(java.util.Calendar.SECOND, 0);
+        when.set(java.util.Calendar.MILLISECOND, 0);
+        if (when.getTimeInMillis() <= System.currentTimeMillis()) when.add(java.util.Calendar.DAY_OF_YEAR, 1);
+        AlarmManager alarm = (AlarmManager)getSystemService(ALARM_SERVICE);
+        PendingIntent pi = PendingIntent.getBroadcast(this, "journal_reminder".hashCode(), intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+        if (alarm != null) alarm.setInexact(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pi);
+    }
+
     private void cancelSavedReminderGroup(String key) {
         String saved = prefs.getString(key + "_times", "");
         if (saved.isEmpty()) saved = prefs.getString(key, "");
@@ -2827,8 +2848,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         addCard(refresh);
 
         addSection("Günlük kayıt hatırlatıcısı 🌸");
-        addTextCard("Günlük yemek, su ve not kayıtlarını eklemeyi hatırlatan bildirim. İstediğin saati belirleyebilirsin.");
-        addReminderRow("Günlük kayıt hatırlatıcısı", "journal_reminder", "Bugünkü kayıtlarını Mimoza'ya eklemeyi unutma 🌸");
+        addTextCard("Her gün rastgele bir saatte, 09.00–20.59 arasında yemek, su ve not kayıtlarını eklemen için bildirim alırsın. 🌸");
 
     }
 
