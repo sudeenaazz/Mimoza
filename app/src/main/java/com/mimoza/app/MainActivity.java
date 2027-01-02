@@ -1652,7 +1652,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                         }
                     }
                 }
-                if (updated.length() > 0) updated.append("\\n");
+                if (updated.length() > 0) updated.append("\n");
                 updated.append(date).append("|").append(String.format(Locale.US, "%.1f", kg));
                 double previousKg = 0;
                 try { previousKg = Double.parseDouble(prefs.getString("profile_weight", "0").replace(',', '.')); } catch (Exception ignored) {}
