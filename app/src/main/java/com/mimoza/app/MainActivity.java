@@ -281,92 +281,99 @@ public class MainActivity extends Activity implements SensorEventListener {
         WaterPourView(Context c,int ml){super(c);amount=ml;setLayerType(View.LAYER_TYPE_HARDWARE,null);setClickable(false);}
         void start(Runnable done){
             animator=android.animation.ValueAnimator.ofFloat(0f,1f);
-            animator.setDuration(Math.max(2600,Math.min(5200,amount*7L)));
-            animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
+            animator.setDuration(Math.max(2800,Math.min(5400,amount*7L)));
+            animator.setInterpolator(new android.view.animation.LinearInterpolator());
             animator.addUpdateListener(v->{progress=(float)v.getAnimatedValue();invalidate();});
             animator.addListener(new android.animation.AnimatorListenerAdapter(){
-                @Override public void onAnimationEnd(android.animation.Animator a){postDelayed(done,550);}
+                @Override public void onAnimationEnd(android.animation.Animator a){postDelayed(done,450);}
             });
             animator.start();
         }
-        private void fill(android.graphics.Canvas c,int color){p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(color);p.setShader(null);}
+        private void paint(int color){p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(color);p.setShader(null);p.setStrokeCap(android.graphics.Paint.Cap.ROUND);p.setStrokeJoin(android.graphics.Paint.Join.ROUND);}
         @Override protected void onDraw(android.graphics.Canvas c){
             super.onDraw(c);
-            float w=getWidth(),h=getHeight(),d=getResources().getDisplayMetrics().density;
+            float w=getWidth(),h=getHeight();
             c.save();
             android.graphics.RectF card=new android.graphics.RectF(dp(2),dp(2),w-dp(2),h-dp(2));
-            p.setStyle(android.graphics.Paint.Style.FILL);
             p.setShader(new android.graphics.LinearGradient(0,0,w,h,0xFFFFFCFE,0xFFFFEAF3,android.graphics.Shader.TileMode.CLAMP));
             c.drawRoundRect(card,dp(26),dp(26),p);p.setShader(null);
             p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(1));p.setColor(0xFFF1D0DF);
-            c.drawRoundRect(card,dp(26),dp(26),p);p.setStyle(android.graphics.Paint.Style.FILL);
-            p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTypeface(android.graphics.Typeface.create("sans-serif-rounded",android.graphics.Typeface.BOLD));
-            p.setTextSize(dp(17));p.setColor(0xFFB65F89);c.drawText("SÜRAHİDEN BARDAĞA 💧",w/2f,dp(29),p);
-            p.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));p.setTextSize(dp(12));p.setColor(0xFF91677D);
-            c.drawText("+"+amount+" ml su ekleniyor",w/2f,dp(49),p);
+            c.drawRoundRect(card,dp(26),dp(26),p);
+            p.setStyle(android.graphics.Paint.Style.FILL);p.setTextAlign(android.graphics.Paint.Align.CENTER);
+            p.setTypeface(android.graphics.Typeface.create("sans-serif-rounded",android.graphics.Typeface.BOLD));
+            p.setTextSize(dp(17));p.setColor(0xFFB65F89);c.drawText("SÜRAHİDEN BARDAĞA",w/2f,dp(29),p);
+            p.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));
+            p.setTextSize(dp(12));p.setColor(0xFF91677D);c.drawText("+"+amount+" ml su ekleniyor",w/2f,dp(49),p);
 
-            // A tilted glass jug with a narrow pouring spout.
-            c.save();c.rotate(-24,w*.27f,h*.53f);
+            // Cartoon pitcher on the LEFT, angled toward the glass.
+            float jugCx=w*.285f,jugCy=h*.57f;
+            c.save();c.rotate(-13,jugCx,jugCy);
+            android.graphics.RectF body=new android.graphics.RectF(w*.13f,dp(104),w*.39f,dp(232));
             android.graphics.Path jug=new android.graphics.Path();
-            jug.moveTo(w*.12f,h*.25f);jug.lineTo(w*.39f,h*.25f);jug.lineTo(w*.37f,h*.77f);
-            jug.quadTo(w*.255f,h*.83f,w*.14f,h*.77f);jug.close();
-            p.setStyle(android.graphics.Paint.Style.FILL);p.setShader(new android.graphics.LinearGradient(w*.12f,h*.25f,w*.39f,h*.77f,0x99FFFFFF,0x44C5E8F8,android.graphics.Shader.TileMode.CLAMP));
-            c.drawPath(jug,p);p.setShader(null);
-            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(3));p.setColor(0xFFB6D9E8);c.drawPath(jug,p);
-            p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xFF78C8E9);
-            android.graphics.Path jugWater=new android.graphics.Path();jugWater.moveTo(w*.145f,h*.52f);jugWater.lineTo(w*.375f,h*.52f);jugWater.lineTo(w*.365f,h*.75f);jugWater.quadTo(w*.255f,h*.80f,w*.15f,h*.75f);jugWater.close();c.drawPath(jugWater,p);
-            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(4));p.setColor(0xFFB6D9E8);
-            c.drawArc(w*.34f,h*.35f,w*.48f,h*.72f,-80,190,false,p);
-            c.restore();p.setStyle(android.graphics.Paint.Style.FILL);
+            jug.moveTo(body.left+dp(10),body.top+dp(5));jug.lineTo(body.right-dp(13),body.top+dp(5));
+            jug.lineTo(body.right-dp(4),body.top+dp(22));jug.lineTo(body.right-dp(12),body.bottom-dp(10));
+            jug.quadTo(body.centerX(),body.bottom+dp(2),body.left+dp(8),body.bottom-dp(10));
+            jug.lineTo(body.left+dp(2),body.top+dp(22));jug.close();
+            p.setShadowLayer(dp(5),0,dp(3),0x3372AFC8);
+            p.setShader(new android.graphics.LinearGradient(body.left,body.top,body.right,body.bottom,
+                new int[]{0xFFF9FEFF,0xFFD8F2FA,0xFFB6E2F0},null,android.graphics.Shader.TileMode.CLAMP));
+            c.drawPath(jug,p);p.setShader(null);p.clearShadowLayer();
+            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(3));p.setColor(0xFF8FC7DB);c.drawPath(jug,p);
+            c.save();c.clipPath(jug);
+            float jugWaterY=body.top+dp(62);
+            p.setShader(new android.graphics.LinearGradient(0,jugWaterY,0,body.bottom,0xAA8BDCF4,0xFF55B7E1,android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(body.left,jugWaterY,body.right,body.bottom,p);p.setShader(null);
+            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(2));p.setColor(0xAAFFFFFF);
+            c.drawLine(body.left+dp(8),jugWaterY,body.right-dp(9),jugWaterY,p);c.restore();
+            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(8));p.setColor(0xFF9BCFE0);
+            c.drawRoundRect(w*.34f,dp(103),w*.435f,dp(128),dp(7),dp(7),p);
+            p.setStrokeWidth(dp(7));p.setColor(0xFF9BCFE0);
+            c.drawRoundRect(w*.355f,dp(139),w*.475f,dp(205),dp(27),dp(27),p);
+            p.setStrokeWidth(dp(3));p.setColor(0xFFEAF9FD);
+            c.drawRoundRect(w*.37f,dp(145),w*.46f,dp(199),dp(22),dp(22),p);
+            p.setStrokeWidth(dp(4));p.setColor(0xCCFFFFFF);
+            c.drawLine(body.left+dp(15),body.top+dp(24),body.left+dp(19),body.bottom-dp(27),p);
+            c.restore();
 
-            // Graduated 500 ml glass: liquid height is proportional to the exact logged ml.
-            float gx=w*.60f,gy=dp(75),gw=Math.min(dp(104),w*.25f),gh=dp(176);
-            float gb=gy+gh,inner=dp(8),capacity=500f;
-            float fraction=Math.min(1f,amount/capacity);
-            float poured=Math.max(0f,Math.min(1f,(progress-.18f)/.70f));
+            // Transparent tumbler on the RIGHT; the liquid rises as the animation runs.
+            float gx=w*.625f,gy=dp(99),gw=Math.min(dp(88),w*.245f),gh=dp(132);
+            float gb=gy+gh,inner=dp(8),fraction=Math.min(1f,amount/500f);
+            float poured=Math.max(0f,Math.min(1f,(progress-.12f)/.76f));
             float liquid=fraction*poured;
             android.graphics.Path glass=new android.graphics.Path();
-            glass.moveTo(gx,gy);glass.lineTo(gx+gw,gy);glass.lineTo(gx+gw-dp(13),gb);glass.quadTo(gx+gw/2,gb+dp(8),gx+dp(13),gb);glass.close();
-            p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0x55FFFFFF);c.drawPath(glass,p);
+            glass.moveTo(gx,gy);glass.lineTo(gx+gw,gy);glass.lineTo(gx+gw-dp(10),gb-dp(3));
+            glass.quadTo(gx+gw/2,gb+dp(5),gx+dp(10),gb-dp(3));glass.close();
+            p.setShadowLayer(dp(4),0,dp(2),0x2272AFC8);paint(0x66FFFFFF);c.drawPath(glass,p);p.clearShadowLayer();
             c.save();c.clipPath(glass);
-            float waterY=gb-inner-(gh-dp(18))*liquid;
-            p.setShader(new android.graphics.LinearGradient(gx,waterY,gx+gw,gb,0xFFBDEBFA,0xFF54B7E2,android.graphics.Shader.TileMode.CLAMP));
-            c.drawRect(gx,waterY,gx+gw,gb+dp(4),p);p.setShader(null);
-            p.setColor(0xAAFFFFFF);p.setStrokeWidth(dp(2));p.setStyle(android.graphics.Paint.Style.STROKE);
-            c.drawLine(gx+dp(7),waterY,gx+gw-dp(7),waterY,p);
-            c.restore();
-            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(3));p.setColor(0xFFB6D9E8);c.drawPath(glass,p);
-            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(2));p.setColor(0xFF80BBD3);
-            for(int mark=50;mark<=500;mark+=50){float yy=gb-inner-(gh-dp(18))*(mark/capacity);c.drawLine(gx+gw-dp(17),yy,gx+gw-dp(7),yy,p);}
-            p.setStyle(android.graphics.Paint.Style.FILL);p.setTextAlign(android.graphics.Paint.Align.LEFT);p.setTextSize(dp(10));p.setColor(0xFF648DA1);
-            c.drawText("500 ml",gx+gw+dp(5),gy+dp(5),p);
-            c.drawText(amount+" ml",gx+gw+dp(5),Math.max(gy+dp(22),gb-inner-(gh-dp(18))*fraction-dp(4)),p);
-            // Tiny floating bubbles and pink hearts make the water moment feel playful.
-            p.setStyle(android.graphics.Paint.Style.FILL);
-            for(int b=0;b<7;b++){
-                float phase=(progress*2.4f+b*.17f)%1f;
-                float bx=gx+gw*(.18f+((b*37)%65)/100f);
-                float by=gb-dp(12)-phase*gh*.82f;
-                p.setColor(0x887ACBEA);c.drawCircle(bx,by,dp(2+(b%3)),p);
-            }
-            p.setTypeface(android.graphics.Typeface.create("sans-serif-rounded",android.graphics.Typeface.BOLD));
-            p.setTextSize(dp(17));p.setColor(0xFFE99AB9);
-            c.drawText("♡",w*.80f,dp(88)+(float)Math.sin(progress*6)*dp(5),p);
-            p.setTextSize(dp(13));p.setColor(0xFFF0A8C5);
-            c.drawText("✦",w*.54f,dp(150)+(float)Math.cos(progress*7)*dp(4),p);
-            c.drawText("♡",w*.91f,dp(190)+(float)Math.sin(progress*5+1)*dp(5),p);
-            // Water stream travels from the jug spout to the glass only while pouring.
-            if(progress>.12f&&progress<.88f){
-                float sx=w*.45f,ex=gx+gw*.50f,sy=dp(94),ey=waterY;
+            float waterY=gb-inner-(gh-dp(14))*liquid;
+            p.setShader(new android.graphics.LinearGradient(gx,waterY,gx+gw,gb,0xFFD4F5FF,0xFF58BDE5,android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(gx,waterY,gx+gw,gb+dp(5),p);p.setShader(null);
+            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(2));p.setColor(0xDDFFFFFF);
+            c.drawLine(gx+dp(7),waterY,gx+gw-dp(7),waterY,p);c.restore();
+            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(3));p.setColor(0xFF8FC7DB);c.drawPath(glass,p);
+            p.setStrokeWidth(dp(2));p.setColor(0xAAFFFFFF);c.drawLine(gx+dp(9),gy+dp(12),gx+dp(13),gb-dp(18),p);
+            p.setStrokeWidth(dp(1.5f));p.setColor(0xFF9CCFE0);
+            for(int mark=100;mark<=500;mark+=100){float yy=gb-inner-(gh-dp(14))*(mark/500f);c.drawLine(gx+gw-dp(15),yy,gx+gw-dp(8),yy,p);}
+
+            // A curved stream and small droplets visibly travel from pitcher to glass.
+            if(progress>.08f&&progress<.94f){
+                float sx=w*.405f,sy=dp(120),ex=gx+gw*.50f,ey=Math.max(gy+dp(8),waterY);
+                float sway=(float)Math.sin(progress*18)*dp(3);
+                android.graphics.Path stream=new android.graphics.Path();
+                stream.moveTo(sx,sy);stream.cubicTo(sx+dp(13),sy+dp(20),ex-dp(12)+sway,ey-dp(17),ex,ey);
                 p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
-                p.setStrokeWidth(dp(5));p.setColor(0xFF74C9EB);
-                android.graphics.Path stream=new android.graphics.Path();stream.moveTo(sx,sy);stream.quadTo(sx+dp(18),sy+dp(26),ex,ey);c.drawPath(stream,p);
-                p.setStrokeWidth(dp(2));p.setColor(0x99FFFFFF);c.drawPath(stream,p);
+                p.setStrokeWidth(dp(7));p.setColor(0xFF69C7EA);c.drawPath(stream,p);
+                p.setStrokeWidth(dp(2));p.setColor(0xCCFFFFFF);c.drawPath(stream,p);
+                for(int i=0;i<3;i++){
+                    float t=(progress*2.8f+i*.31f)%1f,dx=sx+(ex-sx)*t;
+                    float dy=sy+(ey-sy)*t+dp(12)*(float)Math.sin(t*Math.PI);
+                    paint(0xFF79CDEB);c.drawCircle(dx,dy,dp(2.2f),p);
+                }
             }
             p.setStyle(android.graphics.Paint.Style.FILL);p.setTextAlign(android.graphics.Paint.Align.CENTER);
             p.setTypeface(android.graphics.Typeface.create("sans-serif-rounded",android.graphics.Typeface.BOLD));
             p.setTextSize(dp(14));p.setColor(0xFFB65F89);
-            c.drawText(progress>=.9f?"Tamamlandı! ♡":"Bardağa doluyor…",w*.30f,h-dp(22),p);
+            c.drawText(progress>=.94f?"Tamamlandı! ✨":"Bardağa doluyor…",w/2f,h-dp(22),p);
             c.restore();
         }
         @Override protected void onDetachedFromWindow(){if(animator!=null)animator.cancel();super.onDetachedFromWindow();}
