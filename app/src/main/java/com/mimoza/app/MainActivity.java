@@ -81,6 +81,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
         stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
         createNotificationChannel();
+        cancelSavedReminderGroup("meal_reminder");
+        cancelSavedReminderGroup("water_reminder");
+        cancelSavedReminderGroup("journal_reminder");
         buildScreen();
         showWelcomeAnimation();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -548,9 +551,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         addCard(timelineView);
 
         addSection("Hatırlatıcılar 🔔");
-        addTextCard("Yemek, su ve ilaç saatlerini kendin belirle. Mimoza seçtiğin saatlerde bildirim gönderir.");
-        addReminderRow("Yemek hatırlatıcısı", "meal_reminder", "Yemek zamanı 🌸");
-        addReminderRow("Su hatırlatıcısı", "water_reminder", "Biraz su içme zamanı 💧");
+        addTextCard("Yalnızca belirlediğin ilaç saatlerinde bildirim alırsın. 💊");
         addReminderRow("İlaç hatırlatıcısı", "medicine_reminder", "İlaç saatini hatırla 💊");
         EditText medicineName = new EditText(this);
         medicineName.setHint("İlaç adı (isteğe bağlı)");
@@ -2269,6 +2270,17 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (alarm != null) alarm.setInexactRepeating(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pi);
     }
 
+    private void cancelSavedReminderGroup(String key) {
+        String saved = prefs.getString(key + "_times", "");
+        if (saved.isEmpty()) saved = prefs.getString(key, "");
+        if (!saved.isEmpty()) {
+            for (String time : saved.split(",")) {
+                if (!time.trim().isEmpty()) cancelReminder(key + "_" + time.trim().replace(":", ""));
+            }
+        }
+        prefs.edit().remove(key + "_times").remove(key).apply();
+    }
+
     private void cancelReminder(String key) {
         Intent intent = new Intent(this, ReminderReceiver.class);
         PendingIntent pi = PendingIntent.getBroadcast(this, key.hashCode(), intent,
@@ -2281,7 +2293,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel("mimoza_reminders", "Mimoza hatırlatıcıları", NotificationManager.IMPORTANCE_DEFAULT);
-            channel.setDescription("Yemek, su ve ilaç hatırlatmaları");
+            channel.setDescription("Yalnızca ilaç saati hatırlatmaları");
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) manager.createNotificationChannel(channel);
         }
@@ -2814,10 +2826,6 @@ public class MainActivity extends Activity implements SensorEventListener {
         Button refresh=button("↻ Başka yemek öner");
         refresh.setOnClickListener(v->{ideaIndex[0]=(ideaIndex[0]+1)%ideas.length;prefs.edit().putInt("smart_idea_index",ideaIndex[0]).apply();suggestion.setText("Bugünün fikri 🌷\n"+ideas[ideaIndex[0]]+"\n\nİştahına, alerjilerine ve evdeki malzemelere göre uyarlayabilirsin.");});
         addCard(refresh);
-
-        addSection("Akıllı hatırlatıcılar 🔔");
-        addTextCard("Var olan yemek, su ve ilaç hatırlatıcılarına ek olarak günlük kayıt hatırlatıcısı.");
-        addReminderRow("Günlük kayıt hatırlatıcısı","journal_reminder","Mimoza'ya bugünkü kayıtlarını eklemeyi unutma 🌸");
 
     }
 
