@@ -1386,6 +1386,28 @@ public class MainActivity extends Activity implements SensorEventListener {
                 .putLong("pet_last_water_time", System.currentTimeMillis()).apply();
     }
 
+    private void showWeightChangeEmoji(boolean gained) {
+        if (gained) {
+            showChoiceBalloonAnimation("🎈");
+            return;
+        }
+        final android.view.ViewGroup host = (android.view.ViewGroup)getWindow().getDecorView();
+        final TextView sad = new TextView(this);
+        sad.setText("🥺");
+        sad.setTextSize(58);
+        sad.setGravity(Gravity.CENTER);
+        sad.setBackground(roundedBackground(0xFFFFEFF5, 60, 0xFFE9A9C3));
+        android.widget.FrameLayout.LayoutParams params =
+                new android.widget.FrameLayout.LayoutParams(dp(104), dp(104), Gravity.CENTER);
+        host.addView(sad, params);
+        sad.setScaleX(.5f);
+        sad.setScaleY(.5f);
+        sad.setAlpha(0f);
+        sad.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(450).withEndAction(() ->
+                sad.animate().alpha(0f).translationY(-dp(65)).setStartDelay(900).setDuration(650)
+                        .withEndAction(() -> host.removeView(sad)).start()).start();
+    }
+
     private android.webkit.WebResourceResponse dumanJavaScriptResponse(android.net.Uri uri) {
         try {
             String path = uri.getPath();
@@ -1624,8 +1646,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                 }
                 if (updated.length() > 0) updated.append("\n");
                 updated.append(date).append("|").append(String.format(Locale.US, "%.1f", kg));
+                double previousKg = 0;
+                try { previousKg = Double.parseDouble(prefs.getString("profile_weight", "0").replace(',', '.')); } catch (Exception ignored) {}
                 prefs.edit().putString("weight_history", updated.toString())
                         .putString("profile_weight", String.format(Locale.US, "%.1f", kg)).apply();
+                if (previousKg > 0 && Math.abs(kg - previousKg) >= 0.05) showWeightChangeEmoji(kg > previousKg);
                 Toast.makeText(this, "Yeni kilon grafiğine eklendi ♡", Toast.LENGTH_SHORT).show();
                 dialog.dismiss();
                 openProgress();
