@@ -2553,11 +2553,11 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private String cleanAssistantText(String message) {
         if(message==null) return "";
-        return message.replace("\\\\r\\\\n","\n")
-                .replace("\\\\n","\n")
+        return message.replace("\\r\\n","\n")
+                .replace("\\n","\n")
                 .replace("/n","\n")
-                .replace("\\r","\n")
-                .replaceAll("[ \\\\t]+\\\\n","\\n")
+                .replace("\r\n","\n")
+                .replace('\r','\n')
                 .trim();
     }
 
