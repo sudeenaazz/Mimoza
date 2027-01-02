@@ -107,7 +107,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             splash.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
             splash.getWindow().setLayout(-1, -1);
         }
-        box.postDelayed(() -> { if (!isFinishing() && splash.isShowing()) splash.dismiss(); }, 1800);
+        addHeartBalloonAnimation(box);
+        box.postDelayed(() -> { if (!isFinishing() && splash.isShowing()) splash.dismiss(); }, 3900);
     }
 
 
@@ -117,7 +118,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             final android.view.ViewGroupOverlay overlay=splashRoot.getOverlay();
             final int w=splashRoot.getWidth(),h=splashRoot.getHeight();
             final int[] colors={0xFFFF7EAD,0xFFFFB4D0,0xFFE98AB8,0xFFD9A5F0,0xFFFFD0E1,0xFFEC6F9F,0xFFFFC1D8};
-            for(int i=0;i<9;i++){
+            for(int i=0;i<8;i++){
                 final TextView balloon=new TextView(this);
                 balloon.setText("♥");balloon.setTextColor(colors[i%colors.length]);
                 balloon.setTextSize(36+i%3*7);balloon.setGravity(Gravity.CENTER);
@@ -136,8 +137,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                 balloon.animate().alpha(1f).translationY(-h-dp(100))
                     .translationX((i%2==0?1:-1)*dp(18+(i%3)*10))
                     .rotation((i%2==0?1:-1)*(10+i%4*5))
-                    .scaleX(1f).scaleY(1f).setStartDelay(i*260L)
-                    .setDuration(4200+i%3*350L)
+                    .scaleX(1f).scaleY(1f).setStartDelay(i*115L)
+                    .setDuration(2850+i%3*120L)
                     .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
                     .withEndAction(()->overlay.remove(balloon)).start();
             }
