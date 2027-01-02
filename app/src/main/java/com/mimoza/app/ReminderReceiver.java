@@ -29,5 +29,24 @@ public class ReminderReceiver extends BroadcastReceiver {
         builder.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title)
                 .setContentText(message).setAutoCancel(true).setPriority(Notification.PRIORITY_DEFAULT);
         manager.notify(key == null ? 1 : key.hashCode(), builder.build());
+
+        if ("journal_reminder".equals(key)) {
+            java.util.Calendar next = java.util.Calendar.getInstance();
+            next.add(java.util.Calendar.DAY_OF_YEAR, 1);
+            java.util.Random random = new java.util.Random();
+            next.set(java.util.Calendar.HOUR_OF_DAY, 9 + random.nextInt(12));
+            next.set(java.util.Calendar.MINUTE, random.nextInt(60));
+            next.set(java.util.Calendar.SECOND, 0);
+            next.set(java.util.Calendar.MILLISECOND, 0);
+            Intent nextIntent = new Intent(context, ReminderReceiver.class);
+            nextIntent.putExtra("message", "Bugünkü yemek, su ve günlük notlarını eklemeyi unutma 🌸");
+            nextIntent.putExtra("key", "journal_reminder");
+            int flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT
+                    | (Build.VERSION.SDK_INT >= 23 ? android.app.PendingIntent.FLAG_IMMUTABLE : 0);
+            android.app.PendingIntent pending = android.app.PendingIntent.getBroadcast(
+                    context, "journal_reminder".hashCode(), nextIntent, flags);
+            android.app.AlarmManager alarm = (android.app.AlarmManager)context.getSystemService(Context.ALARM_SERVICE);
+            if (alarm != null) alarm.setInexact(android.app.AlarmManager.RTC_WAKEUP, next.getTimeInMillis(), pending);
+        }
     }
 }
