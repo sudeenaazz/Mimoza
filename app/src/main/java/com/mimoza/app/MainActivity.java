@@ -96,25 +96,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
-        box.setPadding(dp(28), dp(32), dp(28), dp(32));
-        box.setBackgroundColor(PALE);
-        TextView flower = new TextView(this);
-        flower.setText("✦"); flower.setTextColor(Color.WHITE); flower.setTextSize(48); flower.setGravity(Gravity.CENTER);
-        GradientDrawable circle = new GradientDrawable(); circle.setShape(GradientDrawable.OVAL); circle.setColor(PINK);
-        flower.setBackground(circle);
-        box.addView(flower, new LinearLayout.LayoutParams(dp(104), dp(104)));
-        TextView name = new TextView(this);
-        name.setText("Mimoza 🌸"); name.setTextColor(PINK); name.setTextSize(28); name.setTypeface(null, Typeface.BOLD); name.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2); np.topMargin = dp(18); box.addView(name, np);
-        TextView tagline = new TextView(this);
-        tagline.setText("Küçük adımlar, güzel değişimler."); tagline.setTextColor(DARK); tagline.setGravity(Gravity.CENTER);
-        box.addView(tagline);
+        box.setBackgroundColor(Color.rgb(253, 193, 200));
+        ImageView sparkle = new ImageView(this);
+        sparkle.setImageResource(R.drawable.mimoza_sparkle);
+        sparkle.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        box.addView(sparkle, new LinearLayout.LayoutParams(dp(250), dp(250)));
         splash.setContentView(box);
         splash.show();
-        if (splash.getWindow() != null) splash.getWindow().setLayout(-1, -1);
-        addHeartBalloonAnimation(box);
-        if (splash.getWindow() != null) { splash.getWindow().setBackgroundDrawableResource(android.R.color.transparent); splash.getWindow().setLayout(-1, -1); }
-        box.postDelayed(() -> { if (!isFinishing() && splash.isShowing()) splash.dismiss(); }, 5000);
+        if (splash.getWindow() != null) {
+            splash.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            splash.getWindow().setLayout(-1, -1);
+        }
+        box.postDelayed(() -> { if (!isFinishing() && splash.isShowing()) splash.dismiss(); }, 1800);
     }
 
 
