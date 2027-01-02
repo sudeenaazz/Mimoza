@@ -1041,7 +1041,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void addPlanCheck(LinearLayout parent, String day, String id, String text) {
         CheckBox check = new CheckBox(this);
-        check.setText(text);
+        check.setText(cleanDisplayText(text));
         check.setTextColor(DARK);
         check.setTextSize(14);
         check.setButtonTintList(android.content.res.ColorStateList.valueOf(PINK));
@@ -1138,7 +1138,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         wrap.addView(caption);
         EditText field = new EditText(this);
         field.setSingleLine(true); field.setTextSize(15); field.setTextColor(DARK);
-        field.setHint(hintText); field.setInputType(inputType); field.setText(value);
+        field.setHint(cleanDisplayText(hintText)); field.setInputType(inputType); field.setText(cleanDisplayText(value));
         field.setPadding(dp(13), 0, dp(13), 0);
         field.setBackground(roundedBackground(0xFFFFF7FA, 13, 0xFFF0D6E1));
         LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, dp(48));
@@ -1683,7 +1683,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 mealsDone += count; water += prefs.getInt(day + "_water", 0); kcal += prefs.getInt(day + "_calorie_total", 0);
                 c.add(java.util.Calendar.DAY_OF_YEAR, -1);
             }
-            weeklyReport.setText("Son 7 gün 🌸\\nKayıt tutulan gün: " + days + "/7\\nİşaretlenen öğün: " + mealsDone + "\\nToplam su kaydı: " + water + " ml\\nKaydedilen enerji: " + kcal + " kcal\\n\\nBu rapor yalnızca uygulamaya kaydettiğin verileri özetler.");
+            weeklyReport.setText(cleanDisplayText("Son 7 gün 🌸\\nKayıt tutulan gün: " + days + "/7\\nİşaretlenen öğün: " + mealsDone + "\\nToplam su kaydı: " + water + " ml\\nKaydedilen enerji: " + kcal + " kcal\\n\\nBu rapor yalnızca uygulamaya kaydettiğin verileri özetler.")));
         });
         addProgressCard(body, weeklyButton);
 
@@ -1703,7 +1703,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 b.append(String.format(Locale.getDefault(), "%02d %s   ", d, done ? "🌸" : "·"));
                 if (d % 4 == 0) b.append("\\n");
             }
-            calendar.setText(b.toString());
+            calendar.setText(cleanDisplayText(b.toString()));
         });
         addProgressCard(body, calendarButton);
 
