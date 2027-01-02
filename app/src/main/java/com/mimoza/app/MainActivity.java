@@ -1607,6 +1607,57 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         TextView note = label("Grafik yalnızca kaydettiğin ölçümleri gösterir. Düzenli aralıklarla kayıt ekledikçe kilo alım veya verim daha net görünür.");
         note.setTextSize(12); note.setTextColor(0xFF916F80); addProgressCard(body, note);
+
+        addProgressCard(body, "Haftalık gelişim raporum 🌷");
+        TextView weeklyReport = label("Son 7 günün kayıtlarını görmek için raporu oluştur.");
+        addProgressCard(body, weeklyReport);
+        Button weeklyButton = button("Haftalık raporu oluştur");
+        weeklyButton.setOnClickListener(v -> {
+            java.util.Calendar c = java.util.Calendar.getInstance();
+            int mealsDone = 0, water = 0, kcal = 0, days = 0;
+            for (int i = 0; i < 7; i++) {
+                String day = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(c.getTime());
+                int count = 0;
+                for (int m = 0; m < 5; m++) if (prefs.getBoolean(day + "_meal_" + m, false)) count++;
+                if (count > 0 || prefs.getInt(day + "_water", 0) > 0 || prefs.getInt(day + "_calorie_total", 0) > 0) days++;
+                mealsDone += count; water += prefs.getInt(day + "_water", 0); kcal += prefs.getInt(day + "_calorie_total", 0);
+                c.add(java.util.Calendar.DAY_OF_YEAR, -1);
+            }
+            weeklyReport.setText("Son 7 gün 🌸\\nKayıt tutulan gün: " + days + "/7\\nİşaretlenen öğün: " + mealsDone + "\\nToplam su kaydı: " + water + " ml\\nKaydedilen enerji: " + kcal + " kcal\\n\\nBu rapor yalnızca uygulamaya kaydettiğin verileri özetler.");
+        });
+        addProgressCard(body, weeklyButton);
+
+        addProgressCard(body, "Başarı takvimim 🗓️");
+        TextView calendar = label("Günlük kayıt yaptığın tarihler burada işaretlenir.");
+        addProgressCard(body, calendar);
+        Button calendarButton = button("Bu ayın başarı takvimini göster");
+        calendarButton.setOnClickListener(v -> {
+            java.util.Calendar c = java.util.Calendar.getInstance();
+            int max = c.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+            StringBuilder b = new StringBuilder("Bu ay\\n");
+            for (int d = 1; d <= max; d++) {
+                c.set(java.util.Calendar.DAY_OF_MONTH, d);
+                String key = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(c.getTime());
+                boolean done = prefs.getInt(key + "_water", 0) > 0 || prefs.getInt(key + "_calorie_total", 0) > 0;
+                for (int m = 0; m < 5; m++) done |= prefs.getBoolean(key + "_meal_" + m, false);
+                b.append(String.format(Locale.getDefault(), "%02d %s   ", d, done ? "🌸" : "·"));
+                if (d % 4 == 0) b.append("\\n");
+            }
+            calendar.setText(b.toString());
+        });
+        addProgressCard(body, calendarButton);
+
+        addProgressCard(body, "Rozetlerim ve ödüllerim 🏅");
+        String todayKey = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
+        int logged = 0;
+        for (int m = 0; m < 5; m++) if (prefs.getBoolean(todayKey + "_meal_" + m, false)) logged++;
+        int waters = prefs.getInt(todayKey + "_water", 0);
+        String badges = (logged >= 1 ? "🌸 İlk öğün kaydı\\n" : "")
+                + (logged >= 3 ? "🥉 Üç öğün kaydı\\n" : "")
+                + (waters >= 500 ? "💧 500 ml su kaydı\\n" : "")
+                + (prefs.getInt(todayKey + "_steps", 0) >= 3000 ? "👟 3000 adım\\n" : "");
+        TextView badgeView = label(badges.isEmpty() ? "İlk rozetlerini kazanmak için öğün, su veya adım kayıtlarını ekle. 💗" : badges);
+        addProgressCard(body, badgeView);
         dialog.setContentView(page);
         dialog.show();
         if (dialog.getWindow() != null) {
@@ -2346,8 +2397,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             int size=dp(58);
             bubble.measure(View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY));
             bubble.layout(0,0,size,size);
-            bubble.offsetLeftAndRight(dp(14));
-            bubble.offsetTopAndBottom(root.getHeight()-dp(150));
+            bubble.offsetLeftAndRight(Math.max(dp(8), root.getWidth()-size-dp(14)));
+            bubble.offsetTopAndBottom(Math.max(dp(8), root.getHeight()-dp(150)));
             root.getOverlay().add(bubble);
             bubble.setOnClickListener(v -> openMimozaAssistant());
             bubble.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260).start();
@@ -2373,6 +2424,22 @@ public class MainActivity extends Activity implements SensorEventListener {
         LinearLayout chat=new LinearLayout(this);chat.setOrientation(LinearLayout.VERTICAL);chat.setPadding(0,dp(14),0,dp(12));scroll.addView(chat);
         page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         addAssistantMessage(chat,"Merhaba! Ben Mimoza 🌷 Nasıl yardımcı olayım?");
+        LinearLayout quickPrompts = new LinearLayout(this);
+        quickPrompts.setOrientation(LinearLayout.HORIZONTAL);
+        quickPrompts.setPadding(0, dp(8), 0, dp(8));
+        for (String prompt : new String[]{"Bugünkü özetim", "Yemek fikri", "İlerlemem"}) {
+            Button chip = button(prompt);
+            chip.setTextSize(11);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(42), 1);
+            cp.setMargins(dp(3), 0, dp(3), 0);
+            quickPrompts.addView(chip, cp);
+            chip.setOnClickListener(v -> {
+                addAssistantMessage(chat, "Sen: " + prompt);
+                addAssistantMessage(chat, "Mimoza: " + buildAssistantReply(prompt));
+                scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+            });
+        }
+        page.addView(quickPrompts);
         LinearLayout composer=new LinearLayout(this);composer.setGravity(Gravity.CENTER_VERTICAL);
         EditText input=new EditText(this);input.setHint("Mesajını yaz...");input.setMaxLines(4);
         composer.addView(input,new LinearLayout.LayoutParams(0,-2,1));
@@ -2405,36 +2472,6 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void addMimozaPlusFeatures(String today) {
-        addSection("Haftalık gelişim raporum 🌷");
-        TextView report = label("Son 7 günün kayıtlarını görmek için raporu oluştur.");
-        addCard(report);
-        Button reportButton = button("Haftalık raporu oluştur");
-        reportButton.setOnClickListener(v -> {
-            java.util.Calendar c=java.util.Calendar.getInstance();
-            int mealsDone=0, water=0, kcal=0, days=0;
-            for(int i=0;i<7;i++){
-                String day=new SimpleDateFormat("yyyyMMdd",Locale.getDefault()).format(c.getTime());
-                int count=0;for(int m=0;m<5;m++)if(prefs.getBoolean(day+"_meal_"+m,false))count++;
-                if(count>0||prefs.getInt(day+"_water",0)>0||prefs.getInt(day+"_calorie_total",0)>0)days++;
-                mealsDone+=count;water+=prefs.getInt(day+"_water",0);kcal+=prefs.getInt(day+"_calorie_total",0);
-                c.add(java.util.Calendar.DAY_OF_YEAR,-1);
-            }
-            report.setText("Son 7 gün 🌸\nKayıt tutulan gün: "+days+"/7\nİşaretlenen öğün: "+mealsDone+"\nToplam su kaydı: "+water+" ml\nKaydedilen enerji: "+kcal+" kcal\n\nKüçük ve sürdürülebilir adımlarına devam et. Bu rapor yalnızca kaydettiğin verileri özetler.");
-        });
-        addCard(reportButton);
-
-        addSection("Başarı takvimim 🗓️");
-        TextView calendar=label("Günlük kayıt yaptığın tarihler işaretlenir.");
-        addCard(calendar);
-        Button calendarButton=button("Bu ayın başarı takvimini göster");
-        calendarButton.setOnClickListener(v->{
-            java.util.Calendar c=java.util.Calendar.getInstance();int max=c.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
-            StringBuilder b=new StringBuilder("Bu ay\n");
-            for(int d=1;d<=max;d++){c.set(java.util.Calendar.DAY_OF_MONTH,d);String key=new SimpleDateFormat("yyyyMMdd",Locale.getDefault()).format(c.getTime());boolean done=prefs.getInt(key+"_water",0)>0||prefs.getInt(key+"_calorie_total",0)>0;for(int m=0;m<5;m++)done|=prefs.getBoolean(key+"_meal_"+m,false);b.append(String.format(Locale.getDefault(),"%02d %s   ",d,done?"🌸":"·"));if(d%4==0)b.append("\n");}
-            calendar.setText(b.toString());
-        });
-        addCard(calendarButton);
-
         addSection("Fotoğraflı yemek günlüğüm 📸");
         TextView photoStatus=label(prefs.getString(today+"_meal_photo_label","Henüz fotoğraf eklemedin."));
         addCard(photoStatus);
@@ -2454,28 +2491,6 @@ public class MainActivity extends Activity implements SensorEventListener {
         addSection("Akıllı hatırlatıcılar 🔔");
         addTextCard("Var olan yemek, su ve ilaç hatırlatıcılarına ek olarak günlük kayıt hatırlatıcısı.");
         addReminderRow("Günlük kayıt hatırlatıcısı","journal_reminder","Mimoza'ya bugünkü kayıtlarını eklemeyi unutma 🌸");
-
-        addSection("Vücut ölçülerim 📏");
-        addTextCard("Ölçüleri istersen kaydet; boş bırakabilirsin. Değişimler tarihleriyle saklanır.");
-        String[] measureNames={"Bel (cm)","Kalça (cm)","Göğüs (cm)","Kol (cm)","Uyluk (cm)"};
-        String[] measureKeys={"waist","hip","chest","arm","thigh"};
-        LinearLayout measures=new LinearLayout(this);measures.setOrientation(LinearLayout.VERTICAL);
-        for(int i=0;i<measureNames.length;i++){
-            final String key="measure_"+measureKeys[i];
-            EditText input=new EditText(this);input.setSingleLine(true);input.setInputType( android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);input.setHint(measureNames[i]);input.setText(prefs.getString(key,""));measures.addView(input);
-            input.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){prefs.edit().putString(key,s.toString()).apply();}public void afterTextChanged(android.text.Editable e){}});
-        }
-        addCard(measures);
-        Button saveMeasures=button("Ölçülerimi bugüne kaydet");
-        saveMeasures.setOnClickListener(v->{StringBuilder b=new StringBuilder(prefs.getString("measure_history",""));b.append(today);for(String key:measureKeys)b.append(" | ").append(prefs.getString("measure_"+key,"—"));b.append("\n");prefs.edit().putString("measure_history",b.toString()).apply();Toast.makeText(this,"Ölçülerin kaydedildi 🌷",Toast.LENGTH_SHORT).show();});
-        addCard(saveMeasures);
-
-        addSection("Rozetlerim ve ödüllerim 🏅");
-        int logged=0;for(int m=0;m<5;m++)if(prefs.getBoolean(today+"_meal_"+m,false))logged++;
-        int waters=prefs.getInt(today+"_water",0);
-        String badges=(logged>=1?"🌸 İlk öğün kaydı\n":"")+(logged>=3?"🥉 Üç öğün kaydı\n":"")+(waters>=500?"💧 500 ml su kaydı\n":"")+(prefs.getInt(today+"_steps",0)>=3000?"👟 3000 adım\n":"");
-        addTextCard(badges.isEmpty()?"İlk rozetlerini kazanmak için öğün, su veya adım kayıtlarını ekle.":badges);
-
 
     }
 
