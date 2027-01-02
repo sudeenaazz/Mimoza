@@ -1683,7 +1683,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 mealsDone += count; water += prefs.getInt(day + "_water", 0); kcal += prefs.getInt(day + "_calorie_total", 0);
                 c.add(java.util.Calendar.DAY_OF_YEAR, -1);
             }
-            weeklyReport.setText(cleanDisplayText("Son 7 gün 🌸\\nKayıt tutulan gün: " + days + "/7\\nİşaretlenen öğün: " + mealsDone + "\\nToplam su kaydı: " + water + " ml\\nKaydedilen enerji: " + kcal + " kcal\\n\\nBu rapor yalnızca uygulamaya kaydettiğin verileri özetler.")));
+            weeklyReport.setText(cleanDisplayText("Son 7 gün 🌸\\nKayıt tutulan gün: " + days + "/7\\nİşaretlenen öğün: " + mealsDone + "\\nToplam su kaydı: " + water + " ml\\nKaydedilen enerji: " + kcal + " kcal\\n\\nBu rapor yalnızca uygulamaya kaydettiğin verileri özetler."));
         });
         addProgressCard(body, weeklyButton);
 
