@@ -629,8 +629,8 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         addTextCard("Not: Bu uygulama tanı koymaz ve kişiye özel beslenme planı oluşturmaz. Özellikle çabuk doyma veya iştahsızlık devam ediyorsa bir doktor/diyetisyenle görüşüp planını onların önerilerine göre düzenle.");
         addMimozaPlusFeatures(today);
-        addAssistantBubble();
         setContentView(root);
+        addAssistantBubble();
     }
 
 
@@ -914,18 +914,66 @@ public class MainActivity extends Activity implements SensorEventListener {
         addCard(customList);
         Button addCustom = button("Kendi listemi ekle / düzenle ✨");
         addCustom.setOnClickListener(v -> {
+            final android.app.Dialog editor = new android.app.Dialog(this);
+            LinearLayout panel = new LinearLayout(this);
+            panel.setOrientation(LinearLayout.VERTICAL);
+            panel.setPadding(dp(22), dp(22), dp(22), dp(18));
+            panel.setBackground(roundedBackground(0xFFFFF8FB, 28, 0xFFF0C9DA));
+
+            TextView heading = label("Minik menüm 💗");
+            heading.setTextSize(23); heading.setTypeface(null, Typeface.BOLD); heading.setTextColor(PINK);
+            panel.addView(heading);
+            TextView helper = label("Kendi öğün planını buraya yaz. Her satıra ayrı bir öğün veya yiyecek ekleyebilirsin. 🌷");
+            helper.setTextSize(14);
+            LinearLayout.LayoutParams helperParams = new LinearLayout.LayoutParams(-1, -2);
+            helperParams.topMargin = dp(7); helperParams.bottomMargin = dp(14);
+            panel.addView(helper, helperParams);
+
+            LinearLayout inputCard = new LinearLayout(this);
+            inputCard.setPadding(dp(12), dp(8), dp(12), dp(8));
+            inputCard.setBackground(roundedBackground(Color.WHITE, 20, 0xFFF1D5E1));
             EditText input = new EditText(this);
-            input.setHint("Örn. Kahvaltı: 1 yumurta, 3 zeytin...");
-            input.setMinLines(4);
-            input.setGravity(Gravity.TOP);
-            input.setText(prefs.getString("custom_diet_items", "").replace("\\n", "\\n"));
-            new android.app.AlertDialog.Builder(this).setTitle("Kendi beslenme listem")
-                    .setMessage("Her satıra bir öğün veya yiyecek yaz.")
-                    .setView(input)
-                    .setPositiveButton("Kaydet", (dialog, which) -> {
-                        prefs.edit().putString("custom_diet_items", input.getText().toString().trim()).apply();
-                        Toast.makeText(this, "Kendi listen kaydedildi. Güncellenmesi için uygulamayı yeniden aç.", Toast.LENGTH_LONG).show();
-                    }).setNegativeButton("İptal", null).show();
+            input.setHint("Kahvaltı: yumurta, peynir...\\nAra öğün: yoğurt ve meyve...");
+            input.setHintTextColor(0xFFB99AA9);
+            input.setTextColor(DARK);
+            input.setTextSize(15);
+            input.setMinLines(5);
+            input.setMaxLines(9);
+            input.setGravity(Gravity.TOP | Gravity.START);
+            input.setBackgroundColor(Color.TRANSPARENT);
+            input.setText(prefs.getString("custom_diet_items", ""));
+            inputCard.addView(input, new LinearLayout.LayoutParams(-1, -2));
+            panel.addView(inputCard);
+
+            TextView tip = label("♡ İstediğin zaman düzenleyebilirsin. Bu alan kendi notların içindir; sağlık uzmanının verdiği planı esas al.");
+            tip.setTextSize(12); tip.setTextColor(0xFF987487);
+            LinearLayout.LayoutParams tipParams = new LinearLayout.LayoutParams(-1, -2);
+            tipParams.topMargin = dp(10); panel.addView(tip, tipParams);
+
+            LinearLayout actions = new LinearLayout(this);
+            actions.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+            actions.setPadding(0, dp(16), 0, 0);
+            Button cancel = button("Vazgeç");
+            cancel.setTextColor(PINK); cancel.setBackground(roundedBackground(0xFFFFEAF2, 20, 0xFFF0C9DA));
+            Button save = button("Kaydet ✨");
+            LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(-2, -2);
+            saveParams.leftMargin = dp(8);
+            actions.addView(cancel); actions.addView(save, saveParams);
+            panel.addView(actions);
+            cancel.setOnClickListener(x -> editor.dismiss());
+            save.setOnClickListener(x -> {
+                String value = input.getText().toString().trim();
+                prefs.edit().putString("custom_diet_items", value).apply();
+                editor.dismiss();
+                Toast.makeText(this, "Minik menün kaydedildi 🌸", Toast.LENGTH_SHORT).show();
+                buildScreen();
+            });
+            editor.setContentView(panel);
+            editor.show();
+            if (editor.getWindow() != null) {
+                editor.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+                editor.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels * .90f), -2);
+            }
         });
         addCard(addCustom);
     }
@@ -2382,27 +2430,39 @@ public class MainActivity extends Activity implements SensorEventListener {
 
 
     private void addAssistantBubble() {
-        root.post(() -> {
-            TextView bubble = new TextView(this);
-            bubble.setText("✦");
-            bubble.setTextColor(Color.WHITE);
-            bubble.setTextSize(27);
-            bubble.setGravity(Gravity.CENTER);
-            bubble.setElevation(dp(14));
-            GradientDrawable shape = new GradientDrawable();
-            shape.setShape(GradientDrawable.OVAL);
-            shape.setColor(PINK);
-            shape.setStroke(dp(2), Color.WHITE);
-            bubble.setBackground(shape);
-            int size=dp(58);
-            bubble.measure(View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY));
-            bubble.layout(0,0,size,size);
-            bubble.offsetLeftAndRight(Math.max(dp(8), root.getWidth()-size-dp(14)));
-            bubble.offsetTopAndBottom(Math.max(dp(8), root.getHeight()-dp(150)));
-            root.getOverlay().add(bubble);
-            bubble.setOnClickListener(v -> openMimozaAssistant());
-            bubble.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260).start();
-        });
+        View contentView = findViewById(android.R.id.content);
+        if (!(contentView instanceof android.widget.FrameLayout)) return;
+        android.widget.FrameLayout host = (android.widget.FrameLayout) contentView;
+        // Overlay yerine gerçek bir tıklanabilir çocuk görünüm kullan: ViewGroupOverlay dokunma olaylarını almaz.
+        android.widget.FrameLayout bubbleLayer = new android.widget.FrameLayout(this);
+        bubbleLayer.setClipChildren(false);
+        bubbleLayer.setClipToPadding(false);
+        android.widget.FrameLayout.LayoutParams layerParams = new android.widget.FrameLayout.LayoutParams(-1, -1);
+        host.addView(bubbleLayer, layerParams);
+
+        TextView bubble = new TextView(this);
+        bubble.setText("✦");
+        bubble.setContentDescription("Mimoza Asistanı'nı aç");
+        bubble.setTextColor(Color.WHITE);
+        bubble.setTextSize(27);
+        bubble.setGravity(Gravity.CENTER);
+        bubble.setElevation(dp(16));
+        GradientDrawable shape = new GradientDrawable();
+        shape.setShape(GradientDrawable.OVAL);
+        shape.setColor(PINK);
+        shape.setStroke(dp(3), Color.WHITE);
+        bubble.setBackground(shape);
+        bubble.setClickable(true);
+        bubble.setFocusable(true);
+        bubble.setOnClickListener(v -> openMimozaAssistant());
+        int size = dp(60);
+        android.widget.FrameLayout.LayoutParams bubbleParams = new android.widget.FrameLayout.LayoutParams(size, size, Gravity.BOTTOM | Gravity.RIGHT);
+        bubbleParams.rightMargin = dp(16);
+        bubbleParams.bottomMargin = dp(92);
+        bubbleLayer.addView(bubble, bubbleParams);
+        bubble.setScaleX(.75f); bubble.setScaleY(.75f); bubble.setAlpha(0f);
+        bubble.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(320)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.3f)).start();
     }
 
     private void openMimozaAssistant() {
