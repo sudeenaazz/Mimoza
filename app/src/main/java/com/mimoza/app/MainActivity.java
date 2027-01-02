@@ -2403,12 +2403,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         addSection("Akıllı Mimoza asistanı ✨");
         EditText question=new EditText(this);question.setHint("Örn. Bugün ne yiyebilirim?");question.setMinLines(2);addCard(question);
         TextView answer=label("Sorunu yaz; kayıtlarına göre genel ve güvenli öneriler sunayım.");addCard(answer);
+        final int loggedMeals=logged;
         Button ask=button("Mimoza'ya sor 💗");
         ask.setOnClickListener(v->{
             String q=question.getText().toString().toLowerCase(Locale.ROOT);
             String response;
             if(q.trim().isEmpty())response="Önce merak ettiğin şeyi yaz 🌸";
-            else if(q.contains("bugün")||q.contains("yemek")||q.contains("ne yiy"))response="Bugün kaydettiğin öğün sayısı: "+logged+". Bir sonraki öğününde sevdiğin bir protein kaynağı, tahıl ve sebze/meyveyi birlikte düşün. Öneriler genel fikirlerdir; kişisel diyet değildir.";
+            else if(q.contains("bugün")||q.contains("yemek")||q.contains("ne yiy"))response="Bugün kaydettiğin öğün sayısı: "+loggedMeals+". Bir sonraki öğününde sevdiğin bir protein kaynağı, tahıl ve sebze/meyveyi birlikte düşün. Öneriler genel fikirlerdir; kişisel diyet değildir.";
             else if(q.contains("su"))response="Bugün kaydettiğin su: "+waters+" ml. Susuzluk hissini dikkate al ve gün içine yayarak iç; herkes için tek bir miktar hedefi uygun değildir.";
             else if(q.contains("kilo")||q.contains("zayıf")||q.contains("al"))response="Kilo değişimini tek güne göre değerlendirme. Düzenli öğün, yeterli beslenme ve sağlık uzmanının önerisi daha önemlidir. Hızlı kilo değişimi veya iştahsızlık varsa doktor/diyetisyenle görüş.";
             else response="Seni duyuyorum 🌷 Bugünkü kayıtlarını düzenli tutman, yeterli ve çeşitli beslenmen iyi bir başlangıç. Sağlıkla ilgili kişisel kararlar için doktor veya diyetisyeninin önerisini esas al.";
