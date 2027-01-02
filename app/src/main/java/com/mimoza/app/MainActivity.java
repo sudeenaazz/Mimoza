@@ -82,7 +82,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
         createNotificationChannel();
         buildScreen();
-        // Açılış animasyonu kaldırıldı; uygulama doğrudan ana menüyle açılır.
+        showWelcomeAnimation();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 42);
         }
@@ -107,10 +107,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             splash.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
             splash.getWindow().setLayout(-1, -1);
         }
-        addHeartBalloonAnimation(box);
-        box.postDelayed(() -> { if (!isFinishing() && splash.isShowing()) splash.dismiss(); }, 3900);
+        box.postDelayed(() -> { if (!isFinishing() && splash.isShowing()) splash.dismiss(); }, 1600);
     }
-
 
     private void addHeartBalloonAnimation(LinearLayout splashRoot) {
         splashRoot.post(() -> {
