@@ -444,14 +444,11 @@ public class MainActivity extends Activity implements SensorEventListener {
         bottomNav.setPadding(dp(4), dp(7), dp(4), dp(4));
         bottomNav.setBackground(roundedBackground(Color.WHITE, 22, 0xFFF8DCE7));
         Button homeTab = button("⌂\\nAna Menü");
-        Button avatarTab = button("♡\\nAvatarım");
         Button progressTab = button("↗\\nİlerlemem");
-        homeTab.setTextSize(11); avatarTab.setTextSize(11); progressTab.setTextSize(11);
+        homeTab.setTextSize(11); progressTab.setTextSize(11);
         homeTab.setOnClickListener(v -> scroll.smoothScrollTo(0, 0));
-        avatarTab.setOnClickListener(v -> openAvatar());
         progressTab.setOnClickListener(v -> openProgress());
         bottomNav.addView(homeTab, new LinearLayout.LayoutParams(0, dp(58), 1));
-        bottomNav.addView(avatarTab, new LinearLayout.LayoutParams(0, dp(58), 1));
         bottomNav.addView(progressTab, new LinearLayout.LayoutParams(0, dp(58), 1));
         root.addView(bottomNav, new LinearLayout.LayoutParams(-1, dp(66)));
 
