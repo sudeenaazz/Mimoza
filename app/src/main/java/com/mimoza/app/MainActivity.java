@@ -2510,25 +2510,55 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void addAssistantMessage(LinearLayout chat,String message) {
-        TextView line=label(message);line.setTextSize(15);line.setPadding(dp(14),dp(12),dp(14),dp(12));
+        TextView line=label(cleanAssistantText(message));line.setTextSize(15);line.setLineSpacing(dp(3),1f);
+        line.setPadding(dp(14),dp(12),dp(14),dp(12));
         line.setBackground(roundedBackground(Color.WHITE,18,0xFFF1D0DF));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(9);chat.addView(line,p);
     }
 
     private String buildAssistantReply(String question) {
-        String q=question.toLowerCase(Locale.ROOT);
+        String q=question==null?"":question.toLowerCase(Locale.ROOT).trim();
         String day=new SimpleDateFormat("yyyyMMdd",Locale.getDefault()).format(new Date());
-        int mealsDone=0;for(int i=0;i<meals.length;i++)if(prefs.getBoolean(day+"_meal_"+i,false))mealsDone++;
-        int water=prefs.getInt(day+"_water",0),steps=prefs.getInt(day+"_steps",0),kcal=prefs.getInt(day+"_calorie_total",0);
-        if(q.contains("özet")||q.contains("bugün"))return "Bugünkü kayıtların 🌸\\nÖğün: "+mealsDone+"/"+meals.length+"\\nSu: "+water+" ml\\nAdım: "+steps+"\\nKaydedilen enerji: "+kcal+" kcal. Eksik kayıtların olabilir.";
-        if(q.contains("öner")||q.contains("ne yiy")||q.contains("yemek"))return "Yemek fikirleri: yumurtalı-peynirli tost ve meyve, yoğurt-yulaf-muz-ceviz veya mercimek çorbası yanında pilav ve cacık. Bunlar genel fikirlerdir, kişisel diyet reçetesi değildir.";
-        if(q.contains("su"))return "Bugün uygulamaya "+water+" ml su kaydetmişsin. Susadığında içmeyi ve gün içine yaymayı deneyebilirsin; ihtiyaç kişiden kişiye değişir.";
-        if(q.contains("adım")||q.contains("yürü"))return "Bugünkü adım kaydın "+steps+". Kendini iyi hissettiğin ölçüde hareket et; dinlenmek de önemli.";
-        if(q.contains("hatırlat"))return "Hatırlatıcılar alanından saat ekleyebilir veya istemediğin hatırlatıcıları silebilirsin.";
-        if(q.contains("rozet")||q.contains("başarı"))return "Rozetler alanı öğün, su ve adım kayıtlarına göre küçük başarılarını gösterir. Bu bir yarış değil. 💗";
-        if(q.contains("foto")||q.contains("günlük"))return "Fotoğraflı yemek günlüğü alanından galerinden fotoğraf seçebilirsin.";
-        if(q.contains("kilo")||q.contains("ölçü"))return "Değişimleri tek güne göre yorumlama. Sağlıkla ilgili kişisel kararları doktor veya diyetisyenle değerlendir.";
-        return "Biraz daha ayrıntı verir misin? Günlük özet, yemek fikirleri, su, adım, hatırlatıcı, fotoğraflı günlük ve rozetler hakkında yardımcı olabilirim. Şu an uygulama içindeki kayıtlarına göre çalışan temel bir asistanım; gelişmiş internet bağlantılı yapay zekâ değilim.";
+        int mealsDone=0;
+        for(int i=0;i<meals.length;i++) if(prefs.getBoolean(day+"_meal_"+i,false)) mealsDone++;
+        int water=prefs.getInt(day+"_water",0);
+        int steps=prefs.getInt(day+"_steps",0);
+        int kcal=prefs.getInt(day+"_calorie_total",0);
+        int mealPercent=(int)Math.round(mealsDone*100.0/meals.length);
+
+        if(q.contains("özet")||q.contains("bugün")||q.contains("rapor")) {
+            String status=mealsDone==meals.length?"Bugün tüm öğünlerini işaretlemişsin.":mealsDone==0?"Henüz öğün kaydı işaretlememişsin.":"Öğünlerinin "+mealsDone+" tanesini tamamlandı olarak kaydetmişsin.";
+            return "GÜNLÜK ÖZETİN 🌸\n\n🍽️ Öğünler: "+mealsDone+"/"+meals.length+" (%"+mealPercent+")\n💧 Su: "+water+" ml\n👟 Adımlar: "+steps+"\n⚡ Kaydedilen enerji: "+kcal+" kcal\n\n"+status+"\n\nBu bilgiler yalnızca uygulamaya kaydettiğin verileri gösterir; eksik kayıtlar olabilir. Kendini tek bir güne göre değerlendirme. 💗";
+        }
+        if(q.contains("ilerle")||q.contains("hafta")||q.contains("başarı")) {
+            return "İLERLEMEN 🌷\n\nBugünkü öğün kaydın: "+mealsDone+"/"+meals.length+"\nSu kaydın: "+water+" ml\nAdım kaydın: "+steps+"\n\nHaftalık ilerlemeni, rozetlerini ve başarı takvimini İlerlemem bölümünden görebilirsin. Küçük ve sürdürülebilir adımlar da ilerlemedir. 💗";
+        }
+        if(q.contains("öner")||q.contains("ne yiy")||q.contains("yemek")||q.contains("tarif")) {
+            return "BUGÜN İÇİN YEMEK FİKİRLERİ 🍓\n\n• Peynirli-yumurtalı tost ve yanında meyve\n• Yoğurt, yulaf, muz ve ceviz\n• Mercimek çorbası, pilav ve cacık\n• Menemen, ekmek ve peynir\n\nBunlar yalnızca genel fikirler; açlığına, damak zevkine ve ihtiyaçlarına göre seçim yapabilirsin. 💗";
+        }
+        if(q.contains("su")||q.contains("iç")) {
+            return "SU KAYDIN 💧\n\nBugün Mimoza'ya "+water+" ml su kaydetmişsin.\n\nSusadığında su içmeyi ve gün içine yaymayı deneyebilirsin. Su ihtiyacı kişiye, havaya ve hareket düzeyine göre değişir.";
+        }
+        if(q.contains("adım")||q.contains("yürü")||q.contains("hareket")) {
+            return "HAREKET KAYDIN 👟\n\nBugünkü adım sayın: "+steps+"\n\nKendini iyi hissettiğin ölçüde hareket et. Dinlenmek de bakımın bir parçası. 🌸";
+        }
+        if(q.contains("hatırlat")) return "HATIRLATICILAR 🔔\n\nMimoza'daki hatırlatıcılar bölümünden saat ekleyebilir, mevcut hatırlatıcılarını düzenleyebilirsin.";
+        if(q.contains("rozet")) return "ROZETLERİN 🏅\n\nÖğün, su ve adım kayıtlarına bağlı küçük başarılarını İlerlemem bölümündeki rozetler alanında görebilirsin. Bu bir yarış değil; kendi tempon yeterli. 💗";
+        if(q.contains("foto")||q.contains("günlük")) return "FOTOĞRAFLI GÜNLÜK 📸\n\nFotoğraflı yemek günlüğü bölümünden galerinden bir fotoğraf seçerek gününe ekleyebilirsin.";
+        if(q.contains("kalori")||q.contains("enerji")) return "ENERJİ KAYDIN ⚡\n\nBugün uygulamaya "+kcal+" kcal kaydetmişsin.\n\nKalori sayısı tek başına sağlığını veya bir günün başarısını göstermez. Yeterli ve dengeli beslenmek daha önemlidir.";
+        if(q.contains("kilo")||q.contains("ölçü")) return "Kilo değişimleri gün içinde su, yemek ve başka doğal etkenlerle oynayabilir. Tek bir ölçüme fazla anlam yükleme. Sağlıkla ilgili kişisel hedefleri doktor veya diyetisyenle değerlendirmek en güvenlisidir. 💗";
+        if(q.contains("nasılsın")||q.contains("merhaba")||q.equals("selam")) return "Merhaba! 🌸 Buradayım. Günlük özetini çıkarabilir, yemek fikirleri sunabilir veya Mimoza'daki ilerlemeni açıklayabilirim.";
+        return "Sana yardımcı olayım. 🌷\n\nŞunları sorabilirsin:\n• Bugünkü özetim\n• Haftalık ilerlemem ve rozetlerim\n• Yemek fikri\n• Su ve adım kaydım\n• Kalori kaydım\n• Hatırlatıcılar ve fotoğraflı günlük\n\nŞu anda yanıtlarımı Mimoza'ya kaydettiğin bilgiler ve uygulama içi rehber üzerinden oluşturuyorum.";
+    }
+
+    private String cleanAssistantText(String message) {
+        if(message==null) return "";
+        return message.replace("\\\\r\\\\n","\n")
+                .replace("\\\\n","\n")
+                .replace("/n","\n")
+                .replace("\\r","\n")
+                .replaceAll("[ \\\\t]+\\\\n","\\n")
+                .trim();
     }
 
     private void addMimozaPlusFeatures(String today) {
