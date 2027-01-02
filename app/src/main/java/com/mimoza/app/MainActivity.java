@@ -503,6 +503,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         ProgressBar calorieProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         calorieProgress.setMax(2000);
         calorieProgress.setProgress(Math.min(2000, prefs.getInt(today + "_calorie_total", 0)));
+        calorieProgress.setProgressDrawable(createCuteCalorieBar());
+        calorieProgress.setMinimumHeight(dp(18));
+        calorieProgress.setPadding(0, dp(3), 0, dp(3));
         addCard(calorieProgress);
         EditText foodNameInput = new EditText(this);
         foodNameInput.setHint("Yediğin yemeğin adı (örn. menemen)");
@@ -646,6 +649,24 @@ public class MainActivity extends Activity implements SensorEventListener {
 
 
 
+    private android.graphics.drawable.Drawable createCuteCalorieBar() {
+        android.graphics.drawable.GradientDrawable track = new android.graphics.drawable.GradientDrawable();
+        track.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        track.setColor(0xFFFFE5EF);
+        track.setCornerRadius(dp(30));
+        android.graphics.drawable.GradientDrawable fill = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xFFF5A9C7, 0xFFE982AF, 0xFFC96D99});
+        fill.setCornerRadius(dp(30));
+        android.graphics.drawable.ClipDrawable clipped = new android.graphics.drawable.ClipDrawable(
+                fill, Gravity.LEFT, android.view.Gravity.HORIZONTAL_GRAVITY_MASK);
+        android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{track, clipped});
+        layers.setId(0, android.R.id.background);
+        layers.setId(1, android.R.id.progress);
+        return layers;
+    }
+
     private String buildDailySummary(String day) {
         StringBuilder out = new StringBuilder();
         int calories = prefs.getInt(day + "_calorie_total", 0);
@@ -675,27 +696,27 @@ public class MainActivity extends Activity implements SensorEventListener {
         String[] moodLabels = {"Belirtilmedi", "İyiydi", "Normaldi", "Yorgundum", "Zor bir gündü"};
         out.append("\\nİştah: ").append(appetiteLabels[Math.max(0, Math.min(appetite, appetiteLabels.length - 1))]);
         out.append("\\nEnerji/ruh hâli: ").append(moodLabels[Math.max(0, Math.min(mood, moodLabels.length - 1))]);
-        out.append("\\n\\n🌼 BUGÜN NE YAPABİLİRSİN?");
-        if (eatenMeals < meals.length) {
-            out.append("\\n• Henüz işaretlemediğin öğünler var (").append(missing).append("). Açsan bir sonraki öğününü veya ara öğününü atlamamaya çalış; işaretlemeyi unuttuysan kaydını güncelleyebilirsin.");
-        } else {
-            out.append("\\n• Tüm öğünleri işaretlemişsin. Düzenli öğün alışkanlığını sürdür.");
-        }
-        if (calories == 0) {
-            out.append("\\n• Kalori kaydı yok. Yediklerini eklemeyi unutmuş olabilirsin; kayıt tutmak zorunlu değil.");
-        } else {
-            out.append("\\n• Kalori sayacı yalnızca eklediğin yiyecekleri toplar. 2000 kcal uygulamadaki genel yetişkin referansıdır, kişisel hedefin veya zorunlu alt sınırın değildir.");
-        }
-        if (water == 0) {
-            out.append("\\n• Su kaydı görünmüyor. Gün boyunca susuzluk hissine, hava sıcaklığına ve hareketine göre düzenli su içmeyi hatırla.");
-        } else {
-            out.append("\\n• Su miktarını gün içine yay. Tek seferde çok içmek yerine aralıklarla iç; ihtiyacın kişiye ve koşullara göre değişir.");
-        }
-        if (appetite == 3 || appetite == 4) out.append("\\n• İştahın az/değişkense küçük ve sık öğünler daha kolay gelebilir. Bu durum sürerse doktor veya diyetisyenle görüş.");
-        if (mood == 3 || mood == 4) out.append("\\n• Bugün yorucu geçmiş olabilir. Dinlenmeye, uykuya ve kendine nazik davranmaya zaman ayır.");
-        if (steps == 0) out.append("\\n• Adım sayısı kaydedilmemiş. Telefonun adım sensörü desteklemiyor veya izin kapalı olabilir; hareketini sayıya göre değerlendirmek zorunda değilsin.");
-        out.append("\\n• İlaç hatırlatıcını doktorunun belirlediği saat ve talimata göre ayarla. Kaçırdığın doz için kendi kendine çift doz alma; doktor/eczacı talimatını izle.");
-        out.append("\\n\\nNot: Bu özet uygulamaya girdiğin kayıtlara dayanır; eksik kayıtlar olabilir. Tıbbi değerlendirme veya kişiye özel diyet planı değildir.");
+        out.append("\\n\\n💗 BUGÜNÜN KÜÇÜK KAZANIMI");
+        if (eatenMeals > 0) out.append("\\nÖğünlerinden ").append(eatenMeals).append(" tanesini kaydetmişsin. Kendine düzenli bakmak için attığın bu küçük adım değerli!");
+        else out.append("\\nBugün henüz öğün kaydı yok. Kayıt tutamadıysan sorun değil; yarın yeniden başlayabilirsin.");
+        if (water > 0) out.append("\\nSu takibini de yapmışsın; harika. Su içmeyi gün içine yayman yeterli.");
+        if (steps > 0) out.append("\\nHareket kaydın da var: ").append(steps).append(" adım. Hareketin yalnızca sayıdan ibaret değil, iyi hissetmen de önemli.");
+        if (!foodLog.isEmpty()) out.append("\\nYemeklerini kaydetmen, kendi alışkanlıklarını fark etmene yardımcı olabilir.");
+
+        out.append("\\n\\n🌷 YARIN İÇİN SANA MİNİK ÖNERİLER");
+        if (eatenMeals < meals.length) out.append("\\n• ").append(missing).append(" kaydı eksik görünüyor. Yarın öğünlerini hatırladıkça işaretleyebilir, acıktığında kendine uygun bir öğün veya ara öğün hazırlayabilirsin.");
+        else out.append("\\n• Öğünlerini düzenli kaydetmişsin. Yarın da açlık-tokluk sinyallerini dinleyerek esnek bir düzen sürdür.");
+        if (water < 500) out.append("\\n• Su kaydın az görünüyor. Yarın yanında sevdiğin bir matara bulundurup gün içinde ara ara su içmeyi deneyebilirsin.");
+        else out.append("\\n• Su içmeyi tek seferde tamamlamaya çalışma; gün içine yaymak daha rahat olabilir.");
+        if (appetite == 3 || appetite == 4) out.append("\\n• İştahın bugün az veya değişkendi. Yarın daha kolay tüketebileceğin küçük, sevdiğin seçenekleri hazır bulundurabilirsin. Bu durum sürerse sağlık uzmanına danış.");
+        else if (appetite == 1) out.append("\\n• İştahının iyi olduğunu belirtmişsin. Yarın da çeşitli ve keyif aldığın yiyeceklere yer verebilirsin.");
+        if (mood == 3 || mood == 4) out.append("\\n• Bugün yorucu geçmiş olabilir. Yarın kendine kısa bir mola, sevdiğin bir aktivite ve yeterli dinlenme zamanı ayır.");
+        else out.append("\\n• Yarın kendine iyi gelecek küçük bir şey planla: kısa bir yürüyüş, sevdiğin müzik veya sakin bir mola.");
+        if (steps == 0) out.append("\\n• Adım kaydı görünmüyor; sensör veya izin kaynaklı olabilir. İstersen yarın keyif aldığın hafif bir hareket seçebilirsin, adım hedefi koymak zorunda değilsin.");
+        if (calories > 0) out.append("\\n• Kalori toplamı yalnızca eklediğin yiyecekleri gösterir; eksik kayıtlar olabilir. 2000 kcal genel bir referanstır, kişisel hedef veya ulaşılması gereken bir sayı değildir.");
+        else out.append("\\n• Kalori kaydı tutmak zorunda değilsin. İstersen yarın yalnızca yediklerini not ederek başlayabilirsin.");
+        out.append("\\n\\n✨ Yarın için küçük görev: Kendine iyi gelecek tek bir alışkanlık seç ve bunu yapabildiğinde kendini takdir et.");
+        out.append("\\n\\nNot: Öneriler yalnızca uygulamaya girdiğin kayıtlara dayalı genel fikirlerdir; tıbbi değerlendirme veya kişiye özel diyet planı değildir.");
         return out.toString();
     }
 
