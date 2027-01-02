@@ -42,6 +42,16 @@ import javax.microedition.khronos.opengles.GL10;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.ArrayList;
 
 public class MainActivity extends Activity implements SensorEventListener {
     private static final int PINK = Color.rgb(190, 105, 143);
@@ -62,6 +72,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (amount > 0) showWaterPourAnimation(amount);
     };
     private final String[] meals = {"Kahvaltı", "Ara öğün 1", "Öğle yemeği", "Ara öğün 2", "Akşam yemeği"};
+    private final ArrayList<JSONObject> assistantHistory = new ArrayList<>();
+    private static final String GEMINI_MODEL = "gemini-3.5-flash-lite";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -600,7 +612,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         dailySummary.setTextSize(14);
         addCard(dailySummary);
         Button createSummary = button("Bugünün özetini oluştur ✨");
-        createSummary.setOnClickListener(v -> dailySummary.setText(buildDailySummary(today)));
+        createSummary.setOnClickListener(v -> dailySummary.setText(cleanDisplayText(buildDailySummary(today))));
         addCard(createSummary);
 
         addSection("Sevdiğin yiyeceklere göre tarif fikirleri");
@@ -693,7 +705,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         String old = prefs.getString(key, "");
         String updated = old.isEmpty() ? entry : old + "\n" + entry;
         prefs.edit().putString(key, updated).apply();
-        if (timelineView != null && day.equals(activeDay)) timelineView.setText(updated);
+        if (timelineView != null && day.equals(activeDay)) timelineView.setText(cleanDisplayText(updated));
     }
 
     private void addReminderRow(String title, String key, String message) {
@@ -2476,14 +2488,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         TextView title=label("Mimoza Asistan ✨");
         title.setTextSize(23);title.setTypeface(null,Typeface.BOLD);title.setTextColor(PINK);
         header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        Button settings=button("⚙");
+        settings.setContentDescription("Yapay zekâ API ayarları");
+        settings.setOnClickListener(v->showAssistantKeyDialog(null));
+        header.addView(settings,new LinearLayout.LayoutParams(dp(48),dp(44)));
         Button close=button("Kapat");close.setOnClickListener(v->dialog.dismiss());header.addView(close);
         page.addView(header);
-        TextView intro=label("Günlük kayıtların, yemek fikirleri ve Mimoza özellikleri hakkında sorabilirsin. 🌸");
+        TextView intro=label("İstediğini kendi cümlelerinle sorabilirsin. Günlük kayıtlarını da dikkate alırım. 🌸");
         LinearLayout.LayoutParams introP=new LinearLayout.LayoutParams(-1,-2);introP.topMargin=dp(10);page.addView(intro,introP);
         ScrollView scroll=new ScrollView(this);
         LinearLayout chat=new LinearLayout(this);chat.setOrientation(LinearLayout.VERTICAL);chat.setPadding(0,dp(14),0,dp(12));scroll.addView(chat);
         page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        addAssistantMessage(chat,"Merhaba! Ben Mimoza 🌷 Nasıl yardımcı olayım?");
+        addAssistantMessage(chat,"Merhaba! Ben Mimoza 🌷 Bana aklına gelen her şeyi yazabilirsin. Çevrim içi yanıt için önce ücretsiz Gemini API anahtarını eklemen gerekiyor.");
         LinearLayout quickPrompts = new LinearLayout(this);
         quickPrompts.setOrientation(LinearLayout.HORIZONTAL);
         quickPrompts.setPadding(0, dp(8), 0, dp(8));
@@ -2493,20 +2509,162 @@ public class MainActivity extends Activity implements SensorEventListener {
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(42), 1);
             cp.setMargins(dp(3), 0, dp(3), 0);
             quickPrompts.addView(chip, cp);
-            chip.setOnClickListener(v -> {
-                addAssistantMessage(chat, "Sen: " + prompt);
-                addAssistantMessage(chat, "Mimoza: " + buildAssistantReply(prompt));
-                scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
-            });
+            chip.setOnClickListener(v -> sendAssistantQuestion(prompt,chat,scroll,null));
         }
         page.addView(quickPrompts);
         LinearLayout composer=new LinearLayout(this);composer.setGravity(Gravity.CENTER_VERTICAL);
-        EditText input=new EditText(this);input.setHint("Mesajını yaz...");input.setMaxLines(4);
+        EditText input=new EditText(this);input.setHint("İstediğini yaz...");input.setMaxLines(4);
         composer.addView(input,new LinearLayout.LayoutParams(0,-2,1));
         Button send=button("Gönder");composer.addView(send);page.addView(composer);
-        send.setOnClickListener(v->{String q=input.getText().toString().trim();if(q.isEmpty())return;addAssistantMessage(chat,"Sen: "+q);input.setText("");addAssistantMessage(chat,"Mimoza: "+buildAssistantReply(q));scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));});
+        send.setOnClickListener(v->{String q=input.getText().toString().trim();if(q.isEmpty())return;input.setText("");sendAssistantQuestion(q,chat,scroll,send);});
+        input.setOnEditorActionListener((v,action,event)->{
+            if(action==android.view.inputmethod.EditorInfo.IME_ACTION_SEND ||
+                    (event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER&&event.getAction()==android.view.KeyEvent.ACTION_DOWN)){
+                String q=input.getText().toString().trim();
+                if(!q.isEmpty()){input.setText("");sendAssistantQuestion(q,chat,scroll,send);}
+                return true;
+            }
+            return false;
+        });
         dialog.setContentView(page);dialog.show();
         if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);dialog.getWindow().setLayout(-1,-1);}
+    }
+
+    private void showAssistantKeyDialog(Runnable afterSave) {
+        LinearLayout panel=new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20),dp(18),dp(20),dp(12));
+        panel.setBackground(roundedBackground(PALE,24,0xFFE9B9CD));
+        TextView heading=label("Mimoza'yı çevrim içi yapalım ✨");
+        heading.setTextColor(PINK);heading.setTextSize(19);heading.setTypeface(null,Typeface.BOLD);
+        panel.addView(heading);
+        TextView info=label("Google AI Studio'dan ücretsiz Gemini API anahtarı oluşturup buraya ekle. Ücretsiz kullanım kotası Google hesabına ve modele göre değişebilir.");
+        LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.topMargin=dp(8);panel.addView(info,ip);
+        EditText keyInput=new EditText(this);
+        keyInput.setSingleLine(true);keyInput.setHint("Gemini API anahtarın");
+        keyInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        keyInput.setText(prefs.getString("gemini_api_key",""));
+        LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,-2);kp.topMargin=dp(10);panel.addView(keyInput,kp);
+        TextView privacy=label("Anahtar bu uygulamanın cihazındaki özel ayarlarında saklanır. Kimseyle paylaşma; herkese açık APK içine anahtar gömme.");
+        privacy.setTextSize(12);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=dp(6);panel.addView(privacy,pp);
+        android.app.AlertDialog dlg=new android.app.AlertDialog.Builder(this).setView(panel)
+            .setNegativeButton("Vazgeç",null).setNeutralButton("Anahtar oluştur",null).setPositiveButton("Kaydet",null).create();
+        dlg.setOnShowListener(x->{
+            dlg.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+                try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://aistudio.google.com/apikey")));}catch(Exception ignored){}
+            });
+            dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                String key=keyInput.getText().toString().trim();
+                if(key.length()<20){keyInput.setError("Geçerli bir API anahtarı gir.");return;}
+                prefs.edit().putString("gemini_api_key",key).apply();
+                dlg.dismiss();
+                Toast.makeText(this,"API anahtarı kaydedildi 🌸",Toast.LENGTH_SHORT).show();
+                if(afterSave!=null)afterSave.run();
+            });
+        });
+        dlg.show();
+    }
+
+    private String buildAssistantContext() {
+        String day=new SimpleDateFormat("yyyyMMdd",Locale.getDefault()).format(new Date());
+        int done=0;
+        for(int i=0;i<meals.length;i++)if(prefs.getBoolean(day+"_meal_"+i,false))done++;
+        int water=prefs.getInt(day+"_water",0),steps=prefs.getInt(day+"_steps",0),kcal=prefs.getInt(day+"_calorie_total",0);
+        String note=prefs.getString(day+"_note","");
+        return "Mimoza uygulamasında bugün için kayıtlı veriler: tamamlandı olarak işaretlenen öğün "+done+"/"+meals.length+
+            "; su "+water+" ml; adım "+steps+"; uygulamaya kaydedilen enerji "+kcal+" kcal; kullanıcının günlük notu: "+note+
+            ". Bunlar eksik olabilir; kayıtlı olmayan bilgileri uydurma.";
+    }
+
+    private void sendAssistantQuestion(String question,LinearLayout chat,ScrollView scroll,Button sendButton) {
+        String q=cleanDisplayText(question).trim();
+        if(q.isEmpty())return;
+        String key=prefs.getString("gemini_api_key","");
+        if(key.isEmpty()){
+            addAssistantMessage(chat,"Sen: "+q);
+            addAssistantMessage(chat,"Çevrim içi yanıt verebilmem için önce Gemini API anahtarını eklemelisin. ⚙ düğmesine dokun.");
+            showAssistantKeyDialog(()->sendAssistantQuestion(q,chat,scroll,sendButton));
+            return;
+        }
+        addAssistantMessage(chat,"Sen: "+q);
+        TextView waiting=label("Mimoza düşünüyor... ✨");
+        waiting.setTextColor(PINK);waiting.setPadding(dp(12),dp(10),dp(12),dp(10));chat.addView(waiting);
+        if(sendButton!=null)sendButton.setEnabled(false);
+        scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
+
+        final JSONObject request;
+        try {
+            JSONObject system=new JSONObject();
+            system.put("parts",new JSONArray().put(new JSONObject().put("text",
+                "Sen Mimoza adlı Türkçe kişisel yaşam ve beslenme takip uygulamasının nazik, akıllı, doğal konuşan asistanısın. Kullanıcının yazdığı HER soruya, konu kısayollarda olmasa bile doğrudan cevap ver. Bilmediğin şeyi uydurma; gerektiğinde netleştirici tek soru sor. Uygulama verilerini yalnızca ilgiliyse kullan. Günlük özet istendiğinde kayıtları anlaşılır biçimde özetle ve mutlaka uygulanabilir, nazik bir öneri ekle; kayıt olmayan veriyi varmış gibi gösterme. Kilo/kalori konusunda yargılayıcı olma, aşırı kısıtlama veya hızlı kilo değişimi önerme; tıbbi tanı koyma. Yanıtların Türkçe, sıcak ve okunaklı olsun. Markdown kullanabilirsin ama literal /n veya \\\\n yazma; gerçek satır sonları kullan. Uygulama verisi: "+buildAssistantContext())));
+            JSONArray contents=new JSONArray();
+            for(JSONObject item:assistantHistory)contents.put(item);
+            contents.put(new JSONObject().put("role","user").put("parts",new JSONArray().put(new JSONObject().put("text",q))));
+            request=new JSONObject();
+            request.put("systemInstruction",system);
+            request.put("contents",contents);
+            request.put("generationConfig",new JSONObject().put("temperature",0.7).put("maxOutputTokens",900));
+        } catch(Exception e) {
+            waiting.setText("İstek hazırlanamadı. Tekrar dener misin?");
+            if(sendButton!=null)sendButton.setEnabled(true);
+            return;
+        }
+
+        new Thread(()->{
+            HttpURLConnection connection=null;
+            String answer=null,error=null;
+            try {
+                URL url=new URL("https://generativelanguage.googleapis.com/v1beta/models/"+GEMINI_MODEL+":generateContent");
+                connection=(HttpURLConnection)url.openConnection();
+                connection.setRequestMethod("POST");connection.setConnectTimeout(15000);connection.setReadTimeout(30000);
+                connection.setRequestProperty("Content-Type","application/json; charset=UTF-8");
+                connection.setRequestProperty("x-goog-api-key",key);connection.setDoOutput(true);
+                byte[] bytes=request.toString().getBytes(StandardCharsets.UTF_8);
+                try(OutputStream os=connection.getOutputStream()){os.write(bytes);}
+                int code=connection.getResponseCode();
+                InputStream stream=(code>=200&&code<300)?connection.getInputStream():connection.getErrorStream();
+                StringBuilder raw=new StringBuilder();
+                if(stream!=null)try(BufferedReader reader=new BufferedReader(new InputStreamReader(stream,StandardCharsets.UTF_8))){
+                    String line;while((line=reader.readLine())!=null)raw.append(line);
+                }
+                JSONObject response=new JSONObject(raw.toString());
+                if(code>=200&&code<300){
+                    JSONArray candidates=response.optJSONArray("candidates");
+                    if(candidates!=null&&candidates.length()>0){
+                        JSONObject content=candidates.getJSONObject(0).optJSONObject("content");
+                        JSONArray parts=content==null?null:content.optJSONArray("parts");
+                        if(parts!=null)for(int i=0;i<parts.length();i++){
+                            String part=parts.getJSONObject(i).optString("text","");
+                            if(!part.isEmpty())answer=(answer==null?"":answer)+part;
+                        }
+                    }
+                    if(answer==null||answer.trim().isEmpty())error="Yanıt boş geldi. Biraz farklı yazarak tekrar dener misin?";
+                } else {
+                    JSONObject detail=response.optJSONObject("error");
+                    String message=detail==null?"":detail.optString("message","");
+                    error=code==400||code==403?"API anahtarı veya model erişimi kontrol edilmeli. "+message:
+                        code==429?"Ücretsiz kullanım kotası dolmuş olabilir. Bir süre sonra tekrar dene.":"Bağlantı hatası ("+code+"). "+message;
+                }
+            } catch(Exception e) {
+                error="İnternet bağlantısı kurulamadı. Bağlantını kontrol edip tekrar dene.";
+            } finally {if(connection!=null)connection.disconnect();}
+            final String result=answer,problem=error;
+            runOnUiThread(()->{
+                if(isFinishing())return;
+                chat.removeView(waiting);
+                if(sendButton!=null)sendButton.setEnabled(true);
+                if(result!=null){
+                    String clean=cleanDisplayText(result);
+                    try{
+                        assistantHistory.add(new JSONObject().put("role","user").put("parts",new JSONArray().put(new JSONObject().put("text",q))));
+                        assistantHistory.add(new JSONObject().put("role","model").put("parts",new JSONArray().put(new JSONObject().put("text",clean))));
+                        while(assistantHistory.size()>12)assistantHistory.remove(0);
+                    }catch(Exception ignored){}
+                    addAssistantMessage(chat,"Mimoza: "+clean);
+                } else addAssistantMessage(chat,"Mimoza: "+(problem==null?"Bir hata oluştu.":problem));
+                scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
+            });
+        }).start();
     }
 
     private void addAssistantMessage(LinearLayout chat,String message) {
@@ -2551,14 +2709,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         return "Sana yardımcı olayım. 🌷\n\nŞunları sorabilirsin:\n• Bugünkü özetim\n• Haftalık ilerlemem ve rozetlerim\n• Yemek fikri\n• Su ve adım kaydım\n• Kalori kaydım\n• Hatırlatıcılar ve fotoğraflı günlük\n\nŞu anda yanıtlarımı Mimoza'ya kaydettiğin bilgiler ve uygulama içi rehber üzerinden oluşturuyorum.";
     }
 
-    private String cleanAssistantText(String message) {
-        if(message==null) return "";
+    private String cleanDisplayText(String message) {
+        if(message==null)return "";
         return message.replace("\\r\\n","\n")
                 .replace("\\n","\n")
                 .replace("/n","\n")
                 .replace("\r\n","\n")
                 .replace('\r','\n')
                 .trim();
+    }
+
+    private String cleanAssistantText(String message) {
+        return cleanDisplayText(message);
     }
 
     private void addMimozaPlusFeatures(String today) {
@@ -2614,7 +2776,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private TextView label(String text) {
         TextView t = new TextView(this);
-        t.setText(text); t.setTextColor(DARK); t.setTextSize(15);
+        t.setText(cleanDisplayText(text)); t.setTextColor(DARK); t.setTextSize(15);
         return t;
     }
 
@@ -2644,7 +2806,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private Button button(String text) {
         Button b = new Button(this);
-        b.setText(text);
+        b.setText(cleanDisplayText(text));
         b.setTextColor(Color.WHITE);
         GradientDrawable buttonBg = new GradientDrawable();
         buttonBg.setColor(PINK);
